@@ -1,0 +1,39 @@
+{
+  "title": "Thông báo",
+  "subtitle": "Thông báo về đơn hàng, khiếu nại và tài khoản của bạn, mới nhất trước.",
+  "unreadCount": "{{count}} chưa đọc",
+  "bell": {
+    "label": "Thông báo",
+    "unreadLabel": "Thông báo ({{count}} chưa đọc)",
+    "quickViewEmpty": "Chưa có thông báo nào.",
+    "retry": "Thử lại",
+    "viewAll": "Xem tất cả thông báo"
+  },
+  "filters": {
+    "label": "Lọc thông báo",
+    "all": "Tất cả",
+    "unread": "Chưa đọc"
+  },
+  "markAllRead": "Đánh dấu tất cả đã đọc",
+  "markRead": "Đánh dấu đã đọc",
+  "markReadOf": "Đánh dấu thông báo \"{{title}}\" là đã đọc",
+  "viewDetails": "Xem chi tiết",
+  "unread": "Chưa đọc",
+  "read": "Đã đọc",
+  "emptyTitle": "Chưa có thông báo nào",
+  "emptyDescription": "Thông báo về đơn hàng, khiếu nại và tài khoản sẽ xuất hiện ở đây.",
+  "emptyUnreadTitle": "Bạn đã đọc hết thông báo",
+  "emptyUnreadDescription": "Chọn \"Tất cả\" để xem lại các thông báo đã đọc.",
+  "loadError": "Tạm thời chưa tải được thông báo. Vui lòng thử lại.",
+  "pagination": {
+    "label": "Phân trang thông báo",
+    "summary": "Trang {{page}} / {{totalPages}}",
+    "prev": "Trang trước",
+    "next": "Trang sau"
+  },
+  "errors": {
+    "readFailed": "Không thể đánh dấu thông báo này là đã đọc. Vui lòng thử lại.",
+    "readAllFailed": "Không thể đánh dấu tất cả thông báo là đã đọc. Vui lòng thử lại.",
+    "dismiss": "Đóng thông báo lỗi"
+  }
+}

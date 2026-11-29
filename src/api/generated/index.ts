@@ -4,6 +4,7 @@
  */
 export type * as SvcCpl from './svc-cpl'
 export type * as SvcIdn from './svc-idn'
+export type * as SvcNtf from './svc-ntf'
 export type * as SvcOrd from './svc-ord'
 export type * as SvcPay from './svc-pay'
 export type * as SvcPrd from './svc-prd'

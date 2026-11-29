@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import type { CartView } from '@/features/cart-checkout-order/api'
+import { NotificationBell } from '@/features/notifications'
 import { hasAnyRole, hasRole, OPS_ROLES } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
 import { cn } from '@/lib/utils'
@@ -115,6 +116,7 @@ export function BuyerLayout() {
                 )}
               </Link>
             </Button>
+            {accessToken && <NotificationBell />}
             {accessToken ? (
               <UserMenu user={user} variant="buyer" />
             ) : (

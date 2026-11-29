@@ -239,6 +239,20 @@ describe('portal rendering by role', () => {
     expect(await render('/admin/moderation/products', ['CS'])).toContain(FORBIDDEN)
   })
 
+  it('signed-in users get the notification bell in both headers and the notification centre with no placeholder left (T3-10)', async () => {
+    // Khách không có chuông; render này phải đứng trước các render có đăng nhập vì phiên được giữ trong test.
+    expect(await render('/')).not.toContain('aria-label="Thông báo"')
+
+    const centre = await render('/account/notifications', ['BUYER'])
+    expect(centre).toContain('Thông báo')
+    expect(centre).not.toContain(FORBIDDEN)
+    expect(centre).not.toContain('T3-10')
+    expect(centre).toContain('aria-label="Thông báo"')
+
+    const seller = await render('/seller', ['BUYER', 'SELLER'])
+    expect(seller).toContain('aria-label="Thông báo"')
+  })
+
   it('seller and admin can open all T1-11 reporting, config, audit and system routes with RBAC enforced', async () => {
     const sellerHtml = await render('/seller', ['BUYER', 'SELLER'])
     expect(sellerHtml).toContain('Tổng quan hiệu suất gian hàng')

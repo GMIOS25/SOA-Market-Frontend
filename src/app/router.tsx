@@ -45,6 +45,7 @@ import {
   SellerComplaintDetailPage,
   SellerComplaintsPage,
 } from '@/features/complaints'
+import { NotificationsPage } from '@/features/notifications'
 import { AdminExceptionsPage } from '@/features/payment-shipping'
 import { CheckoutResultPage } from '@/features/payment-shipping/CheckoutResultPage'
 import {
@@ -60,17 +61,13 @@ import { BuyerLayout } from '@/layouts/BuyerLayout'
 import { RootLayout } from '@/layouts/RootLayout'
 import { SellerLayout } from '@/layouts/SellerLayout'
 import { OPS_ROLES } from '@/lib/auth/roles'
-import { ComingSoonPage, type NavTitleKey } from '@/pages/ComingSoonPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { AdminIndexGate, RequireAuth, RequireRole } from './guards'
 import { ADMIN_NAV, SELLER_NAV, type NavGroup, type NavItemId } from './navigation'
 
 /*
  * Bản đồ route đầy đủ của 03-App-Flow §1 (B1–B16, S1–S7, A1–A13).
- * Mỗi thành viên thay `soon(...)` bằng màn hình thật trong src/features/<module>/ theo mã task.
  */
-
-const soon = (title: NavTitleKey, task: string) => <ComingSoonPage title={title} task={task} />
 
 /**
  * Route của Seller/Admin sinh từ cấu hình menu: `roles` của mục menu chính là route guard,
@@ -143,7 +140,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'account/profile', element: <ProfilePage /> },
               { path: 'account/addresses', element: <AddressesPage /> },
-              { path: 'account/notifications', element: soon('pages.notifications', 'T3-10') },
+              { path: 'account/notifications', element: <NotificationsPage /> },
             ],
           },
 

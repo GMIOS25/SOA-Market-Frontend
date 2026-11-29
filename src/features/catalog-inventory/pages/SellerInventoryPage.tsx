@@ -154,8 +154,8 @@ export function SellerInventoryPage() {
 
       {inventoryQuery.isPending && (
         <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-16 w-full rounded-xl" />
-          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-lg" />
+          <Skeleton className="h-16 w-full rounded-lg" />
         </div>
       )}
 
@@ -170,7 +170,7 @@ export function SellerInventoryPage() {
       )}
 
       {!inventoryQuery.isPending && !inventoryQuery.isError && entries.length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card p-8 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-card p-8 text-center">
           <Boxes aria-hidden="true" className="size-10 text-muted-foreground" />
           <h2 className="text-base font-semibold">{t('sellerInventory.emptyTitle')}</h2>
           <p className="text-sm text-muted-foreground">{t('sellerInventory.emptyDescription')}</p>
@@ -178,7 +178,7 @@ export function SellerInventoryPage() {
       )}
 
       {!inventoryQuery.isPending && !inventoryQuery.isError && entries.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
               <tr>

@@ -8,8 +8,15 @@
     "noProducts": "Chưa có sản phẩm nào đang bán."
   },
   "home": {
-    "title": "Mua hàng từ nhiều nhà bán, thanh toán một lần",
-    "subtitle": "SOA-Market — sàn thương mại điện tử đa nhà bán. Mỗi gói hàng có trạng thái và vận đơn riêng, giỏ hàng gom theo từng nhà bán.",
+    "brandName": "SOA-Market",
+    "srSubtitle": "Sàn thương mại điện tử đa nhà bán",
+    "subtitle": "Mua hàng từ nhiều gian hàng trong một lần thanh toán — tách gói vận đơn và hoàn tiền minh bạch.",
+    "primaryCta": "Khám phá sản phẩm",
+    "secondaryCta": "Bán chạy nhất",
+    "badges": {
+      "authenticShop": "100% Chính hãng đa shop",
+      "fastPackage": "Tách gói · Giao nhanh"
+    },
     "categoriesTitle": "Danh mục sản phẩm",
     "noCategories": "Chưa có danh mục nào đang hiển thị.",
     "categoriesLoadError": "Tạm thời chưa tải được danh mục sản phẩm.",

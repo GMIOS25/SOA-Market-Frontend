@@ -45,7 +45,7 @@ export function OrderFilterBar({
   return (
     <section
       aria-label={t('list.statusLabel')}
-      className="space-y-4 rounded-lg border border-border bg-card p-4 shadow-xs"
+      className="soa-surface space-y-4 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label={t('list.statusLabel')} className="flex max-w-full min-w-0 gap-1.5 overflow-x-auto p-1 [scrollbar-width:thin] sm:flex-wrap">

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { SvcIdn } from '@/api/generated'
+import { Button } from '@/components/ui/button'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import {
   AuthApiError,
@@ -127,14 +128,10 @@ export function AddressesPage() {
       subtitle="Địa chỉ được chụp cố định vào đơn hàng tại thời điểm thanh toán."
     >
       <div className="mb-4 flex justify-end">
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Plus className="size-4" aria-hidden="true" />
+        <Button type="button" onClick={openCreateModal}>
+          <Plus aria-hidden="true" />
           {t('authProfile.addresses.addBtn')}
-        </button>
+        </Button>
       </div>
 
       {bannerError && !modalOpen && (
@@ -152,27 +149,25 @@ export function AddressesPage() {
           <div className="h-36 animate-pulse rounded-lg bg-muted" />
         </div>
       ) : addresses.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card p-10 text-center">
-          <MapPin className="size-10 text-muted-foreground" aria-hidden="true" />
+        <div className="soa-surface flex flex-col items-center gap-3 p-10 text-center">
+          <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <MapPin className="size-6" />
+          </span>
           <h2 className="text-lg font-semibold">{t('authProfile.addresses.emptyTitle')}</h2>
           <p className="max-w-md text-sm text-muted-foreground">
             {t('authProfile.addresses.emptyDesc')}
           </p>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
-          >
-            <Plus className="size-4" aria-hidden="true" />
+          <Button type="button" onClick={openCreateModal} className="mt-2">
+            <Plus aria-hidden="true" />
             {t('authProfile.addresses.addBtn')}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {addresses.map((addr) => (
             <article
               key={addr.addressId}
-              className="flex flex-col justify-between rounded-lg border border-border bg-card p-5 shadow-xs"
+              className="soa-surface flex flex-col justify-between p-5"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -186,39 +181,42 @@ export function AddressesPage() {
                     </span>
                   )}
                 </div>
-                <p className="mt-3 text-sm text-foreground">
+                <p className="mt-3 text-sm leading-relaxed text-foreground">
                   {addr.line}, {addr.ward}, {addr.district}, {addr.province}
                 </p>
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                 {!addr.isDefault && (
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     disabled={setDefaultMutation.isPending}
                     onClick={() => setDefaultMutation.mutate(addr)}
-                    className="inline-flex h-8 items-center rounded-md border border-input bg-card px-2.5 text-xs font-medium hover:bg-muted"
                   >
                     Đặt làm mặc định
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => openEditModal(addr)}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium hover:bg-muted"
                 >
-                  <Pencil className="size-3.5" aria-hidden="true" />
+                  <Pencil aria-hidden="true" />
                   Sửa
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="destructive-outline"
+                  size="sm"
                   disabled={deleteMutation.isPending}
                   onClick={() => deleteMutation.mutate(addr.addressId)}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-status-danger-border bg-status-danger px-2.5 text-xs font-medium text-status-danger-foreground hover:opacity-90"
                 >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
+                  <Trash2 aria-hidden="true" />
                   Xóa
-                </button>
+                </Button>
               </div>
             </article>
           ))}
@@ -229,9 +227,9 @@ export function AddressesPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"
         >
-          <div className="w-full max-w-lg rounded-lg border border-border bg-card p-6 shadow-lg">
+          <div className="w-full max-w-lg rounded-lg border border-border bg-card p-6 shadow-[var(--shadow-overlay)]">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="text-lg font-semibold">
                 {editing ? 'Cập nhật địa chỉ' : 'Thêm địa chỉ giao hàng mới'}
@@ -240,7 +238,7 @@ export function AddressesPage() {
                 type="button"
                 aria-label="Đóng hộp thoại"
                 onClick={() => setModalOpen(false)}
-                className="rounded-md p-1 text-muted-foreground hover:bg-muted"
+                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -261,14 +259,14 @@ export function AddressesPage() {
             >
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="addr-receiver" className="block text-sm font-medium">
+                  <label htmlFor="addr-receiver" className="block text-sm font-medium text-foreground">
                     Người nhận
                   </label>
                   <input
                     id="addr-receiver"
                     type="text"
                     {...form.register('receiver')}
-                    className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                    className="soa-input mt-1"
                   />
                   {form.formState.errors.receiver && (
                     <p className="mt-1 text-xs text-status-danger-foreground">
@@ -277,14 +275,14 @@ export function AddressesPage() {
                   )}
                 </div>
                 <div>
-                  <label htmlFor="addr-phone" className="block text-sm font-medium">
+                  <label htmlFor="addr-phone" className="block text-sm font-medium text-foreground">
                     Số điện thoại
                   </label>
                   <input
                     id="addr-phone"
                     type="tel"
                     {...form.register('phone')}
-                    className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                    className="soa-input mt-1"
                   />
                   {form.formState.errors.phone && (
                     <p className="mt-1 text-xs text-status-danger-foreground">
@@ -295,14 +293,14 @@ export function AddressesPage() {
               </div>
 
               <div>
-                <label htmlFor="addr-line" className="block text-sm font-medium">
+                <label htmlFor="addr-line" className="block text-sm font-medium text-foreground">
                   Số nhà, tên đường
                 </label>
                 <input
                   id="addr-line"
                   type="text"
                   {...form.register('line')}
-                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                  className="soa-input mt-1"
                 />
                 {form.formState.errors.line && (
                   <p className="mt-1 text-xs text-status-danger-foreground">
@@ -313,14 +311,14 @@ export function AddressesPage() {
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="addr-ward" className="block text-sm font-medium">
+                  <label htmlFor="addr-ward" className="block text-sm font-medium text-foreground">
                     Phường/Xã
                   </label>
                   <input
                     id="addr-ward"
                     type="text"
                     {...form.register('ward')}
-                    className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                    className="soa-input mt-1"
                   />
                   {form.formState.errors.ward && (
                     <p className="mt-1 text-xs text-status-danger-foreground">
@@ -329,14 +327,14 @@ export function AddressesPage() {
                   )}
                 </div>
                 <div>
-                  <label htmlFor="addr-district" className="block text-sm font-medium">
+                  <label htmlFor="addr-district" className="block text-sm font-medium text-foreground">
                     Quận/Huyện
                   </label>
                   <input
                     id="addr-district"
                     type="text"
                     {...form.register('district')}
-                    className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                    className="soa-input mt-1"
                   />
                   {form.formState.errors.district && (
                     <p className="mt-1 text-xs text-status-danger-foreground">
@@ -345,14 +343,14 @@ export function AddressesPage() {
                   )}
                 </div>
                 <div>
-                  <label htmlFor="addr-province" className="block text-sm font-medium">
+                  <label htmlFor="addr-province" className="block text-sm font-medium text-foreground">
                     Tỉnh/Thành phố
                   </label>
                   <input
                     id="addr-province"
                     type="text"
                     {...form.register('province')}
-                    className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
+                    className="soa-input mt-1"
                   />
                   {form.formState.errors.province && (
                     <p className="mt-1 text-xs text-status-danger-foreground">
@@ -367,26 +365,18 @@ export function AddressesPage() {
                   id="addr-default"
                   type="checkbox"
                   {...form.register('isDefault')}
-                  className="size-4 rounded border-input"
+                  className="size-4 rounded border-input accent-primary"
                 />
                 <span>Đặt làm địa chỉ giao hàng mặc định</span>
               </label>
 
               <div className="flex justify-end gap-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="inline-flex h-10 items-center rounded-md border border-input bg-card px-4 text-sm font-medium hover:bg-muted"
-                >
+                <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
                   Hủy bỏ
-                </button>
-                <button
-                  type="submit"
-                  disabled={saveMutation.isPending}
-                  className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
-                >
+                </Button>
+                <Button type="submit" disabled={saveMutation.isPending}>
                   {saveMutation.isPending ? 'Đang lưu...' : 'Lưu địa chỉ'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

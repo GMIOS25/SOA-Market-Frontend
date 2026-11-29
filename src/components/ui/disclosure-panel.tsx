@@ -32,7 +32,7 @@ export function DisclosurePanel({
   }
 
   return (
-    <div className={cn(variant === 'card' && 'rounded-lg border border-border bg-card', className)}>
+    <div className={cn(variant === 'card' && 'soa-surface overflow-hidden', className)}>
       <button
         type="button"
         aria-expanded={open}
@@ -41,22 +41,22 @@ export function DisclosurePanel({
         aria-describedby={summaryId}
         onClick={toggle}
         className={cn(
-          'flex min-h-11 w-full items-center gap-2.5 rounded-lg text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-          variant === 'card' ? 'px-3.5 py-2.5 hover:bg-muted/60' : 'py-2 hover:text-primary',
+          'flex min-h-11 w-full items-center gap-2.5 rounded-lg text-left transition-colors duration-120 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+          variant === 'card' ? 'px-4 py-2.5 hover:bg-background/80' : 'py-2 hover:text-primary',
         )}
       >
         {icon && <span aria-hidden="true" className="shrink-0 text-primary [&>svg]:size-4">{icon}</span>}
         <span className={cn('min-w-0', inlineSummary ? 'flex flex-wrap items-baseline gap-x-2 gap-y-0.5' : 'flex-1')}>
-          <span id={titleId} className="block text-sm font-semibold">{title}</span>
+          <span id={titleId} className="block text-sm font-semibold text-foreground">{title}</span>
           {summary && (
             <span id={summaryId} className={inlineSummary ? 'text-base font-bold text-price tabular-nums' : 'mt-0.5 block truncate text-xs text-muted-foreground'}>
               {summary}
             </span>
           )}
         </span>
-        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground motion-safe:transition-transform', open && 'rotate-180')} />
+        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150', open && 'rotate-180')} />
       </button>
-      <div id={panelId} hidden={!open} className={cn('border-t border-border py-3', variant === 'card' && 'px-3.5')}>
+      <div id={panelId} hidden={!open} className={cn('border-t border-border py-3', variant === 'card' && 'px-4')}>
         {open && children}
       </div>
     </div>

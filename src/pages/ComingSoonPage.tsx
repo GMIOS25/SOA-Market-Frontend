@@ -13,11 +13,15 @@ export function ComingSoonPage({ title, task }: { title: NavTitleKey; task: stri
   const { t: tNav } = useTranslation('nav')
 
   return (
-    <section className="flex min-h-[40dvh] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input bg-card p-8 text-center">
-      <Construction aria-hidden="true" className="size-8 text-muted-foreground" />
-      <h1 className="text-xl font-semibold">{tNav(title)}</h1>
-      <p className="text-muted-foreground">{t('placeholder.underConstruction')}</p>
-      <p className="font-mono text-xs text-muted-foreground">{t('placeholder.owner', { task })}</p>
+    <section className="soa-surface mx-auto flex min-h-[40dvh] max-w-lg flex-col items-center justify-center gap-3 border-dashed p-8 text-center">
+      <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+        <Construction className="size-6" />
+      </span>
+      <h1 className="text-xl font-semibold tracking-[-0.015em] text-foreground">{tNav(title)}</h1>
+      <p className="text-sm text-muted-foreground">{t('placeholder.underConstruction')}</p>
+      <span className="rounded-md border border-border bg-muted/60 px-2.5 py-1 font-mono text-xs text-muted-foreground">
+        {t('placeholder.owner', { task })}
+      </span>
     </section>
   )
 }

@@ -21,8 +21,8 @@ export function ProductReviewsSection({ product }: { product: Product }) {
   })
 
   return (
-    <section aria-labelledby={titleId} className="space-y-3 rounded-lg border border-border bg-card p-4 sm:p-6">
-      <h2 id={titleId} className="text-xl font-semibold tracking-tight text-foreground">
+    <section aria-labelledby={titleId} className="soa-surface space-y-3 p-5 sm:p-6">
+      <h2 id={titleId} className="border-b border-border pb-3 text-lg font-semibold tracking-[-0.015em] text-foreground sm:text-xl">
         {t('detail.reviews.title')}
       </h2>
       <RatingStars average={product.ratingAvg} count={product.ratingCount} />

@@ -49,7 +49,7 @@ export function ComplaintDossierColumn({
       </h2>
 
       {/* Tab các khiếu nại có cùng orderId */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+      <div className="flex flex-col gap-3 soa-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-foreground">
             {t('dossier.siblingTabs.title')}
@@ -112,7 +112,7 @@ export function ComplaintDossierColumn({
       </div>
 
       {/* Tóm tắt khiếu nại */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+      <div className="flex flex-col gap-3 soa-surface p-4">
         <div className="flex items-center gap-2 border-b border-border pb-2.5">
           <FileText aria-hidden="true" className="size-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">{t('dossier.summary.title')}</h3>
@@ -195,7 +195,7 @@ export function ComplaintDossierColumn({
       </div>
 
       {/* Khối SVC-ORD */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+      <div className="flex flex-col gap-3 soa-surface p-4">
         <div className="flex items-center gap-2 border-b border-border pb-2.5">
           <Package aria-hidden="true" className="size-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">{t('dossier.order.title')}</h3>
@@ -303,7 +303,7 @@ export function ComplaintDossierColumn({
       </div>
 
       {/* Khối SVC-PAY */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+      <div className="flex flex-col gap-3 soa-surface p-4">
         <div className="flex items-center gap-2 border-b border-border pb-2.5">
           <CreditCard aria-hidden="true" className="size-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">{t('dossier.payment.title')}</h3>
@@ -362,7 +362,7 @@ export function ComplaintDossierColumn({
       </div>
 
       {/* Khối SVC-SHP */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+      <div className="flex flex-col gap-3 soa-surface p-4">
         <div className="flex items-center gap-2 border-b border-border pb-2.5">
           <Truck aria-hidden="true" className="size-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">{t('dossier.shipping.title')}</h3>

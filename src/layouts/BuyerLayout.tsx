@@ -1,13 +1,24 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { LayoutDashboard, Search, ShoppingCart, Store } from 'lucide-react'
-import type { FormEvent } from 'react'
+import { useSyncExternalStore, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import type { CartView } from '@/features/cart-checkout-order/api'
 import { hasAnyRole, hasRole, OPS_ROLES } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
 import { cn } from '@/lib/utils'
 import { BrandLogo, SkipToContent } from './shared'
 import { UserMenu } from './UserMenu'
+
+function useCachedCartCount(): number {
+  const queryClient = useQueryClient()
+  return useSyncExternalStore(
+    (listener) => queryClient.getQueryCache().subscribe(listener),
+    () => queryClient.getQueryData<CartView>(['cart'])?.totalItemCount ?? 0,
+    () => 0,
+  )
+}
 
 function SearchBox({ className }: { className?: string }) {
   const { t } = useTranslation()
@@ -22,7 +33,14 @@ function SearchBox({ className }: { className?: string }) {
   }
 
   return (
-    <form role="search" onSubmit={handleSubmit} className={cn('flex w-full', className)}>
+    <form
+      role="search"
+      onSubmit={handleSubmit}
+      className={cn(
+        'flex h-10 w-full items-center overflow-hidden rounded-md border border-input bg-background/70 transition-[border-color,box-shadow,background-color] duration-120 hover:border-slate-400 focus-within:border-primary focus-within:bg-card focus-within:ring-2 focus-within:ring-ring/25',
+        className,
+      )}
+    >
       <label htmlFor="header-search" className="sr-only">
         {t('header.searchLabel')}
       </label>
@@ -33,9 +51,13 @@ function SearchBox({ className }: { className?: string }) {
         type="search"
         defaultValue={currentQuery}
         placeholder={t('header.searchPlaceholder')}
-        className="h-10 min-w-0 flex-1 rounded-l-md border border-r-0 border-input bg-card px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
       />
-      <Button type="submit" className="h-10 rounded-l-none" aria-label={t('header.searchSubmit')}>
+      <Button
+        type="submit"
+        className="h-full rounded-none border-l border-primary/20 px-4 shadow-none"
+        aria-label={t('header.searchSubmit')}
+      >
         <Search aria-hidden="true" />
       </Button>
     </form>
@@ -48,15 +70,22 @@ export function BuyerLayout() {
   const { accessToken, user } = useAuthSession()
   const isSeller = hasRole(user, 'SELLER')
   const isOps = hasAnyRole(user, OPS_ROLES)
+  const cartCount = useCachedCartCount()
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-background">
       <SkipToContent />
       <header className="sticky top-0 z-40 border-b border-border bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:px-6">
           <BrandLogo to="/" />
           <SearchBox className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
-          <nav aria-label={t('header.mainNav')} className="ml-auto flex items-center gap-1">
+          <nav aria-label={t('header.mainNav')} className="ml-auto flex items-center gap-1.5">
+            <Link
+              to="/products"
+              className="soa-link hidden px-2 py-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:inline-flex"
+            >
+              {t('header.browseProducts')}
+            </Link>
             {isSeller && (
               <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
                 <Link to="/seller">
@@ -73,9 +102,17 @@ export function BuyerLayout() {
                 </Link>
               </Button>
             )}
-            <Button asChild variant="ghost" size="icon" aria-label={t('header.cart')}>
+            <Button asChild variant="ghost" size="icon" className="relative" aria-label={t('header.cart')}>
               <Link to="/cart">
                 <ShoppingCart aria-hidden="true" />
+                {cartCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-cta px-1 text-[10px] font-bold text-cta-foreground tabular-nums"
+                  >
+                    {cartCount > 99 ? '99+' : cartCount}
+                  </span>
+                )}
               </Link>
             </Button>
             {accessToken ? (
@@ -94,13 +131,93 @@ export function BuyerLayout() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
 
-      <footer className="border-t border-border bg-card">
-        <div className="mx-auto max-w-7xl px-4 py-6 text-xs text-muted-foreground">
-          © {new Date().getFullYear()} {t('appName')} — {t('footer.tagline')}
+      <footer className="mt-10 border-t border-border bg-card">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="grid grid-cols-1 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-5">
+              <BrandLogo to="/" />
+              <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+                {t('footer.description')}
+              </p>
+            </div>
+
+            <div className="space-y-3 lg:col-span-2">
+              <h3 className="text-sm font-semibold text-foreground">{t('footer.columns.shopping')}</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <Link to="/products" className="soa-link hover:text-foreground">
+                    {t('footer.links.allProducts')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/products?sort=popular" className="soa-link hover:text-foreground">
+                    {t('footer.links.popularProducts')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/cart" className="soa-link hover:text-foreground">
+                    {t('footer.links.cart')}
+                  </Link>
+                </li>
+                {accessToken && (
+                  <li>
+                    <Link to="/account/orders" className="soa-link hover:text-foreground">
+                      {t('footer.links.myOrders')}
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            <div className="space-y-3 lg:col-span-2">
+              <h3 className="text-sm font-semibold text-foreground">{t('footer.columns.partner')}</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <Link to="/seller-onboarding" className="soa-link hover:text-foreground">
+                    {t('footer.links.becomeSeller')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/seller" className="soa-link hover:text-foreground">
+                    {t('footer.links.sellerPortal')}
+                  </Link>
+                </li>
+                {!accessToken && (
+                  <>
+                    <li>
+                      <Link to="/login" className="soa-link hover:text-foreground">
+                        {t('footer.links.signIn')}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link to="/register" className="soa-link hover:text-foreground">
+                        {t('footer.links.createAccount')}
+                      </Link>
+                    </li>
+                  </>
+                )}
+              </ul>
+            </div>
+
+            <div className="space-y-3 lg:col-span-3">
+              <h3 className="text-sm font-semibold text-foreground">{t('footer.columns.trust')}</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>{t('footer.trustItems.splitByShop')}</li>
+                <li>{t('footer.trustItems.singleCheckout')}</li>
+                <li>{t('footer.trustItems.slaTransparency')}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 border-t border-border py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              © {new Date().getFullYear()} {t('appName')} — {t('footer.tagline')}
+            </p>
+          </div>
         </div>
       </footer>
     </div>

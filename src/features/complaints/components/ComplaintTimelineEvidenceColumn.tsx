@@ -260,7 +260,7 @@ export function ComplaintTimelineEvidenceColumn({
       </h2>
 
       {/* Dòng thời gian bất biến */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+      <div className="flex flex-col gap-3 soa-surface p-4">
         <div className="flex items-center gap-2 border-b border-border pb-2.5">
           <History aria-hidden="true" className="size-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">{t('timeline.title')}</h3>
@@ -372,7 +372,7 @@ export function ComplaintTimelineEvidenceColumn({
       </div>
 
       {/* Bằng chứng & SHA-256 */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+      <div className="flex flex-col gap-3 soa-surface p-4">
         <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
           <div className="flex items-center gap-2">
             <Paperclip aria-hidden="true" className="size-4 text-primary" />

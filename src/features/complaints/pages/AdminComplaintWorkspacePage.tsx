@@ -272,9 +272,9 @@ export function AdminComplaintWorkspacePage() {
           isRetrying={detailQuery.isFetching}
         />
       ) : (
-        /* Bố cục Workspace phân xử 3 cột trên desktop (4-4-4) và xếp chồng trên mobile */
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-4">
+        /* Bố cục Workspace phân xử 3 cột: 30% / 42% / 28% trên xl (Brief §6.2), 3 cột đều trên lg, xếp chồng trên mobile */
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 xl:grid-cols-[minmax(0,30fr)_minmax(0,42fr)_minmax(0,28fr)]">
+          <div className="min-w-0 lg:col-span-4 xl:col-span-1">
             <ComplaintDossierColumn
               complaint={detail.complaint}
               relatedComplaints={detail.relatedComplaints ?? []}
@@ -284,7 +284,7 @@ export function AdminComplaintWorkspacePage() {
             />
           </div>
 
-          <div className="min-w-0 lg:col-span-4">
+          <div className="min-w-0 lg:col-span-4 xl:col-span-1">
             <ComplaintTimelineEvidenceColumn
               complaintId={detail.complaint.complaintId}
               statusHistory={detail.statusHistory ?? []}
@@ -293,7 +293,7 @@ export function AdminComplaintWorkspacePage() {
             />
           </div>
 
-          <div className="min-w-0 lg:col-span-4">
+          <div className="min-w-0 lg:col-span-4 xl:sticky xl:top-20 xl:col-span-1">
             <ComplaintDecisionColumn
               detail={detail}
               currentUserId={session.user?.userId}

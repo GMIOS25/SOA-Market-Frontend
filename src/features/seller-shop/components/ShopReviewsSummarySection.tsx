@@ -35,9 +35,9 @@ export function ShopReviewsSummarySection({ shopId, fallbackAvg, fallbackCount }
   return (
     <section
       aria-labelledby="shop-reviews-heading"
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-xs"
+      className="soa-surface flex flex-col gap-4 p-5 sm:p-6"
     >
-      <h2 id="shop-reviews-heading" className="text-lg font-semibold">
+      <h2 id="shop-reviews-heading" className="text-lg font-semibold tracking-[-0.015em] text-foreground">
         {t('publicShop.reviews.title')}
       </h2>
 
@@ -54,9 +54,9 @@ export function ShopReviewsSummarySection({ shopId, fallbackAvg, fallbackCount }
       {data && (
         <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
           <div className="flex flex-col items-center rounded-lg border border-border bg-background px-6 py-4 text-center">
-            <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-bold tabular-nums">{avg.toFixed(1)}</span>
-              <Star aria-hidden="true" className="size-5 text-status-warning-foreground" />
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-3xl font-bold text-foreground tabular-nums">{avg.toFixed(1)}</span>
+              <Star aria-hidden="true" className="size-5 fill-current text-amber-500" />
             </div>
             <p className="mt-1 text-xs text-muted-foreground tabular-nums">
               {t('publicShop.reviews.totalCount', { count: formatNumber(totalCount) })}

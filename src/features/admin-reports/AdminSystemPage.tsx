@@ -104,7 +104,7 @@ export function AdminSystemPage() {
       </header>
 
       {/* Phần 1: Sức khỏe dịch vụ Consul */}
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="soa-surface space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <Activity aria-hidden="true" className="size-5 text-primary" />
@@ -222,7 +222,7 @@ export function AdminSystemPage() {
       </section>
 
       {/* Phần 2: Dead-Letter Queue (SOA_DLQ) */}
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="soa-surface space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-foreground">{t('system.dlq.heading')}</h2>
           <Button
@@ -327,7 +327,7 @@ export function AdminSystemPage() {
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t('system.dlq.cols.id')}</th>
                     <th scope="col" className="px-4 py-2.5">{t('system.dlq.cols.event')}</th>

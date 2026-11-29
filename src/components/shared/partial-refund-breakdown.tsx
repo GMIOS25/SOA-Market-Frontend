@@ -34,12 +34,15 @@ export function PartialRefundBreakdown({ paidTotal, refunds, className }: Partia
   return (
     <section
       aria-labelledby={titleId}
-      className={cn('rounded-lg border-l-4 border-primary bg-primary-soft p-4 tabular-nums', className)}
+      className={cn(
+        'rounded-lg border border-status-info-border border-l-4 border-l-primary bg-primary-soft/75 p-4 sm:p-5 tabular-nums',
+        className,
+      )}
     >
-      <h2 id={titleId} className="mb-2 text-sm font-semibold text-foreground">
+      <h2 id={titleId} className="mb-3 text-sm font-semibold text-foreground">
         {t('refund.title')}
       </h2>
-      <dl className="flex flex-col gap-1.5 text-sm">
+      <dl className="flex flex-col gap-2 text-sm">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-muted-foreground">{t('refund.paidTotal')}</dt>
           <dd className="font-medium text-foreground">{formatVnd(paidTotal)}</dd>
@@ -57,7 +60,7 @@ export function PartialRefundBreakdown({ paidTotal, refunds, className }: Partia
             <dd className="font-medium text-status-danger-foreground">- {formatVnd(refund.amount)}</dd>
           </div>
         ))}
-        <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-status-info-border pt-2">
+        <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-status-info-border pt-2.5">
           <dt className="font-semibold text-foreground">{t('refund.remaining')}</dt>
           <dd className="text-base font-bold text-foreground">{formatVnd(remaining)}</dd>
         </div>

@@ -173,7 +173,7 @@ export function AdminParamsPage() {
         </div>
       )}
 
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="soa-surface space-y-4 p-4 sm:p-5">
         <div className="relative max-w-md">
           <Search
             aria-hidden="true"
@@ -185,7 +185,7 @@ export function AdminParamsPage() {
             onChange={(event) => setSearch(event.target.value)}
             aria-label={t('params.searchPlaceholder')}
             placeholder={t('params.searchPlaceholder')}
-            className="h-9 w-full rounded-md border border-input bg-background pr-3 pl-9 text-sm"
+            className="soa-input-sm pl-9"
           />
         </div>
 
@@ -207,7 +207,7 @@ export function AdminParamsPage() {
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t('params.cols.code')}</th>
                     <th scope="col" className="px-4 py-2.5">{t('params.cols.value')}</th>

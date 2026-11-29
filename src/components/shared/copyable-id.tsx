@@ -34,7 +34,12 @@ export function CopyableId({ value, display, label, className }: CopyableIdProps
   }
 
   return (
-    <span className={cn('inline-flex max-w-full items-center gap-1 align-middle', className)}>
+    <span
+      className={cn(
+        'inline-flex max-w-full items-center gap-1 rounded-md border border-border/80 bg-muted/60 py-0.5 pr-0.5 pl-2 align-middle',
+        className,
+      )}
+    >
       <span className="truncate font-mono text-xs text-muted-foreground select-all" title={value}>
         {display ?? value}
       </span>
@@ -42,9 +47,14 @@ export function CopyableId({ value, display, label, className }: CopyableIdProps
         type="button"
         onClick={() => void copy()}
         aria-label={copied ? t('copy.copied') : t('copy.copy', { label })}
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className={cn(
+          'inline-flex size-5 shrink-0 items-center justify-center rounded transition-colors duration-120 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+          copied
+            ? 'bg-status-success text-status-success-foreground'
+            : 'text-muted-foreground hover:bg-card hover:text-foreground',
+        )}
       >
-        {copied ? <Check aria-hidden="true" className="size-3.5" /> : <Copy aria-hidden="true" className="size-3.5" />}
+        {copied ? <Check aria-hidden="true" className="size-3" /> : <Copy aria-hidden="true" className="size-3" />}
       </button>
       <span aria-live="polite" className="sr-only">
         {copied ? t('copy.copied') : ''}

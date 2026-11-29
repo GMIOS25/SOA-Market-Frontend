@@ -149,10 +149,266 @@
     @apply bg-background font-sans text-foreground antialiased;
     font-size: 14px; /* Body 14px / 1.6 (Brief §3.2) */
     line-height: 1.6;
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background-color: rgba(29, 78, 216, 0.14);
+    color: var(--foreground);
   }
   /* Số tiền & bảng biểu luôn thẳng cột (Brief §3.1). */
   table,
   .font-mono {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Motion & surface tokens kept outside the first :root hex block so tokens.test.ts regex stays pure. */
+:root {
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-in: 150ms;
+  --dur-out: 120ms;
+  --dur-press: 90ms;
+  --dur-img-in: 550ms;
+  --dur-img-out: 380ms;
+  --shadow-rest: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-hover: 0 12px 28px -16px rgba(15, 23, 42, 0.16), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+  --shadow-overlay: 0 20px 44px -16px rgba(15, 23, 42, 0.2), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+}
+
+@keyframes soaHeroIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer components {
+  .soa-surface {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background-color: var(--card);
+    box-shadow: var(--shadow-rest);
+  }
+
+  .soa-card-interactive {
+    transition:
+      transform var(--dur-out) var(--ease-ui),
+      border-color var(--dur-out) var(--ease-ui),
+      box-shadow var(--dur-out) var(--ease-ui);
+  }
+
+  .soa-zoom {
+    overflow: clip;
+  }
+
+  .soa-zoom img {
+    transition: transform var(--dur-img-out) var(--ease-ui);
+  }
+
+  .soa-btn {
+    transition:
+      background-color var(--dur-out) var(--ease-ui),
+      color var(--dur-out) var(--ease-ui),
+      border-color var(--dur-out) var(--ease-ui),
+      box-shadow var(--dur-out) var(--ease-ui),
+      transform var(--dur-press) var(--ease-ui);
+  }
+
+  .soa-btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .soa-arrow {
+    transition: transform var(--dur-out) var(--ease-ui);
+  }
+
+  .group:focus-visible .soa-arrow,
+  a:focus-visible > .soa-arrow,
+  button:focus-visible > .soa-arrow {
+    transform: translateX(3px);
+    transition-duration: var(--dur-in);
+  }
+
+  .soa-link {
+    text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    background-position: right 0 bottom 0;
+    padding-bottom: 1px;
+    transition:
+      background-size var(--dur-out) var(--ease-ui),
+      color var(--dur-out) var(--ease-ui);
+  }
+
+  .soa-link:is(:hover, :focus-visible) {
+    background-size: 100% 1px;
+    background-position: left 0 bottom 0;
+    transition-duration: var(--dur-in);
+  }
+
+  .soa-input {
+    height: 2.5rem;
+    width: 100%;
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid var(--input);
+    background-color: var(--card);
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--foreground);
+    transition:
+      border-color var(--dur-out) var(--ease-ui),
+      box-shadow var(--dur-out) var(--ease-ui);
+  }
+
+  .soa-input::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  .soa-input:hover:not(:disabled) {
+    border-color: #94a3b8;
+  }
+
+  .soa-input:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring);
+  }
+
+  .soa-input:disabled {
+    cursor: not-allowed;
+    background-color: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  .soa-input[aria-invalid='true'] {
+    border-color: var(--destructive);
+  }
+
+  .soa-input-sm {
+    height: 2.25rem;
+    width: 100%;
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid var(--input);
+    background-color: var(--card);
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--foreground);
+    transition:
+      border-color var(--dur-out) var(--ease-ui),
+      box-shadow var(--dur-out) var(--ease-ui);
+  }
+
+  .soa-input-sm::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  .soa-input-sm:hover:not(:disabled) {
+    border-color: #94a3b8;
+  }
+
+  .soa-input-sm:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring);
+  }
+
+  .soa-input-sm:disabled {
+    cursor: not-allowed;
+    background-color: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  .soa-input-sm[aria-invalid='true'] {
+    border-color: var(--destructive);
+  }
+
+  .soa-hero-enter {
+    animation: soaHeroIn 560ms var(--ease-enter) both;
+  }
+
+  .soa-hero-enter-delay-1 {
+    animation: soaHeroIn 560ms var(--ease-enter) 90ms both;
+  }
+
+  .soa-hero-enter-delay-2 {
+    animation: soaHeroIn 560ms var(--ease-enter) 160ms both;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .soa-card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: #cbd5e1;
+    box-shadow: var(--shadow-hover);
+    transition-duration: 180ms;
+  }
+
+  .group:hover .soa-zoom img,
+  .soa-zoom:hover img {
+    transform: scale(1.03);
+    transition-duration: var(--dur-img-in);
+  }
+
+  .soa-btn-step:hover:not(:disabled) {
+    transform: translateY(-1px);
+    transition-duration: var(--dur-in), var(--dur-in), var(--dur-in), var(--dur-in), var(--dur-press);
+  }
+
+  .soa-btn-step:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  .group:hover .soa-arrow,
+  a:hover > .soa-arrow,
+  button:hover > .soa-arrow {
+    transform: translateX(3px);
+    transition-duration: var(--dur-in);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soa-hero-enter,
+  .soa-hero-enter-delay-1,
+  .soa-hero-enter-delay-2 {
+    animation: none;
+  }
+
+  .soa-card-interactive:hover,
+  .soa-btn:active:not(:disabled),
+  .soa-btn-step:hover:not(:disabled),
+  .soa-btn-step:active:not(:disabled),
+  .group:hover .soa-zoom img,
+  .soa-zoom:hover img,
+  .group:hover .soa-arrow,
+  .group:focus-visible .soa-arrow,
+  a:hover > .soa-arrow,
+  a:focus-visible > .soa-arrow,
+  button:hover > .soa-arrow,
+  button:focus-visible > .soa-arrow {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .soa-hero-enter,
+  .soa-hero-enter-delay-1,
+  .soa-hero-enter-delay-2 {
+    animation: none;
   }
 }

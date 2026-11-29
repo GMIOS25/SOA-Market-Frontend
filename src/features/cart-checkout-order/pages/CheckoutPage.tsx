@@ -240,12 +240,12 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
         <div className="space-y-1">
           <Link
             to="/cart"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+            className="soa-link inline-flex items-center gap-1.5 text-xs font-medium text-primary"
           >
             <ArrowLeft aria-hidden="true" className="size-3.5" />
             <span>{t('checkout.backToCart')}</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight">{t('checkout.title')}</h1>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('checkout.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('checkout.subtitle')}</p>
         </div>
         <CheckoutSteps currentStep={2} />
@@ -258,7 +258,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
             ref={addressSectionRef}
             tabIndex={-1}
             aria-labelledby="checkout-address-heading"
-            className="scroll-mt-24 rounded-lg border border-border bg-card p-4 shadow-xs sm:p-5"
+            className="soa-surface scroll-mt-24 p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <h2 id="checkout-address-heading" className="flex items-center gap-2 text-lg font-semibold">
@@ -552,7 +552,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
           {/* 3. Chọn phương thức thanh toán trực tuyến */}
           <section
             aria-labelledby="checkout-payment-heading"
-            className="rounded-lg border border-border bg-card p-4 shadow-xs sm:p-5"
+            className="soa-surface p-4 sm:p-5"
           >
             <div className="border-b border-border pb-3">
               <h2 id="checkout-payment-heading" className="flex items-center gap-2 text-lg font-semibold">

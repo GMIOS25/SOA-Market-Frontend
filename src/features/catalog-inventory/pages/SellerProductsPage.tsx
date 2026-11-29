@@ -221,8 +221,8 @@ export function SellerProductsPage() {
 
       {inventoryQuery.isPending && (
         <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
         </div>
       )}
 
@@ -246,7 +246,7 @@ export function SellerProductsPage() {
       )}
 
       {!inventoryQuery.isPending && !inventoryQuery.isError && products.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card p-8 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-card p-8 text-center">
           <Package aria-hidden="true" className="size-10 text-muted-foreground" />
           <h2 className="text-base font-semibold">{t('sellerProducts.emptyTitle')}</h2>
           <p className="max-w-md text-sm text-muted-foreground">{t('sellerProducts.emptyDescription')}</p>
@@ -257,7 +257,7 @@ export function SellerProductsPage() {
       )}
 
       {!inventoryQuery.isPending && !inventoryQuery.isError && products.length > 0 && filtered.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card p-8 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-card p-8 text-center">
           <p className="text-sm font-medium">{t('sellerProducts.emptyFilteredTitle')}</p>
           <Button
             type="button"
@@ -284,7 +284,7 @@ export function SellerProductsPage() {
             return (
               <li
                 key={row.productId}
-                className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
+                className="soa-surface flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">

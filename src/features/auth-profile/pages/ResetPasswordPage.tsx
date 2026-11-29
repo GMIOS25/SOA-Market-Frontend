@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { AuthApiError, apiResetPassword } from '../api'
 import { resetPasswordSchema, type ResetPasswordFormValues } from '../schemas'
@@ -46,9 +47,12 @@ export function ResetPasswordPage() {
 
   return (
     <AuthAccountShell>
-      <div className="mx-auto max-w-md rounded-lg border border-border bg-card p-6 shadow-xs">
-        <h1 className="text-2xl font-bold">{t('authProfile.resetPassword.title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('authProfile.resetPassword.subtitle')}</p>
+      <div className="mx-auto my-2 max-w-[440px] rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_40px_-20px_rgba(15,23,42,0.14)] sm:my-6 sm:p-8">
+        <div className="mb-5">
+          <img src="/images/logo-lockup.png" alt="" className="mb-4 h-9 w-auto object-contain" />
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('authProfile.resetPassword.title')}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{t('authProfile.resetPassword.subtitle')}</p>
+        </div>
 
         {errorMsg && (
           <div
@@ -61,7 +65,7 @@ export function ResetPasswordPage() {
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="mt-5 space-y-4" noValidate>
           <div>
-            <label htmlFor="rp-token" className="block text-sm font-medium">
+            <label htmlFor="rp-token" className="block text-sm font-medium text-foreground">
               Mã đặt lại mật khẩu (Token)
             </label>
             <input
@@ -69,7 +73,7 @@ export function ResetPasswordPage() {
               type="text"
               aria-invalid={Boolean(errors.token)}
               {...register('token')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 font-mono text-xs focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5 font-mono text-xs"
             />
             {errors.token && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.token.message}</p>
@@ -77,7 +81,7 @@ export function ResetPasswordPage() {
           </div>
 
           <div>
-            <label htmlFor="rp-newPassword" className="block text-sm font-medium">
+            <label htmlFor="rp-newPassword" className="block text-sm font-medium text-foreground">
               Mật khẩu mới
             </label>
             <input
@@ -86,7 +90,7 @@ export function ResetPasswordPage() {
               autoComplete="new-password"
               aria-invalid={Boolean(errors.newPassword)}
               {...register('newPassword')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
             />
             {errors.newPassword && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.newPassword.message}</p>
@@ -94,7 +98,7 @@ export function ResetPasswordPage() {
           </div>
 
           <div>
-            <label htmlFor="rp-confirmPassword" className="block text-sm font-medium">
+            <label htmlFor="rp-confirmPassword" className="block text-sm font-medium text-foreground">
               Xác nhận mật khẩu mới
             </label>
             <input
@@ -103,24 +107,20 @@ export function ResetPasswordPage() {
               autoComplete="new-password"
               aria-invalid={Boolean(errors.confirmPassword)}
               {...register('confirmPassword')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
             />
             {errors.confirmPassword && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.confirmPassword.message}</p>
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-          >
+          <Button type="submit" size="cta" disabled={isSubmitting} className="w-full">
             {isSubmitting ? 'Đang cập nhật...' : t('authProfile.resetPassword.submit')}
-          </button>
+          </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-muted-foreground">
-          <Link to="/login" className="font-medium text-primary hover:underline">
+        <p className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
+          <Link to="/login" className="soa-link font-medium text-primary">
             Quay lại đăng nhập
           </Link>
         </p>

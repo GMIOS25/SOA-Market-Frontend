@@ -27,13 +27,15 @@ export function ServiceFallbackBanner({ message, onRetry, isRetrying = false, cl
     <div
       role="status"
       className={cn(
-        'flex flex-col gap-3 rounded-lg border border-dashed border-fallback-border bg-fallback p-4 text-sm text-fallback-foreground sm:flex-row sm:items-center',
+        'flex flex-col gap-3 rounded-lg border border-dashed border-fallback-border bg-fallback px-4 py-3.5 text-sm text-fallback-foreground sm:flex-row sm:items-center',
         className,
       )}
     >
-      <div className="flex flex-1 items-start gap-2">
-        <CloudOff aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        <p>{message ?? t('fallback.defaultMessage')}</p>
+      <div className="flex flex-1 items-start gap-2.5">
+        <span aria-hidden="true" className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-card/80">
+          <CloudOff className="size-3.5" />
+        </span>
+        <p className="leading-relaxed">{message ?? t('fallback.defaultMessage')}</p>
       </div>
       {onRetry && (
         <Button
@@ -41,7 +43,7 @@ export function ServiceFallbackBanner({ message, onRetry, isRetrying = false, cl
           size="sm"
           onClick={onRetry}
           disabled={isRetrying}
-          className="self-start sm:self-auto"
+          className="self-start bg-card sm:self-auto"
         >
           <RotateCw aria-hidden="true" className={cn(isRetrying && 'animate-spin')} />
           {isRetrying ? t('fallback.retrying') : t('fallback.retry')}

@@ -25,9 +25,9 @@ export function ProductCard({ product, className }: ProductCardProps) {
     <li className={cn('min-w-0', className)}>
       <Link
         to={`/products/${product.productId}`}
-        className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-xs transition-colors hover:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+        className="group soa-surface soa-card-interactive flex h-full flex-col overflow-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
       >
-        <div className="relative aspect-square w-full overflow-hidden bg-muted">
+        <div className="soa-zoom relative aspect-square w-full border-b border-border/60 bg-muted">
           {imageUrl ? (
             <img src={imageUrl} alt="" loading="lazy" className="size-full object-cover" />
           ) : (
@@ -36,16 +36,20 @@ export function ProductCard({ product, className }: ProductCardProps) {
             </div>
           )}
           {!product.inStock && (
-            <span className="absolute inset-x-0 bottom-0 bg-foreground/70 px-2 py-1 text-center text-xs font-medium text-background">
+            <span className="absolute top-2.5 left-2.5 rounded-full bg-foreground/85 px-2.5 py-0.5 text-[11px] font-medium text-background">
               {t('common.outOfStock')}
             </span>
           )}
         </div>
-        <div className="flex flex-1 flex-col gap-1.5 p-3">
-          {product.brand && <p className="truncate text-xs text-muted-foreground">{product.brand}</p>}
-          <h3 className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-foreground">{product.name}</h3>
-          <p className="text-base font-semibold text-foreground tabular-nums">{price}</p>
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <div className="flex flex-1 flex-col gap-2 p-3.5">
+          {product.brand && (
+            <p className="truncate text-[11px] font-medium text-muted-foreground">{product.brand}</p>
+          )}
+          <h3 className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-foreground transition-colors group-hover:text-primary">
+            {product.name}
+          </h3>
+          <p className="mt-auto text-base font-bold text-foreground tabular-nums">{price}</p>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-0.5">
             <RatingStars average={product.ratingAvg} count={product.ratingCount} />
             {product.soldCount > 0 && (
               <span className="text-xs text-muted-foreground tabular-nums">

@@ -18,7 +18,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
 
   return (
     <div className="space-y-3">
-      <div className="aspect-square w-full overflow-hidden rounded-lg border border-border bg-muted">
+      <div className="aspect-square w-full overflow-hidden rounded-lg border border-border bg-muted/60">
         {active ? (
           <img
             src={active}
@@ -44,8 +44,8 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                   aria-label={t('detail.thumbnailAria', { index: index + 1 })}
                   aria-pressed={selected}
                   className={cn(
-                    'relative size-16 overflow-hidden rounded-md border-2 bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                    selected ? 'border-primary' : 'border-border hover:border-input',
+                    'relative size-16 overflow-hidden rounded-md border-2 bg-muted transition-colors duration-120 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    selected ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-slate-400',
                   )}
                 >
                   <img src={url} alt="" className="size-full object-cover" />

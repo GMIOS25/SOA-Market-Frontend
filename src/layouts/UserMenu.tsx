@@ -24,6 +24,12 @@ export function UserMenu({ user, variant }: UserMenuProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const roleLabel = t(`roles.${primaryRole(user)}`)
+  const initials = user?.fullName
+    ?.trim()
+    .split(/\s+/)
+    .slice(-2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
 
   async function handleLogout(allDevices: boolean) {
     await logout({ allDevices })
@@ -33,8 +39,13 @@ export function UserMenu({ user, variant }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={t('account.menu')}>
-          <UserRound aria-hidden="true" />
+        <Button variant="ghost" size="sm" aria-label={t('account.menu')} className="gap-2 px-2">
+          <span
+            aria-hidden="true"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
+          >
+            {initials ? initials : <UserRound className="size-3.5" />}
+          </span>
           <span className="hidden max-w-32 truncate sm:inline">{roleLabel}</span>
         </Button>
       </DropdownMenuTrigger>

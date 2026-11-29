@@ -231,20 +231,20 @@ export function ProductSearchPage() {
   return (
     // `SheetTrigger` giữ nút "Bộ lọc" làm nơi trở về focus khi đóng bottom sheet.
     <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-      <div className="space-y-5">
-        <header className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+      <div className="space-y-6">
+        <header className="border-b border-border pb-4">
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl">
             {state.q ? t('search.titleWithQuery', { q: state.q }) : t('search.title')}
           </h1>
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
-          <aside className="hidden lg:block" aria-label={t('search.filtersLabel')}>
-            <div className="rounded-lg border border-border bg-card p-4">{filterPanel()}</div>
+        <div className="grid gap-6 lg:grid-cols-[268px_minmax(0,1fr)] lg:items-start">
+          <aside className="hidden lg:sticky lg:top-20 lg:block" aria-label={t('search.filtersLabel')}>
+            <div className="soa-surface p-5">{filterPanel()}</div>
           </aside>
 
-          <div className="min-w-0 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+          <div className="min-w-0 space-y-5">
+            <div className="soa-surface flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <p aria-live="polite" className="text-sm text-muted-foreground tabular-nums">
                 {pagination
                   ? t('search.resultCount', { count: formatNumber(pagination.totalItems) })

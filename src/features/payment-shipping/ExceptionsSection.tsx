@@ -237,7 +237,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
               aria-selected={active}
               onClick={() => setGroup(id)}
               className={cn(
-                'flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                'flex items-center justify-between gap-3 rounded-lg border p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                 active
                   ? 'border-primary bg-primary-soft text-foreground shadow-xs'
                   : 'border-border bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground',
@@ -266,7 +266,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
 
       {/* Nhóm 1: Hoàn tiền thất bại & cần đối soát */}
       {group === 'refunds' && (
-        <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
               {REFUND_PRESETS.map((item) => (
@@ -388,7 +388,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
             <>
               <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                  <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                     <tr>
                       <th scope="col" className="px-4 py-2.5">{t('exceptions.refunds.refundId')}</th>
                       <th scope="col" className="px-4 py-2.5">{t('exceptions.refunds.orderId')}</th>
@@ -534,7 +534,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
 
       {/* Nhóm 2: Tạo vận đơn CREATE_FAILED */}
       {group === 'shipments' && (
-        <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">{t('exceptions.shipments.heading')}</h2>
             <Button
@@ -661,7 +661,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
       {/* Nhóm 3: Thanh toán muộn & lệch số tiền */}
       {group === 'lateOrMismatch' && (
         <div className="space-y-5">
-          <section className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <section className="space-y-3 rounded-lg border border-border bg-card p-4 sm:p-5">
             <h2 className="text-base font-semibold">{t('exceptions.lateOrMismatch.manualReviewTitle')}</h2>
             {manualPaymentsQuery.isError ? (
               <ServiceFallbackBanner
@@ -707,7 +707,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
             )}
           </section>
 
-          <section className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <section className="space-y-3 rounded-lg border border-border bg-card p-4 sm:p-5">
             <h2 className="text-base font-semibold">{t('exceptions.lateOrMismatch.lateRefundsTitle')}</h2>
             {lateRefundsQuery.isError ? (
               <ServiceFallbackBanner
@@ -751,7 +751,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
 
       {/* Nhóm 4: Đơn kẹt & Đối soát từ SVC-RPT */}
       {group === 'stuckOrReconcile' && (
-        <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">{t('exceptions.stuckOrReconcile.heading')}</h2>
             <SyncTimestampBadge

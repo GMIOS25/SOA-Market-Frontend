@@ -131,67 +131,79 @@ function ProductView({ product, categories, isLoggedIn, isOwner, checkingOwnersh
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <ProductGallery images={imageUrls} productName={product.name} />
-        </div>
-        <div className="min-w-0 space-y-5 lg:col-span-7">
-          <header className="space-y-2">
-            {product.brand && <p className="text-sm font-medium text-primary">{product.brand}</p>}
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{product.name}</h1>
-            <RatingStars average={product.ratingAvg} count={product.ratingCount} />
-          </header>
+      <div className="soa-surface p-4 sm:p-6 lg:p-8">
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <ProductGallery images={imageUrls} productName={product.name} />
+          </div>
+          <div className="min-w-0 space-y-6 lg:col-span-7">
+            <header className="space-y-2.5 border-b border-border pb-4">
+              {product.brand && (
+                <p className="text-xs font-semibold tracking-wide text-primary">{product.brand}</p>
+              )}
+              <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl">{product.name}</h1>
+              <RatingStars average={product.ratingAvg} count={product.ratingCount} />
+            </header>
 
-          <PurchasePanel
-            product={product}
-            isLoggedIn={isLoggedIn}
-            isOwner={isOwner}
-            isPreview={isPreview}
-            checkingOwnership={checkingOwnership}
-          />
+            <PurchasePanel
+              product={product}
+              isLoggedIn={isLoggedIn}
+              isOwner={isOwner}
+              isPreview={isPreview}
+              checkingOwnership={checkingOwnership}
+            />
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">{t('detail.shopLabel')}</p>
-              <p className="truncate font-medium text-foreground">{shopName}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background/70 p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary"
+                >
+                  <Store className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">{t('detail.shopLabel')}</p>
+                  <p className="truncate font-semibold text-foreground">{shopName}</p>
+                </div>
+              </div>
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/shops/${product.shopId}`}>
+                  <Store aria-hidden="true" />
+                  {t('detail.viewShop')}
+                </Link>
+              </Button>
             </div>
-            <Button asChild variant="outline" size="sm">
-              <Link to={`/shops/${product.shopId}`}>
-                <Store aria-hidden="true" />
-                {t('detail.viewShop')}
-              </Link>
-            </Button>
           </div>
         </div>
       </div>
 
-      <section aria-labelledby={descriptionId} className="rounded-lg border border-border bg-card p-4 sm:p-6">
-        <h2 id={descriptionId} className="mb-3 text-xl font-semibold tracking-tight text-foreground">
+      <section aria-labelledby={descriptionId} className="soa-surface p-5 sm:p-6">
+        <h2 id={descriptionId} className="mb-3 border-b border-border pb-3 text-lg font-semibold tracking-[-0.015em] text-foreground sm:text-xl">
           {t('detail.descriptionTitle')}
         </h2>
         {product.description ? (
-          <p className="text-sm leading-7 whitespace-pre-line text-foreground">{product.description}</p>
+          <p className="max-w-[70ch] text-sm leading-7 whitespace-pre-line text-foreground">{product.description}</p>
         ) : (
           <p className="text-sm text-muted-foreground">{t('detail.noDescription')}</p>
         )}
       </section>
 
       {(product.brand || weights.length > 0) && (
-        <section aria-labelledby={detailsId} className="rounded-lg border border-border bg-card p-4 sm:p-6">
-          <h2 id={detailsId} className="mb-3 text-xl font-semibold tracking-tight text-foreground">
+        <section aria-labelledby={detailsId} className="soa-surface p-5 sm:p-6">
+          <h2 id={detailsId} className="mb-3 border-b border-border pb-3 text-lg font-semibold tracking-[-0.015em] text-foreground sm:text-xl">
             {t('detail.detailsTitle')}
           </h2>
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+          <dl className="divide-y divide-border text-sm">
             {product.brand && (
-              <div className="contents">
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[200px_1fr] sm:gap-4">
                 <dt className="text-muted-foreground">{t('detail.brandLabel')}</dt>
-                <dd className="text-foreground">{product.brand}</dd>
+                <dd className="font-medium text-foreground">{product.brand}</dd>
               </div>
             )}
             {weights.length > 0 && (
-              <div className="contents">
+              <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[200px_1fr] sm:gap-4">
                 <dt className="text-muted-foreground">{t('detail.weight')}</dt>
-                <dd className="tabular-nums text-foreground">
+                <dd className="font-medium text-foreground tabular-nums">
                   {minWeight === maxWeight
                     ? t('detail.weightValue', { weight: formatNumber(minWeight) })
                     : t('detail.weightRange', { min: formatNumber(minWeight), max: formatNumber(maxWeight) })}

@@ -224,7 +224,7 @@ export function CartPage() {
     <div className={shopGroups.length > 0 ? 'pb-28 lg:pb-6' : undefined}>
       <header className="mb-6 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('cart.title')}</h1>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('cart.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {totalItemCount > 0
               ? t('cart.subtitleWithCount', { count: totalItemCount })
@@ -243,7 +243,7 @@ export function CartPage() {
           isRetrying={cartQuery.isFetching}
         />
       ) : shopGroups.length === 0 ? (
-        <section className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-12 text-center shadow-xs">
+        <section className="soa-surface flex flex-col items-center gap-3 px-6 py-12 text-center">
           <div className="flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <ShoppingCart aria-hidden="true" className="size-7" />
           </div>
@@ -317,7 +317,7 @@ export function CartPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-xs">
+              <div className="soa-surface flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
                   <input
                     ref={(el) => setCheckboxIndeterminate(el, someAvailableSelected)}

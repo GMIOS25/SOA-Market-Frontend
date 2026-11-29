@@ -342,7 +342,7 @@ export function SellerOrdersPage() {
           {/* Bảng mật độ cao cho Desktop (≥ 768px) */}
           <div className="hidden overflow-x-auto rounded-lg border border-border bg-card shadow-xs md:block">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+              <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">{t('list.table.order')}</th>
                   <th className="px-4 py-3">{t('list.table.items')}</th>

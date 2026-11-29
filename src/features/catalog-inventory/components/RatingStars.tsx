@@ -29,7 +29,7 @@ export function RatingStars({ average, count, className }: RatingStarsProps) {
             key={index}
             className={cn(
               'size-3 sm:size-3.5',
-              index < filled ? 'fill-current text-primary' : 'text-muted-foreground/40',
+              index < filled ? 'fill-current text-amber-500' : 'text-muted-foreground/35',
             )}
           />
         ))}

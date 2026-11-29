@@ -378,9 +378,9 @@ export function BuyerOrdersPage() {
               <article
                 key={order.orderId}
                 data-testid={`order-card-${order.orderId}`}
-                className="overflow-hidden rounded-lg border border-border bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-sm"
+                className="soa-surface soa-card-interactive overflow-hidden"
               >
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3 sm:px-5">
+                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/80 px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <CopyableId
                       value={order.orderCode}

@@ -45,6 +45,7 @@ import {
   SellerComplaintDetailPage,
   SellerComplaintsPage,
 } from '@/features/complaints'
+import { NotificationsPage } from '@/features/notifications'
 import { AdminExceptionsPage } from '@/features/payment-shipping'
 import { CheckoutResultPage } from '@/features/payment-shipping/CheckoutResultPage'
 import {
@@ -142,7 +143,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'account/profile', element: <ProfilePage /> },
               { path: 'account/addresses', element: <AddressesPage /> },
-              { path: 'account/notifications', element: soon('pages.notifications', 'T3-10') },
+              { path: 'account/notifications', element: <NotificationsPage /> },
             ],
           },
 

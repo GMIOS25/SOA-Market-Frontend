@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -6,6 +6,7 @@ import { findActiveNav, type NavGroup } from '@/app/navigation'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { NotificationBell } from '@/features/notifications'
 import { primaryRole } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
 import { cn } from '@/lib/utils'
@@ -185,11 +186,7 @@ export function OpsLayout({ portal, homePath, nav, portalSwitch }: OpsLayoutProp
             </span>
           )}
           {portalSwitch}
-          <Button asChild variant="ghost" size="icon" aria-label={t('header.notifications')}>
-            <Link to="/account/notifications">
-              <Bell aria-hidden="true" />
-            </Link>
-          </Button>
+          <NotificationBell />
           {accessToken && <UserMenu user={user} variant="ops" />}
         </header>
 

@@ -22,7 +22,7 @@ type ReviewCardProps = {
 /** Hiển thị 1 đánh giá: sao, ngày, nội dung, ảnh thực tế, phản hồi của nhà bán (FR-REV-002/003). Không lộ danh tính người mua (NĐ 13/2023). */
 export function ReviewCard({ stars, content, createdAt, imageUrls, reply, meta, actions, children }: ReviewCardProps) {
   const { t } = useTranslation('reviews')
-  const images = imageUrls ?? []
+  const images = (imageUrls ?? []).map(reviewImageUrl).filter((url): url is string => Boolean(url))
 
   return (
     <article className="flex flex-col gap-3 border-b border-border py-4 last:border-b-0">
@@ -42,16 +42,16 @@ export function ReviewCard({ stars, content, createdAt, imageUrls, reply, meta, 
       {images.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {images.map((url, index) => (
-            <li key={url}>
+            <li key={`${url}-${index}`}>
               <a
-                href={reviewImageUrl(url)}
+                href={url}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t('list.openImage', { index: index + 1 })}
                 className="block size-20 overflow-hidden rounded-md border border-border bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <img
-                  src={reviewImageUrl(url)}
+                  src={url}
                   alt={t('list.imageAlt', { index: index + 1 })}
                   loading="lazy"
                   className="size-full object-cover"

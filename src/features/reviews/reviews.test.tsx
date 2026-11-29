@@ -189,6 +189,62 @@ describe('ProductReviewsPanel — public block on /products/:id (FR-REV-002)', (
     expect(await screen.findByText('Áo mặc mát, đúng mô tả.')).toBeTruthy()
   })
 
+  it('a failing filter request shows the fallback banner with a retry', async () => {
+    const u = userEvent.setup()
+    on('GET', reviewsPath, (request) =>
+      new URL(request.url).searchParams.get('stars') === '1'
+        ? apiError(503, 'SERVICE_UNAVAILABLE', 'Unavailable')
+        : reviewsPage([makeReview()]),
+    )
+    renderAt('/p', '/p', <ProductReviewsPanel productId={PRODUCT_ID} />)
+    await screen.findByText('Áo mặc mát, đúng mô tả.')
+
+    await u.click(screen.getByRole('button', { name: '1 sao' }))
+    expect(await screen.findByText('Tạm thời không thể tải danh sách đánh giá.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Thử tải lại khối này/ })).toBeTruthy()
+  })
+
+  it('a failed background reload keeps the current list visible and still shows the fallback banner', async () => {
+    const u = userEvent.setup()
+    setAuthSession({ accessToken: 'access-buyer', refreshToken: 'r', user: user(['BUYER']) })
+    on('GET', reviewsPath, () => reviewsPage([makeReview()]))
+    on('POST', `/v1/reviews/${REVIEW_ID}/reports`, () =>
+      json({ report: { reportId: 'rp-1', reason: 'x', reporterRole: 'BUYER', status: 'OPEN', createdAt: '' }, reviewStatus: 'PENDING_MODERATION' }, 201),
+    )
+    renderAt('/p', '/p', <ProductReviewsPanel productId={PRODUCT_ID} />)
+
+    await u.click(await screen.findByRole('button', { name: 'Báo cáo' }))
+    const dialog = await screen.findByRole('dialog')
+    await u.type(within(dialog).getByRole('textbox'), 'Spam')
+    // Báo cáo làm đánh giá bị ẩn → danh sách tải lại; lần tải lại này lỗi.
+    on('GET', reviewsPath, () => apiError(503, 'SERVICE_UNAVAILABLE', 'Unavailable'))
+    await u.click(within(dialog).getByRole('button', { name: 'Gửi báo cáo' }))
+
+    expect(await screen.findByText('Tạm thời không thể tải danh sách đánh giá.')).toBeTruthy()
+    expect(screen.getByText('Áo mặc mát, đúng mô tả.')).toBeTruthy()
+  })
+
+  it('drops image URLs with unexpected schemes and keeps duplicates renderable', async () => {
+    on('GET', reviewsPath, () =>
+      reviewsPage([
+        makeReview({
+          imageUrls: ['javascript:alert(1)', '//evil.test/x.jpg', 'data:image/png;base64,AAAA', '/public-reviews/ok.jpg', '/public-reviews/ok.jpg'],
+        }),
+      ]),
+    )
+    renderAt('/p', '/p', <ProductReviewsPanel productId={PRODUCT_ID} />)
+    await screen.findByText('Áo mặc mát, đúng mô tả.')
+
+    const images = screen.getAllByRole('img', { name: /Ảnh \d+ của đánh giá/ })
+    expect(images.map((img) => img.getAttribute('src'))).toEqual([
+      'http://media.test/public-reviews/ok.jpg',
+      'http://media.test/public-reviews/ok.jpg',
+    ])
+    for (const link of screen.getAllByRole('link', { name: /Mở ảnh/ })) {
+      expect(link.getAttribute('href')).toMatch(/^http:\/\/media\.test\//)
+    }
+  })
+
   it('guests are invited to log in instead of reporting', async () => {
     on('GET', reviewsPath, () => reviewsPage([makeReview()]))
     renderAt('/p', '/p', <ProductReviewsPanel productId={PRODUCT_ID} />)
@@ -343,6 +399,41 @@ describe('MyReviewsPage — /account/reviews (FR-REV-001)', () => {
     expect(screen.getAllByRole('button', { name: /Bỏ ảnh/ })).toHaveLength(5)
   })
 
+  it('an image warning does not block submitting (rejected files are already dropped)', async () => {
+    const u = userEvent.setup({ applyAccept: false })
+    openItem()
+    on('POST', '/v1/reviews', () =>
+      json({ reviewId: REVIEW_ID, orderItemId: ITEM_A, productId: PRODUCT_ID, shopId: SHOP_ID, stars: 5, status: 'PUBLISHED', imageUrls: [], createdAt: '' }, 201),
+    )
+    await screen.findByText('Áo thun Cotton')
+    await u.upload(screen.getByLabelText(/Ảnh thực tế/), new File(['g'], 'a.gif', { type: 'image/gif' }))
+    expect(screen.getByText('Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP')).toBeTruthy()
+
+    await u.click(screen.getByLabelText('5 sao'))
+    await u.click(screen.getByRole('button', { name: 'Gửi đánh giá' }))
+
+    expect(await screen.findByText('Đã gửi đánh giá')).toBeTruthy()
+    expect(calls.filter((r) => r.method === 'POST')).toHaveLength(1)
+  })
+
+  it('still submits after picking more than 5 images (kept to the first 5)', async () => {
+    const u = userEvent.setup()
+    const appendSpy = vi.spyOn(FormData.prototype, 'append')
+    openItem()
+    on('POST', '/v1/reviews', () =>
+      json({ reviewId: REVIEW_ID, orderItemId: ITEM_A, productId: PRODUCT_ID, shopId: SHOP_ID, stars: 4, status: 'PUBLISHED', imageUrls: [], createdAt: '' }, 201),
+    )
+    await screen.findByText('Áo thun Cotton')
+    await u.upload(screen.getByLabelText(/Ảnh thực tế/), [1, 2, 3, 4, 5, 6].map((n) => png(`${n}.png`)))
+    expect(screen.getByText('Chỉ được chọn tối đa 5 ảnh')).toBeTruthy()
+
+    await u.click(screen.getByLabelText('4 sao'))
+    await u.click(screen.getByRole('button', { name: 'Gửi đánh giá' }))
+
+    expect(await screen.findByText('Đã gửi đánh giá')).toBeTruthy()
+    expect(appendSpy.mock.calls.map(([, v]) => (v as File).name)).toEqual(['1.png', '2.png', '3.png', '4.png', '5.png'])
+  })
+
   it('a package that is not delivered yet cannot be reviewed', async () => {
     openItem(ITEM_A, 'SHIPPING')
     expect(await screen.findByText('Gói hàng này chưa được giao nên chưa thể đánh giá.')).toBeTruthy()
@@ -371,6 +462,31 @@ describe('MyReviewsPage — /account/reviews (FR-REV-001)', () => {
     expect(link.getAttribute('href')).toBe(`/account/reviews?orderId=${ORDER_ID}&sellerOrderId=${SO_ID}`)
     expect(screen.getByText('Gói SO-001')).toBeTruthy()
     expect(screen.queryByText('Gói SO-002')).toBeNull()
+  })
+
+  it('"load more" fetches older orders when the recent ones have no delivered package yet', async () => {
+    const u = userEvent.setup()
+    const order = (orderId: string, code: string, status: string, soId: string) => ({
+      orderId,
+      orderCode: code,
+      createdAt: '2026-11-20T03:00:00Z',
+      sellerOrders: [{ sellerOrderId: soId, sellerOrderCode: `SO-${code}`, shopId: SHOP_ID, status, totalAmount: 1, refundStatus: 'NONE' }],
+    })
+    on('GET', '/v1/orders', (request) =>
+      new URL(request.url).searchParams.get('page') === '2'
+        ? json({ items: [order('o-old', 'OLD', 'DELIVERED', 'so-old')], page: 2, limit: 20, total: 21, totalPages: 2 })
+        : json({ items: [order('o-new', 'NEW', 'SHIPPING', 'so-new')], page: 1, limit: 20, total: 21, totalPages: 2 }),
+    )
+    renderAt('/account/reviews', '/account/reviews', <MyReviewsPage />)
+
+    expect(await screen.findByText(/chưa có gói hàng nào đã giao. Xem thêm đơn cũ hơn/)).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Xem thêm đơn hàng cũ hơn' }))
+
+    expect(await screen.findByText('Gói SO-OLD')).toBeTruthy()
+    expect(screen.queryByText('Gói SO-NEW')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Xem thêm đơn hàng cũ hơn' })).toBeNull()
+    const pages = calls.filter((r) => new URL(r.url).pathname === '/v1/orders').map((r) => new URL(r.url).searchParams.get('page'))
+    expect(pages).toEqual(['1', '2'])
   })
 })
 

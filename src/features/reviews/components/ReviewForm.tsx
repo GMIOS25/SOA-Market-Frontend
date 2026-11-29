@@ -47,7 +47,9 @@ export function ReviewForm({ orderItemId, onSubmitted }: ReviewFormProps) {
       setStarsError(t('form.starsRequired'))
       return
     }
-    if (contentTooLong || imageError) return
+    if (contentTooLong) return
+    // Ảnh trong state luôn hợp lệ (ReviewImagesInput đã loại tệp sai & cắt còn 5) → cảnh báo cũ không chặn gửi.
+    setImageError(null)
     setSubmitting(true)
     setSubmitError(null)
     setPendingEligibility(false)

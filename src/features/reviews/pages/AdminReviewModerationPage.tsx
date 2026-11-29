@@ -92,7 +92,8 @@ export function AdminReviewModerationPage() {
         </div>
       )}
 
-      {query.isError && !query.data && (
+      {/* Cả khi đang giữ trang cũ (keepPreviousData) mà tải trang mới lỗi. */}
+      {query.isError && (
         <ServiceFallbackBanner message={t('admin.loadError')} onRetry={() => void query.refetch()} isRetrying={query.isFetching} />
       )}
 

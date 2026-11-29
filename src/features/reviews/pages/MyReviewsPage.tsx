@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, PackageCheck, Star } from 'lucide-react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { ArrowLeft, Loader2, PackageCheck, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ServiceFallbackBanner } from '@/components/shared'
@@ -178,16 +178,24 @@ function PackageReviewSection({
   )
 }
 
+const ORDERS_PAGE_SIZE = 20
+
+/**
+ * Gói `DELIVERED` / `COMPLETED` từ danh sách đơn (20 đơn / trang). "Xem thêm" tải tiếp đơn cũ hơn: đơn gần nhất
+ * có thể chưa có gói nào đã giao trong khi đơn cũ hơn vẫn còn hạn đánh giá.
+ */
 function ReviewablePackages() {
   const { t } = useTranslation('reviews')
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: reviewKeys.buyerOrders,
-    queryFn: () => apiListBuyerOrders(1, 20),
+    queryFn: ({ pageParam }) => apiListBuyerOrders(pageParam, ORDERS_PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
     retry: false,
   })
 
   if (query.isPending) return <Skeleton className="h-32 w-full" />
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <ServiceFallbackBanner
         message={t('mine.ordersLoadError')}
@@ -197,11 +205,14 @@ function ReviewablePackages() {
     )
   }
 
-  const packages = (query.data.items ?? []).flatMap((order) =>
-    (order.sellerOrders ?? [])
-      .filter((so) => REVIEWABLE_SELLER_ORDER_STATUSES.has(so.status))
-      .map((so) => ({ order, so })),
+  const packages = query.data.pages.flatMap((page) =>
+    (page.items ?? []).flatMap((order) =>
+      (order.sellerOrders ?? [])
+        .filter((so) => REVIEWABLE_SELLER_ORDER_STATUSES.has(so.status))
+        .map((so) => ({ order, so })),
+    ),
   )
+  const hasMore = Boolean(query.hasNextPage)
 
   return (
     <section aria-labelledby="reviewable-packages" className="flex flex-col gap-3">
@@ -215,10 +226,12 @@ function ReviewablePackages() {
       {packages.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
           <PackageCheck aria-hidden="true" className="size-8" />
-          {t('mine.noPackages')}
-          <Button asChild variant="outline" size="sm">
-            <Link to="/account/orders">{t('mine.toOrders')}</Link>
-          </Button>
+          {hasMore ? t('mine.noPackagesYet') : t('mine.noPackages')}
+          {!hasMore && (
+            <Button asChild variant="outline" size="sm">
+              <Link to="/account/orders">{t('mine.toOrders')}</Link>
+            </Button>
+          )}
         </div>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -247,6 +260,27 @@ function ReviewablePackages() {
             </li>
           ))}
         </ul>
+      )}
+
+      {query.isFetchNextPageError && (
+        <ServiceFallbackBanner
+          message={t('mine.ordersLoadError')}
+          onRetry={() => void query.fetchNextPage()}
+          isRetrying={query.isFetchingNextPage}
+        />
+      )}
+
+      {hasMore && !query.isFetchNextPageError && (
+        <Button
+          type="button"
+          variant="outline"
+          className="self-center"
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {query.isFetchingNextPage ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
+          {query.isFetchingNextPage ? t('mine.loadingMore') : t('mine.loadMore')}
+        </Button>
       )}
     </section>
   )

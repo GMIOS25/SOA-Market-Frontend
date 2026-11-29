@@ -52,13 +52,16 @@ export const reviewKeys = {
 /**
  * URL ảnh đánh giá: SVC-REV trả URL tuyệt đối khi có `PUBLIC_ASSET_BASE_URL`, ngược lại trả đường dẫn
  * `/public-reviews/<key>` — phải ghép với origin MinIO (lấy từ `VITE_MEDIA_BASE_URL`) thay vì origin của SPA.
+ * Trả `null` với URL không hợp lệ để UI bỏ qua ảnh đó.
  */
-export function reviewImageUrl(url: string): string {
-  if (/^https?:\/\//i.test(url) || !url.startsWith('/')) return url
+export function reviewImageUrl(url: string): string | null {
+  if (/^https?:\/\//i.test(url)) return url
+  // Scheme lạ (`javascript:`, `data:`) hoặc protocol-relative (`//host`) → bỏ, không đưa vào href/src.
+  if (!url.startsWith('/') || url.startsWith('//')) return null
   try {
     return env.mediaBaseUrl ? `${new URL(env.mediaBaseUrl).origin}${url}` : url
   } catch {
-    return url
+    return null
   }
 }
 

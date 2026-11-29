@@ -180,6 +180,27 @@ describe('portal rendering by role', () => {
     expect(await render('/admin/complaints/cpl-1', ['BUYER'])).toContain(FORBIDDEN)
   })
 
+  it('T2-11 review routes open for the right roles with no placeholder left, and enforce RBAC', async () => {
+    const mine = await render('/account/reviews', ['BUYER'])
+    expect(mine).toContain('Đánh giá của tôi')
+    expect(mine).not.toContain('T2-11')
+    expect(mine).not.toContain(FORBIDDEN)
+
+    const seller = await render('/seller/reviews', ['BUYER', 'SELLER'])
+    expect(seller).toContain('Đánh giá sản phẩm')
+    expect(seller).not.toContain('T2-11')
+    expect(seller).not.toContain(FORBIDDEN)
+    expect(await render('/seller/reviews', ['BUYER'])).toContain(FORBIDDEN)
+
+    const admin = await render('/admin/moderation/reviews', ['ADMINISTRATOR'])
+    expect(admin).toContain('Kiểm duyệt đánh giá')
+    expect(admin).not.toContain('T2-11')
+    expect(admin).not.toContain(FORBIDDEN)
+    // Kiểm duyệt đánh giá chỉ dành cho ADMINISTRATOR (03-App-Flow A7): CSKH và người mua đều bị 403.
+    expect(await render('/admin/moderation/reviews', ['CS'])).toContain(FORBIDDEN)
+    expect(await render('/admin/moderation/reviews', ['BUYER'])).toContain(FORBIDDEN)
+  })
+
   it('administrator and CS can open exceptions portal (/admin/exceptions — T5-09), while BUYER gets 403', async () => {
     const adminHtml = await render('/admin/exceptions', ['ADMINISTRATOR'])
     expect(adminHtml).toContain('Quản trị ngoại lệ')

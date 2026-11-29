@@ -126,6 +126,15 @@ export function ProductReviewsPanel({ productId, mode = 'public', showSummary = 
         </div>
       )}
 
+      {/* keepPreviousData giữ danh sách cũ khi đổi lọc / trang → lỗi của lần tải mới vẫn phải báo, kèm thử lại. */}
+      {reviewsQuery.isError && (
+        <ServiceFallbackBanner
+          message={t('list.loadError')}
+          onRetry={() => void reviewsQuery.refetch()}
+          isRetrying={reviewsQuery.isFetching}
+        />
+      )}
+
       {(reviews.length > 0 || filtered) && (
         <div role="group" aria-label={t('list.filterLabel')} className="flex flex-wrap gap-2">
           <FilterChip active={!filtered} onClick={() => applyFilter(0, false)}>

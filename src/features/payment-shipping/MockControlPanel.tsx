@@ -17,7 +17,7 @@ const shippingFields = {
   ...commonFields, forceQuoteFailure: false, failCreateCount: 50, simulateDeliveryFailed: false, outOfOrderWebhook: false,
 } as const
 const steps = ['PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELIVERY_ATTEMPT_FAILED', 'FAIL_3X_RETURN', 'OUT_OF_ORDER_PICKUP'] as const
-const inputClass = 'min-w-0 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring'
+const inputClass = 'soa-input-sm'
 
 type Mode = 'payment' | 'shipping'
 type Field = keyof typeof paymentFields | keyof typeof shippingFields
@@ -113,7 +113,7 @@ function DemoControls({ mode }: { mode: Mode }) {
         <input className={inputClass} type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} />
         <span className="block text-xs text-muted-foreground">{t('demo.tokenHint')}</span>
       </label>
-      <fieldset className="space-y-3 rounded-xl border border-border p-4">
+      <fieldset className="space-y-3 rounded-lg border border-border p-4">
         <legend className="px-1 text-sm font-semibold">{t('demo.faults')}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {fields.map(([field, kind]) => typeof kind === 'boolean' ? (
@@ -134,7 +134,7 @@ function DemoControls({ mode }: { mode: Mode }) {
           <Button size="sm" disabled={locked} onClick={() => action.mutate('save')}>{t('demo.save')}</Button>
         </div>
       </fieldset>
-      <div className="space-y-3 rounded-xl border border-border p-4">
+      <div className="space-y-3 rounded-lg border border-border p-4">
         <label className="block space-y-1 text-sm font-medium">
           <span>{t(payment ? 'demo.gatewayRef' : 'demo.trackingCode')}</span>
           <input className={inputClass} value={reference} onChange={(event) => setReference(event.target.value)} />
@@ -186,7 +186,7 @@ export function MockControlPanel() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="fixed right-4 bottom-20 z-30 shadow-md sm:bottom-4">
+        <Button type="button" variant="outline" size="sm" className="fixed right-4 bottom-20 z-30 bg-card shadow-[var(--shadow-overlay)] sm:bottom-4">
           <FlaskConical aria-hidden="true" />{t('demo.title')}
         </Button>
       </DialogTrigger>

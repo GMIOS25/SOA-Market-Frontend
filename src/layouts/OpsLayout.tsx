@@ -26,11 +26,11 @@ function SidebarNav({ groups, mode, onNavigate }: SidebarNavProps) {
   const headingClass = mode === 'full' ? '' : mode === 'auto' ? 'hidden lg:block' : 'sr-only'
 
   return (
-    <nav aria-label={tCommon('header.mainNav')} className="flex flex-col gap-4 p-2">
+    <nav aria-label={tCommon('header.mainNav')} className="flex flex-col gap-4 p-2.5">
       {groups.map((group) => (
         <div key={group.id} className="flex flex-col gap-1">
           {groups.length > 1 && (
-            <p className={cn('px-3 pt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase', headingClass)}>
+            <p className={cn('px-3 pt-2 text-xs font-medium text-muted-foreground', headingClass)}>
               {t(`groups.${group.id}`)}
             </p>
           )}
@@ -44,16 +44,20 @@ function SidebarNav({ groups, mode, onNavigate }: SidebarNavProps) {
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
-                      'flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                      'relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-120 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                       mode === 'rail' && 'justify-center px-0',
                       mode === 'auto' && 'justify-center px-0 lg:justify-start lg:px-3',
                       isActive
-                        ? 'bg-primary-soft text-primary'
+                        ? cn(
+                            'bg-primary-soft text-primary',
+                            mode !== 'rail' &&
+                              'before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary',
+                          )
                         : 'text-muted-foreground hover:bg-background hover:text-foreground',
                     )
                   }
                 >
-                  <item.icon aria-hidden="true" className="size-5 shrink-0" />
+                  <item.icon aria-hidden="true" className="size-4.5 shrink-0" />
                   <span className={labelClass}>{label}</span>
                 </NavLink>
               )
@@ -111,16 +115,21 @@ export function OpsLayout({ portal, homePath, nav, portalSwitch }: OpsLayoutProp
         )}
       >
         <div className={cn('flex h-14 items-center border-b border-border px-4', collapsed && 'justify-center px-0')}>
-          <BrandLogo to={homePath} compact={collapsed} className={cn(!collapsed && '[&>span]:hidden lg:[&>span]:inline')} />
+          <BrandLogo
+            to={homePath}
+            compact={collapsed}
+            subtitle={t(`portal.${portal}`)}
+            className={cn(!collapsed && '[&>span]:hidden lg:[&>span]:flex')}
+          />
         </div>
         <div className="flex-1 overflow-y-auto">
           <SidebarNav groups={nav} mode={collapsed ? 'rail' : 'auto'} />
         </div>
-        <div className="hidden border-t border-border p-2 lg:block">
+        <div className="hidden border-t border-border p-2.5 lg:block">
           <Button
             variant="ghost"
             size="sm"
-            className={cn('w-full', collapsed ? 'justify-center' : 'justify-start')}
+            className={cn('w-full text-muted-foreground hover:text-foreground', collapsed ? 'justify-center' : 'justify-start')}
             onClick={() => setCollapsed((v) => !v)}
             aria-label={collapsed ? t('header.expandSidebar') : t('header.collapseSidebar')}
             aria-expanded={!collapsed}
@@ -132,7 +141,7 @@ export function OpsLayout({ portal, homePath, nav, portalSwitch }: OpsLayoutProp
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-card px-4">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-card px-4 sm:px-6">
           <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('header.openMenu')}>

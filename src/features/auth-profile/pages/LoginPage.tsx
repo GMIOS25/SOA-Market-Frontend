@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { AuthApiError, apiLogin } from '../api'
 import { loginSchema, type LoginFormValues } from '../schemas'
@@ -77,9 +78,12 @@ export function LoginPage() {
 
   return (
     <AuthAccountShell>
-      <div className="mx-auto max-w-md rounded-lg border border-border bg-card p-6 shadow-xs">
-        <h1 className="text-2xl font-bold">{t('authProfile.login.title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('authProfile.login.subtitle')}</p>
+      <div className="mx-auto my-2 max-w-[440px] rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_40px_-20px_rgba(15,23,42,0.14)] sm:my-6 sm:p-8">
+        <div className="mb-5">
+          <img src="/images/logo-lockup.png" alt="" className="mb-4 h-9 w-auto object-contain" />
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('authProfile.login.title')}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{t('authProfile.login.subtitle')}</p>
+        </div>
 
         {session.lockNotice && (
           <div
@@ -121,7 +125,7 @@ export function LoginPage() {
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="mt-5 space-y-4" noValidate>
           <div>
-            <label htmlFor="login-email" className="block text-sm font-medium">
+            <label htmlFor="login-email" className="block text-sm font-medium text-foreground">
               Email
             </label>
             <input
@@ -130,7 +134,7 @@ export function LoginPage() {
               autoComplete="email"
               aria-invalid={Boolean(errors.email)}
               {...register('email')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
               placeholder="ban@example.com"
             />
             {errors.email && (
@@ -140,10 +144,10 @@ export function LoginPage() {
 
           <div>
             <div className="flex items-center justify-between">
-              <label htmlFor="login-password" className="block text-sm font-medium">
+              <label htmlFor="login-password" className="block text-sm font-medium text-foreground">
                 Mật khẩu
               </label>
-              <Link to="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+              <Link to="/forgot-password" className="soa-link text-xs font-medium text-primary">
                 {t('authProfile.login.forgotLink')}
               </Link>
             </div>
@@ -153,25 +157,21 @@ export function LoginPage() {
               autoComplete="current-password"
               aria-invalid={Boolean(errors.password)}
               {...register('password')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
             />
             {errors.password && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.password.message}</p>
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-cta px-4 text-sm font-semibold text-cta-foreground hover:bg-cta-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-          >
+          <Button type="submit" variant="cta" size="cta" disabled={isSubmitting} className="w-full">
             {isSubmitting ? t('authProfile.login.submitting') : t('authProfile.login.submit')}
-          </button>
+          </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-muted-foreground">
+        <p className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
           {t('authProfile.login.noAccount')}{' '}
-          <Link to="/register" className="font-medium text-primary hover:underline">
+          <Link to="/register" className="soa-link font-medium text-primary">
             {t('authProfile.nav.register')}
           </Link>
         </p>

@@ -225,7 +225,7 @@ export function AdminShopsPage() {
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border bg-card md:block">
               <table className="w-full text-sm">
-                <thead className="bg-background text-left text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-left text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">{t('adminShops.columns.shop')}</th>
                     <th scope="col" className="px-4 py-3 font-medium">{t('adminShops.columns.rating')}</th>

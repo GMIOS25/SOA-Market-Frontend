@@ -24,7 +24,7 @@ export function SyncTimestampBadge({ syncedAt, onRefresh, isRefreshing = false, 
   return (
     <span
       className={cn(
-        'inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card pr-1 pl-3 text-xs text-muted-foreground tabular-nums',
+        'inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card pr-1 pl-3 text-xs text-muted-foreground shadow-[var(--shadow-rest)] tabular-nums',
         className,
       )}
     >

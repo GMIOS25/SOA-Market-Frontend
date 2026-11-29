@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { AuthApiError, apiResendOtp, apiVerifyOtp } from '../api'
 import { verifyOtpSchema, type VerifyOtpFormValues } from '../schemas'
@@ -88,13 +89,16 @@ export function VerifyOtpPage() {
 
   return (
     <AuthAccountShell>
-      <div className="mx-auto max-w-md rounded-lg border border-border bg-card p-6 shadow-xs">
-        <h1 className="text-2xl font-bold">{t('authProfile.verifyOtp.title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('authProfile.verifyOtp.subtitle')}</p>
+      <div className="mx-auto my-2 max-w-[440px] rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_40px_-20px_rgba(15,23,42,0.14)] sm:my-6 sm:p-8">
+        <div className="mb-5">
+          <img src="/images/logo-lockup.png" alt="" className="mb-4 h-9 w-auto object-contain" />
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('authProfile.verifyOtp.title')}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{t('authProfile.verifyOtp.subtitle')}</p>
+        </div>
 
-        <div className="mt-4 flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2 text-xs">
+        <div className="mt-4 flex items-center justify-between rounded-md border border-border bg-background/70 px-3 py-2 text-xs">
           <span className="text-muted-foreground">Thời hạn OTP ước tính:</span>
-          <span className="font-mono font-semibold">
+          <span className="font-mono font-semibold tabular-nums">
             {Math.floor(otpSecondsLeft / 60)}:{String(otpSecondsLeft % 60).padStart(2, '0')}
           </span>
         </div>
@@ -116,7 +120,7 @@ export function VerifyOtpPage() {
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="mt-5 space-y-4" noValidate>
           <div>
-            <label htmlFor="otp-email" className="block text-sm font-medium">
+            <label htmlFor="otp-email" className="block text-sm font-medium text-foreground">
               Email đã đăng ký
             </label>
             <input
@@ -124,7 +128,7 @@ export function VerifyOtpPage() {
               type="email"
               aria-invalid={Boolean(errors.email)}
               {...register('email')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
             />
             {errors.email && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.email.message}</p>
@@ -132,7 +136,7 @@ export function VerifyOtpPage() {
           </div>
 
           <div>
-            <label htmlFor="otp-code" className="block text-sm font-medium">
+            <label htmlFor="otp-code" className="block text-sm font-medium text-foreground">
               Mã OTP (6 chữ số)
             </label>
             <input
@@ -142,7 +146,7 @@ export function VerifyOtpPage() {
               maxLength={6}
               aria-invalid={Boolean(errors.code)}
               {...register('code')}
-              className="mt-1 h-11 w-full rounded-md border border-input bg-card px-3 text-center font-mono text-lg tracking-widest focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5 h-11 text-center font-mono text-lg tracking-widest"
               placeholder="000000"
             />
             {errors.code && (
@@ -150,16 +154,12 @@ export function VerifyOtpPage() {
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-cta px-4 text-sm font-semibold text-cta-foreground hover:bg-cta-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-          >
+          <Button type="submit" variant="cta" size="cta" disabled={isSubmitting} className="w-full">
             {isSubmitting ? 'Đang xác thực...' : t('authProfile.verifyOtp.submit')}
-          </button>
+          </Button>
         </form>
 
-        <div className="mt-4 flex items-center justify-between text-sm">
+        <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-sm">
           <button
             type="button"
             disabled={resendCooldown > 0 || resending}
@@ -172,7 +172,7 @@ export function VerifyOtpPage() {
                 ? `${t('authProfile.verifyOtp.resend')} (${resendCooldown}s)`
                 : t('authProfile.verifyOtp.resend')}
           </button>
-          <Link to="/login" className="text-muted-foreground hover:text-foreground">
+          <Link to="/login" className="soa-link text-muted-foreground hover:text-foreground">
             {t('authProfile.nav.login')}
           </Link>
         </div>

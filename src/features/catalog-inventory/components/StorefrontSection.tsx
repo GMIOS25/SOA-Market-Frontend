@@ -13,9 +13,9 @@ export type StorefrontSectionProps = {
 export function StorefrontSection({ title, action, children, className }: StorefrontSectionProps) {
   const titleId = useId()
   return (
-    <section aria-labelledby={titleId} className={cn('space-y-4', className)}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 id={titleId} className="text-xl font-semibold tracking-tight text-foreground">
+    <section aria-labelledby={titleId} className={cn('space-y-4 sm:space-y-5', className)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id={titleId} className="text-xl font-bold tracking-[-0.02em] text-foreground sm:text-2xl">
           {title}
         </h2>
         {action}

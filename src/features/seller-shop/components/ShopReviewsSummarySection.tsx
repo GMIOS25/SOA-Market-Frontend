@@ -26,11 +26,8 @@ export function ShopReviewsSummarySection({ shopId, fallbackAvg, fallbackCount }
   const data = query.data
 
   return (
-    <section
-      aria-labelledby="shop-reviews-heading"
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-xs"
-    >
-      <h2 id="shop-reviews-heading" className="text-lg font-semibold">
+    <section aria-labelledby="shop-reviews-heading" className="soa-surface flex flex-col gap-4 p-5 sm:p-6">
+      <h2 id="shop-reviews-heading" className="text-lg font-semibold tracking-[-0.015em] text-foreground">
         {t('publicShop.reviews.title')}
       </h2>
 

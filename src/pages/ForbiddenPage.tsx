@@ -11,17 +11,23 @@ export function ForbiddenPage() {
   const { user } = useAuthSession()
 
   return (
-    <main
-      id="main"
-      className="mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center gap-3 p-6 text-center"
-    >
-      <ShieldAlert aria-hidden="true" className="size-10 text-status-danger-foreground" />
-      <p className="font-mono text-sm text-muted-foreground">403</p>
-      <h1 className="text-2xl font-bold">{t('error.forbiddenTitle')}</h1>
-      <p className="text-muted-foreground">{t('error.forbiddenDescription')}</p>
-      <Button asChild>
-        <Link to={homePathFor(user)}>{t('error.backToPortal')}</Link>
-      </Button>
+    <main id="main" className="mx-auto flex min-h-[60dvh] max-w-md items-center justify-center p-6">
+      <section className="soa-surface flex w-full flex-col items-center gap-3 p-8 text-center">
+        <span
+          aria-hidden="true"
+          className="flex size-12 items-center justify-center rounded-lg border border-status-danger-border bg-status-danger text-status-danger-foreground"
+        >
+          <ShieldAlert className="size-6" />
+        </span>
+        <span className="rounded-full border border-status-danger-border bg-status-danger px-2.5 py-0.5 font-mono text-xs font-medium text-status-danger-foreground">
+          403
+        </span>
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('error.forbiddenTitle')}</h1>
+        <p className="text-sm text-muted-foreground">{t('error.forbiddenDescription')}</p>
+        <Button asChild className="mt-2">
+          <Link to={homePathFor(user)}>{t('error.backToPortal')}</Link>
+        </Button>
+      </section>
     </main>
   )
 }

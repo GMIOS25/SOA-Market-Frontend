@@ -4,6 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { CopyableId } from '@/components/shared'
+import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime } from '@/lib/format'
 import { AuthAccountShell } from '../components/AuthAccountShell'
@@ -110,11 +112,11 @@ export function ProfilePage() {
       subtitle="Quản lý thông tin tài khoản, đồng ý dữ liệu cá nhân và bảo mật phiên đăng nhập."
     >
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-border bg-card p-6 shadow-xs">
+        <section className="soa-surface p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
-            <div>
-              <h2 className="text-lg font-semibold">Thông tin cá nhân</h2>
-              {user && <p className="font-mono text-xs text-muted-foreground">{user.userId}</p>}
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold tracking-[-0.01em]">Thông tin cá nhân</h2>
+              {user && <CopyableId value={user.userId} label="mã người dùng" />}
             </div>
             {user && <StatusBadge status={user.status} />}
           </div>
@@ -129,10 +131,10 @@ export function ProfilePage() {
               onSubmit={(e) =>
                 void profileForm.handleSubmit((values) => updateProfileMutation.mutate(values))(e)
               }
-              className="mt-4 space-y-4"
+              className="mt-5 space-y-4"
             >
               <div>
-                <label htmlFor="prof-email" className="block text-sm font-medium">
+                <label htmlFor="prof-email" className="block text-sm font-medium text-foreground">
                   Email
                 </label>
                 <input
@@ -140,19 +142,19 @@ export function ProfilePage() {
                   type="email"
                   disabled
                   value={user?.email ?? ''}
-                  className="mt-1 h-10 w-full rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground"
+                  className="soa-input mt-1.5"
                 />
               </div>
 
               <div>
-                <label htmlFor="prof-fullName" className="block text-sm font-medium">
+                <label htmlFor="prof-fullName" className="block text-sm font-medium text-foreground">
                   Họ và tên
                 </label>
                 <input
                   id="prof-fullName"
                   type="text"
                   {...profileForm.register('fullName')}
-                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                  className="soa-input mt-1.5"
                 />
                 {profileForm.formState.errors.fullName && (
                   <p className="mt-1 text-xs text-status-danger-foreground">
@@ -162,14 +164,14 @@ export function ProfilePage() {
               </div>
 
               <div>
-                <label htmlFor="prof-phone" className="block text-sm font-medium">
+                <label htmlFor="prof-phone" className="block text-sm font-medium text-foreground">
                   Số điện thoại
                 </label>
                 <input
                   id="prof-phone"
                   type="tel"
                   {...profileForm.register('phone')}
-                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                  className="soa-input mt-1.5"
                 />
                 {profileForm.formState.errors.phone && (
                   <p className="mt-1 text-xs text-status-danger-foreground">
@@ -179,7 +181,7 @@ export function ProfilePage() {
               </div>
 
               {user && (
-                <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                <div className="space-y-1.5 rounded-md border border-border bg-background/70 p-3.5 text-xs text-muted-foreground">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span>Vai trò:</span>
                     {(user.roles ?? []).map((r) => (
@@ -194,7 +196,7 @@ export function ProfilePage() {
                   {user.privacyConsentedAt && (
                     <p>
                       Đồng ý NĐ 13/2023 ({user.privacyPolicyVersion ?? 'v1'}) lúc{' '}
-                      <span className="font-medium text-foreground">
+                      <span className="font-medium text-foreground tabular-nums">
                         {formatDateTime(user.privacyConsentedAt)}
                       </span>
                     </p>
@@ -216,20 +218,16 @@ export function ProfilePage() {
                 </p>
               )}
 
-              <button
-                type="submit"
-                disabled={updateProfileMutation.isPending}
-                className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              >
+              <Button type="submit" disabled={updateProfileMutation.isPending}>
                 {updateProfileMutation.isPending ? 'Đang lưu...' : t('authProfile.profile.saveProfile')}
-              </button>
+              </Button>
             </form>
           )}
         </section>
 
         <section className="space-y-6">
-          <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
-            <h2 className="border-b border-border pb-4 text-lg font-semibold">
+          <div className="soa-surface p-5 sm:p-6">
+            <h2 className="border-b border-border pb-4 text-lg font-semibold tracking-[-0.01em]">
               {t('authProfile.profile.changePasswordTitle')}
             </h2>
 
@@ -242,10 +240,10 @@ export function ProfilePage() {
                   }),
                 )(e)
               }
-              className="mt-4 space-y-4"
+              className="mt-5 space-y-4"
             >
               <div>
-                <label htmlFor="pw-current" className="block text-sm font-medium">
+                <label htmlFor="pw-current" className="block text-sm font-medium text-foreground">
                   Mật khẩu hiện tại
                 </label>
                 <input
@@ -253,7 +251,7 @@ export function ProfilePage() {
                   type="password"
                   autoComplete="current-password"
                   {...passwordForm.register('currentPassword')}
-                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                  className="soa-input mt-1.5"
                 />
                 {passwordForm.formState.errors.currentPassword && (
                   <p className="mt-1 text-xs text-status-danger-foreground">
@@ -263,7 +261,7 @@ export function ProfilePage() {
               </div>
 
               <div>
-                <label htmlFor="pw-new" className="block text-sm font-medium">
+                <label htmlFor="pw-new" className="block text-sm font-medium text-foreground">
                   Mật khẩu mới
                 </label>
                 <input
@@ -271,7 +269,7 @@ export function ProfilePage() {
                   type="password"
                   autoComplete="new-password"
                   {...passwordForm.register('newPassword')}
-                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                  className="soa-input mt-1.5"
                 />
                 {passwordForm.formState.errors.newPassword && (
                   <p className="mt-1 text-xs text-status-danger-foreground">
@@ -281,7 +279,7 @@ export function ProfilePage() {
               </div>
 
               <div>
-                <label htmlFor="pw-confirm" className="block text-sm font-medium">
+                <label htmlFor="pw-confirm" className="block text-sm font-medium text-foreground">
                   Xác nhận mật khẩu mới
                 </label>
                 <input
@@ -289,7 +287,7 @@ export function ProfilePage() {
                   type="password"
                   autoComplete="new-password"
                   {...passwordForm.register('confirmPassword')}
-                  className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                  className="soa-input mt-1.5"
                 />
                 {passwordForm.formState.errors.confirmPassword && (
                   <p className="mt-1 text-xs text-status-danger-foreground">
@@ -312,30 +310,27 @@ export function ProfilePage() {
                 </p>
               )}
 
-              <button
-                type="submit"
-                disabled={changePasswordMutation.isPending}
-                className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              >
+              <Button type="submit" disabled={changePasswordMutation.isPending}>
                 {changePasswordMutation.isPending
                   ? 'Đang đổi mật khẩu...'
                   : t('authProfile.profile.changePasswordBtn')}
-              </button>
+              </Button>
             </form>
           </div>
 
-          <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
-            <h2 className="text-base font-semibold">Quản lý phiên đăng nhập</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
+          <div className="soa-surface p-5 sm:p-6">
+            <h2 className="text-base font-semibold text-foreground">Quản lý phiên đăng nhập</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               Thu hồi toàn bộ Refresh Token đang hoạt động trên mọi trình duyệt và thiết bị khác.
             </p>
-            <button
+            <Button
               type="button"
+              variant="destructive-outline"
               onClick={() => void handleLogoutAll()}
-              className="mt-4 inline-flex h-10 items-center justify-center rounded-md border border-status-danger-border bg-status-danger px-4 text-sm font-medium text-status-danger-foreground hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
+              className="mt-4"
             >
               {t('authProfile.nav.logoutAll')}
-            </button>
+            </Button>
           </div>
         </section>
       </div>

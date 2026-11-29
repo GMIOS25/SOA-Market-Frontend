@@ -79,7 +79,7 @@ export function AdminDashboardPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('dashboard.title')}</h1>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('dashboard.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('dashboard.subtitle')}</p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
@@ -106,12 +106,12 @@ export function AdminDashboardPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-28 rounded-xl" />
+              <Skeleton key={i} className="h-28 rounded-lg" />
             ))}
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <Skeleton className="h-72 rounded-xl" />
-            <Skeleton className="h-72 rounded-xl" />
+            <Skeleton className="h-72 rounded-lg" />
+            <Skeleton className="h-72 rounded-lg" />
           </div>
         </div>
       ) : (
@@ -181,7 +181,7 @@ export function AdminDashboardPage() {
       )}
 
       {/* Khối báo cáo hiệu suất & cảnh báo nhà bán */}
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="soa-surface space-y-4 p-4 sm:p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-semibold text-foreground">{t('dashboard.sellers.title')}</h2>
@@ -214,7 +214,7 @@ export function AdminDashboardPage() {
                 onChange={(event) => setSearchInput(event.target.value)}
                 aria-label={t('dashboard.sellers.searchPlaceholder')}
                 placeholder={t('dashboard.sellers.searchPlaceholder')}
-                className="h-9 w-full rounded-md border border-input bg-background pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="soa-input-sm pl-9"
               />
             </div>
             <Button type="submit" size="sm" variant="outline">
@@ -230,7 +230,7 @@ export function AdminDashboardPage() {
                 setSort(event.target.value as SortKey)
                 setPage(1)
               }}
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-sm text-foreground"
+              className="soa-input-sm w-auto"
             >
               {SORT_KEYS.map((key) => (
                 <option key={key} value={key}>
@@ -259,7 +259,7 @@ export function AdminDashboardPage() {
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t('dashboard.sellers.cols.shop')}</th>
                     <th scope="col" className="px-4 py-2.5 text-right">{t('dashboard.sellers.cols.orders')}</th>

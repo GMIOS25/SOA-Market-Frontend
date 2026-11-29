@@ -49,7 +49,7 @@ export function StarRatingInput({ value, onChange, disabled = false, error }: St
               <span className="sr-only">{t('stars.inputOption', { count: star })}</span>
               <Star
                 aria-hidden="true"
-                className={cn('size-7', star <= shown ? 'fill-current text-primary' : 'text-muted-foreground/40')}
+                className={cn('size-7', star <= shown ? 'fill-current text-amber-500' : 'text-muted-foreground/35')}
               />
             </label>
           ))}

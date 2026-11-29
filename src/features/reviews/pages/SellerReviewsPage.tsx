@@ -28,7 +28,7 @@ export function SellerReviewsPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="border-b border-border pb-4">
-        <h1 className="text-2xl font-bold tracking-tight">{t('seller.title')}</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('seller.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('seller.subtitle')}</p>
       </header>
 
@@ -57,7 +57,7 @@ export function SellerReviewsPage() {
             onChange={(event) =>
               setParams(event.target.value ? { productId: event.target.value } : {}, { replace: true })
             }
-            className="h-10 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="soa-input"
           >
             <option value="">{t('seller.productPlaceholder')}</option>
             {products.map((product) => (
@@ -70,7 +70,7 @@ export function SellerReviewsPage() {
       )}
 
       {productId ? (
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-6">
+        <section className="soa-surface p-5 sm:p-6">
           {/* key: đổi sản phẩm → bộ lọc & trang về mặc định. */}
           <ProductReviewsPanel key={productId} productId={productId} mode="seller" />
         </section>

@@ -63,17 +63,22 @@ export function ShopPackageCard({
   return (
     <article
       aria-labelledby={titleId}
-      className={cn('overflow-hidden rounded-lg border border-border bg-card shadow-xs', className)}
+      className={cn('soa-surface overflow-hidden', className)}
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/80 px-4 py-3 sm:px-5">
         {headerStart}
-        <Store aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-        <h2 id={titleId} className="min-w-0 text-base font-semibold">
+        <span
+          aria-hidden="true"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary"
+        >
+          <Store className="size-4" />
+        </span>
+        <h2 id={titleId} className="min-w-0 text-base font-semibold tracking-[-0.01em] text-foreground">
           <span className="sr-only">{t('package.shopIcon')}: </span>
           {href ? (
             <Link
               to={href}
-              className="truncate rounded hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="truncate rounded-sm transition-colors hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {shop.name}
             </Link>
@@ -88,21 +93,21 @@ export function ShopPackageCard({
         </div>
       </header>
 
-      {notice && <div className="border-b border-border px-4 py-3">{notice}</div>}
+      {notice && <div className="border-b border-border px-4 py-3 sm:px-5">{notice}</div>}
 
       <ul aria-label={t('package.items')} className="divide-y divide-border">
         {children}
       </ul>
 
-      {afterItems && <div className="border-t border-border px-4 empty:hidden">{afterItems}</div>}
+      {afterItems && <div className="border-t border-border px-4 sm:px-5 empty:hidden">{afterItems}</div>}
 
       {(footer || actions) && (
         <footer className={cn(
-          'flex flex-col border-t border-border bg-background/60 px-4 sm:flex-row sm:justify-between',
-          afterItems ? 'gap-1 py-2 sm:items-start' : 'gap-3 py-3 sm:items-end',
+          'flex flex-col border-t border-border bg-background/75 px-4 sm:flex-row sm:justify-between sm:px-5',
+          afterItems ? 'gap-2 py-3 sm:items-start' : 'gap-3 py-3.5 sm:items-end',
         )}>
           <div className="min-w-0 flex-1">{footer}</div>
-          {actions && <div className={cn('flex flex-wrap gap-2 sm:justify-end', afterItems && 'sm:self-start sm:py-1.5')}>{actions}</div>}
+          {actions && <div className={cn('flex flex-wrap gap-2 sm:justify-end', afterItems && 'sm:self-start sm:py-1')}>{actions}</div>}
         </footer>
       )}
     </article>
@@ -147,9 +152,9 @@ export function ShopPackageItem({
   const { t } = useTranslation('shared')
 
   return (
-    <li className={cn('flex items-start gap-3 px-4 py-3', dimmed && 'opacity-60')}>
+    <li className={cn('flex items-start gap-3.5 px-4 py-3.5 transition-colors duration-120 hover:bg-background/40 sm:px-5', dimmed && 'opacity-60')}>
       {start}
-      <div className="size-14 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+      <div className="soa-zoom size-14 shrink-0 rounded-md border border-border bg-muted sm:size-16">
         {imageUrl ? (
           <img src={imageUrl} alt={name} loading="lazy" className="size-full object-cover" />
         ) : (
@@ -158,11 +163,11 @@ export function ShopPackageItem({
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {href ? (
-          <Link to={href} className="line-clamp-2 text-sm font-medium hover:text-primary hover:underline">
+          <Link to={href} className="line-clamp-2 text-sm font-medium text-foreground transition-colors hover:text-primary hover:underline">
             {name}
           </Link>
         ) : (
-          <p className="line-clamp-2 text-sm font-medium">{name}</p>
+          <p className="line-clamp-2 text-sm font-medium text-foreground">{name}</p>
         )}
         {variantLabel && <p className="text-xs text-muted-foreground">{variantLabel}</p>}
         {badges && <div className="flex flex-wrap gap-1.5">{badges}</div>}
@@ -191,9 +196,9 @@ export function ShopPackageSummary({ itemsAmount, shippingFee, carrier, etaAt, i
   const total = itemsAmount + (shippingFee ?? 0)
 
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm tabular-nums sm:max-w-sm">
+    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm tabular-nums sm:max-w-sm">
       <dt className="text-muted-foreground">{t('package.itemsAmount')}</dt>
-      <dd className="text-right">{formatVnd(itemsAmount)}</dd>
+      <dd className="text-right font-medium text-foreground">{formatVnd(itemsAmount)}</dd>
       {shippingFee !== undefined && (
         <>
           <dt className="text-muted-foreground">
@@ -203,11 +208,11 @@ export function ShopPackageSummary({ itemsAmount, shippingFee, carrier, etaAt, i
               <span className="block text-xs">{t('package.eta', { date: formatDate(etaAt) })}</span>
             )}
           </dt>
-          <dd className="text-right">{formatVnd(shippingFee)}</dd>
+          <dd className="text-right font-medium text-foreground">{formatVnd(shippingFee)}</dd>
         </>
       )}
-      <dt className="font-semibold">{t('package.packageTotal')}</dt>
-      <dd className="text-right font-semibold">{formatVnd(total)}</dd>
+      <dt className="border-t border-border pt-1.5 font-semibold text-foreground">{t('package.packageTotal')}</dt>
+      <dd className="border-t border-border pt-1.5 text-right font-semibold text-foreground">{formatVnd(total)}</dd>
     </dl>
   )
 }

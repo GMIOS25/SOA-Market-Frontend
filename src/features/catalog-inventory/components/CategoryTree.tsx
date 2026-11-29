@@ -7,23 +7,23 @@ import type { Category } from '../api'
 import { categoryHref } from '../storefront-helpers'
 
 const rootLinkClass =
-  'rounded-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+  'block rounded-sm text-sm font-semibold text-foreground transition-colors duration-120 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 const childLinkClass =
-  'block truncate rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+  'block truncate rounded-sm py-0.5 text-xs sm:text-sm text-muted-foreground transition-colors duration-120 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
 /** Cây danh mục 2 cấp ở Trang chủ: mỗi danh mục cấp 1 một thẻ, danh mục con là link ra trang tìm kiếm. */
 export function CategoryShowcase({ categories }: { categories: Category[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
       {categories.map((root) => {
         const children = root.children ?? []
         return (
-          <li key={root.categoryId} className="min-w-0 rounded-lg border border-border bg-card p-4">
+          <li key={root.categoryId} className="soa-surface soa-card-interactive flex h-full min-w-0 flex-col p-4">
             <Link to={categoryHref(root.categoryId)} className={rootLinkClass}>
               {root.name}
             </Link>
             {children.length > 0 && (
-              <ul className="mt-2 space-y-1.5">
+              <ul className="mt-2.5 space-y-1 border-t border-border/70 pt-2.5">
                 {children.map((child) => (
                   <li key={child.categoryId}>
                     <Link to={categoryHref(child.categoryId)} className={childLinkClass}>

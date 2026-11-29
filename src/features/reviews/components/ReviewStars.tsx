@@ -11,7 +11,7 @@ export function ReviewStars({ stars, className }: { stars: number; className?: s
         <Star
           key={value}
           aria-hidden="true"
-          className={cn('size-4', value <= stars ? 'fill-current text-primary' : 'text-muted-foreground/40')}
+          className={cn('size-4', value <= stars ? 'fill-current text-amber-500' : 'text-muted-foreground/35')}
         />
       ))}
     </span>

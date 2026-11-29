@@ -110,7 +110,7 @@ export function AdminAuditLogsPage() {
         />
       </header>
 
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <input
@@ -119,7 +119,7 @@ export function AdminAuditLogsPage() {
               onChange={(event) => setActorInput(event.target.value)}
               aria-label={t('auditLogs.filters.actor')}
               placeholder={t('auditLogs.filters.actor')}
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs"
+              className="soa-input-sm text-xs"
             />
             <select
               aria-label={t('auditLogs.filters.role')}
@@ -128,7 +128,7 @@ export function AdminAuditLogsPage() {
                 setRole(event.target.value)
                 setPage(1)
               }}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              className="soa-input-sm"
             >
               <option value="">{`${t('auditLogs.filters.role')}: ${t('common.all')}`}</option>
               {ROLES.map((r) => (
@@ -231,7 +231,7 @@ export function AdminAuditLogsPage() {
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border lg:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t('auditLogs.cols.at')}</th>
                     <th scope="col" className="px-4 py-2.5">{t('auditLogs.cols.actor')}</th>

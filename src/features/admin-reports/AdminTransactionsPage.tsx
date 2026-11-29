@@ -91,7 +91,7 @@ export function AdminTransactionsPage() {
         />
       </header>
 
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
             <div className="relative">
@@ -105,7 +105,7 @@ export function AdminTransactionsPage() {
                 onChange={(event) => setGatewayRefInput(event.target.value)}
                 aria-label={t('transactions.filters.gatewayRef')}
                 placeholder={t('transactions.filters.gatewayRef')}
-                className="h-9 w-full rounded-md border border-input bg-background pr-3 pl-9 font-mono text-xs"
+                className="soa-input-sm pl-9 font-mono text-xs"
               />
             </div>
 
@@ -116,7 +116,7 @@ export function AdminTransactionsPage() {
                 setStatus(event.target.value)
                 setPage(1)
               }}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              className="soa-input-sm"
             >
               <option value="">{`${t('transactions.filters.statusLabel')}: ${t('common.all')}`}</option>
               {TX_STATUSES.map((st) => (
@@ -195,7 +195,7 @@ export function AdminTransactionsPage() {
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t('transactions.cols.payment')}</th>
                     <th scope="col" className="px-4 py-2.5">{t('transactions.cols.gatewayRef')}</th>

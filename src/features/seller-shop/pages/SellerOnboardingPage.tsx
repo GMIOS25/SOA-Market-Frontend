@@ -28,7 +28,7 @@ export function SellerOnboardingPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <header className="border-b border-border pb-4">
-        <h1 className="text-2xl font-bold tracking-tight">{t('onboarding.title')}</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('onboarding.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('onboarding.subtitle')}</p>
       </header>
 
@@ -49,7 +49,7 @@ export function SellerOnboardingPage() {
       )}
 
       {showForm && (
-        <section className="rounded-lg border border-border bg-card p-5 shadow-xs">
+        <section className="soa-surface p-5 sm:p-6">
           <SellerApplicationForm
             previousRejectionReason={application?.status === 'REJECTED' ? application.reviewReason : undefined}
             onCancel={application ? () => setResubmitting(false) : undefined}

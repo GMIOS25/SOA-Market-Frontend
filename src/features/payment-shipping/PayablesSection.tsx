@@ -96,32 +96,32 @@ export function PayablesSection() {
       {payablesQuery.isPending ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-24 w-full rounded-xl" />
+            <Skeleton key={index} className="h-24 w-full rounded-lg" />
           ))}
         </div>
       ) : summary ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <div className="rounded-xl border border-border bg-card p-4">
+          <div className="rounded-lg border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">{t('exceptions.payables.summary.gross')}</p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{formatVnd(summary.totalGrossAmount)}</p>
           </div>
-          <div className="rounded-xl border border-border bg-card p-4">
+          <div className="rounded-lg border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">{t('exceptions.payables.summary.refunded')}</p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{formatVnd(summary.totalRefundedAmount)}</p>
           </div>
-          <div className="rounded-xl border border-border bg-card p-4">
+          <div className="rounded-lg border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">{t('exceptions.payables.summary.fee')}</p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{formatVnd(summary.totalPlatformFee)}</p>
           </div>
-          <div className="rounded-xl border border-border bg-card p-4">
+          <div className="rounded-lg border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">{t('exceptions.payables.summary.net')}</p>
             <p className="mt-1 text-lg font-semibold text-foreground tabular-nums">{formatVnd(summary.totalNetPayable)}</p>
           </div>
-          <div className="rounded-xl border border-status-success-border bg-status-success p-4 text-status-success-foreground">
+          <div className="rounded-lg border border-status-success-border bg-status-success p-4 text-status-success-foreground">
             <p className="text-xs">{t('exceptions.payables.summary.eligible')}</p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{formatVnd(summary.eligibleNetPayable)}</p>
           </div>
-          <div className="rounded-xl border border-status-warning-border bg-status-warning p-4 text-status-warning-foreground">
+          <div className="rounded-lg border border-status-warning-border bg-status-warning p-4 text-status-warning-foreground">
             <p className="text-xs">{t('exceptions.payables.summary.onHold')}</p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{formatVnd(summary.onHoldNetAmount)}</p>
           </div>
@@ -129,7 +129,7 @@ export function PayablesSection() {
       ) : null}
 
       {/* Tổng hợp theo từng Gian hàng */}
-      <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Store aria-hidden="true" className="size-4 text-primary" />
@@ -155,7 +155,7 @@ export function PayablesSection() {
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t('exceptions.payables.shopId')}</th>
                     <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.entriesCount')}</th>
@@ -245,7 +245,7 @@ export function PayablesSection() {
       </section>
 
       {/* Bảng chi tiết từng SellerLedgerEntry */}
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <h2 className="text-base font-semibold">{t('exceptions.payables.ledgerTitle')}</h2>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -322,7 +322,7 @@ export function PayablesSection() {
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t('exceptions.payables.sellerOrderId')}</th>
                     <th scope="col" className="px-4 py-2.5">{t('exceptions.payables.shopId')}</th>

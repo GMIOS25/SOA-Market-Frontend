@@ -33,7 +33,7 @@ export function MyReviewsPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <header className="border-b border-border pb-4">
-        <h1 className="text-2xl font-bold tracking-tight">{t('mine.title')}</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('mine.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('mine.subtitle')}</p>
       </header>
       {orderId ? (
@@ -134,7 +134,7 @@ function PackageReviewSection({
   const headingId = `package-${sellerOrder.sellerOrderId}`
 
   return (
-    <section aria-labelledby={headingId} className="rounded-lg border border-border bg-card shadow-xs">
+    <section aria-labelledby={headingId} className="soa-surface">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <h2 id={headingId} className="truncate font-semibold">
@@ -206,7 +206,7 @@ function ReviewablePackages() {
   return (
     <section aria-labelledby="reviewable-packages" className="flex flex-col gap-3">
       <div>
-        <h2 id="reviewable-packages" className="text-lg font-semibold">
+        <h2 id="reviewable-packages" className="text-lg font-semibold tracking-[-0.015em] text-foreground">
           {t('mine.pickTitle')}
         </h2>
         <p className="text-sm text-muted-foreground">{t('mine.pickDescription')}</p>
@@ -225,7 +225,7 @@ function ReviewablePackages() {
           {packages.map(({ order, so }) => (
             <li
               key={so.sellerOrderId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"
+              className="soa-surface flex flex-wrap items-center justify-between gap-3 p-4"
             >
               <div className="min-w-0">
                 <p className="font-medium">{t('mine.packageCode', { code: so.sellerOrderCode })}</p>

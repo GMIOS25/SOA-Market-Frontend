@@ -3,6 +3,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { AuthApiError, apiRegister } from '../api'
 import { registerSchema, type RegisterFormValues } from '../schemas'
@@ -76,9 +77,12 @@ export function RegisterPage() {
 
   return (
     <AuthAccountShell>
-      <div className="mx-auto max-w-md rounded-lg border border-border bg-card p-6 shadow-xs">
-        <h1 className="text-2xl font-bold">{t('authProfile.register.title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('authProfile.register.subtitle')}</p>
+      <div className="mx-auto my-2 max-w-[440px] rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_40px_-20px_rgba(15,23,42,0.14)] sm:my-6 sm:p-8">
+        <div className="mb-5">
+          <img src="/images/logo-lockup.png" alt="" className="mb-4 h-9 w-auto object-contain" />
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('authProfile.register.title')}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{t('authProfile.register.subtitle')}</p>
+        </div>
 
         {bannerError && (
           <div
@@ -91,7 +95,7 @@ export function RegisterPage() {
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="mt-5 space-y-4" noValidate>
           <div>
-            <label htmlFor="reg-fullName" className="block text-sm font-medium">
+            <label htmlFor="reg-fullName" className="block text-sm font-medium text-foreground">
               Họ và tên
             </label>
             <input
@@ -101,7 +105,7 @@ export function RegisterPage() {
               aria-invalid={Boolean(errors.fullName)}
               aria-describedby={errors.fullName ? 'reg-fullName-err' : undefined}
               {...register('fullName')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
               placeholder="Nguyễn Văn A"
             />
             {errors.fullName && (
@@ -112,7 +116,7 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="reg-email" className="block text-sm font-medium">
+            <label htmlFor="reg-email" className="block text-sm font-medium text-foreground">
               Email
             </label>
             <input
@@ -122,7 +126,7 @@ export function RegisterPage() {
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? 'reg-email-err' : undefined}
               {...register('email')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
               placeholder="ban@example.com"
             />
             {errors.email && (
@@ -133,7 +137,7 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="reg-phone" className="block text-sm font-medium">
+            <label htmlFor="reg-phone" className="block text-sm font-medium text-foreground">
               Số điện thoại
             </label>
             <input
@@ -143,7 +147,7 @@ export function RegisterPage() {
               aria-invalid={Boolean(errors.phone)}
               aria-describedby={errors.phone ? 'reg-phone-err' : undefined}
               {...register('phone')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
               placeholder="0901234567"
             />
             {errors.phone && (
@@ -154,7 +158,7 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="reg-password" className="block text-sm font-medium">
+            <label htmlFor="reg-password" className="block text-sm font-medium text-foreground">
               Mật khẩu
             </label>
             <input
@@ -164,7 +168,7 @@ export function RegisterPage() {
               aria-invalid={Boolean(errors.password)}
               aria-describedby={errors.password ? 'reg-password-err' : undefined}
               {...register('password')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
               placeholder="Tối thiểu 8 ký tự gồm chữ và số"
             />
             {errors.password && (
@@ -175,7 +179,7 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="reg-confirmPassword" className="block text-sm font-medium">
+            <label htmlFor="reg-confirmPassword" className="block text-sm font-medium text-foreground">
               Xác nhận mật khẩu
             </label>
             <input
@@ -185,7 +189,7 @@ export function RegisterPage() {
               aria-invalid={Boolean(errors.confirmPassword)}
               aria-describedby={errors.confirmPassword ? 'reg-confirmPassword-err' : undefined}
               {...register('confirmPassword')}
-              className="mt-1 h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input mt-1.5"
             />
             {errors.confirmPassword && (
               <p id="reg-confirmPassword-err" className="mt-1 text-xs text-status-danger-foreground">
@@ -194,13 +198,13 @@ export function RegisterPage() {
             )}
           </div>
 
-          <div className="rounded-md border border-border bg-muted/50 p-3">
-            <label htmlFor="reg-consent" className="flex items-start gap-2.5 text-xs leading-relaxed">
+          <div className="rounded-md border border-border bg-background/70 p-3.5">
+            <label htmlFor="reg-consent" className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-foreground">
               <input
                 id="reg-consent"
                 type="checkbox"
                 {...register('privacyConsented')}
-                className="mt-0.5 size-4 rounded border-input text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                className="mt-0.5 size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span>{t('authProfile.register.consentLabel')}</span>
             </label>
@@ -211,18 +215,20 @@ export function RegisterPage() {
             )}
           </div>
 
-          <button
+          <Button
             type="submit"
+            variant="cta"
+            size="cta"
             disabled={!privacyConsented || isSubmitting}
-            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-cta px-4 text-sm font-semibold text-cta-foreground hover:bg-cta-hover focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full"
           >
             {isSubmitting ? t('authProfile.register.submitting') : t('authProfile.register.submit')}
-          </button>
+          </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-muted-foreground">
+        <p className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
           {t('authProfile.register.hasAccount')}{' '}
-          <Link to="/login" className="font-medium text-primary hover:underline">
+          <Link to="/login" className="soa-link font-medium text-primary">
             {t('authProfile.nav.login')}
           </Link>
         </p>

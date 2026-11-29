@@ -122,9 +122,9 @@ export function SearchFilterPanel({ categories, value, onChange, onApplied }: Se
   const baseId = useId()
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 divide-y divide-border [&>*:not(:first-child)]:pt-5">
       <div>
-        <h2 className="mb-2 text-sm font-semibold text-foreground">{t('search.filters.categoryLabel')}</h2>
+        <h2 className="mb-2.5 text-sm font-semibold text-foreground">{t('search.filters.categoryLabel')}</h2>
         <CategoryFilterTree
           categories={categories}
           selectedId={value.categoryId}
@@ -148,7 +148,7 @@ export function SearchFilterPanel({ categories, value, onChange, onApplied }: Se
           {(Object.keys(RATING_LABEL_KEYS) as MinRating[]).map((rating) => (
             <label
               key={rating || 'all'}
-              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm text-foreground hover:bg-muted"
+              className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm text-foreground transition-colors hover:bg-muted/70"
             >
               <input
                 type="radio"
@@ -164,30 +164,32 @@ export function SearchFilterPanel({ categories, value, onChange, onApplied }: Se
         </div>
       </fieldset>
 
-      <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm text-foreground hover:bg-muted">
-        <input
-          type="checkbox"
-          checked={value.inStock}
-          onChange={(event) => onChange({ inStock: event.target.checked, page: 1 })}
-          className="size-4 accent-primary"
-        />
-        {t('search.filters.inStock')}
-      </label>
+      <div>
+        <label className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm text-foreground transition-colors hover:bg-muted/70">
+          <input
+            type="checkbox"
+            checked={value.inStock}
+            onChange={(event) => onChange({ inStock: event.target.checked, page: 1 })}
+            className="size-4 accent-primary"
+          />
+          {t('search.filters.inStock')}
+        </label>
 
-      {countActiveFilters(value) > 0 && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-full"
-          onClick={() => {
-            onChange(CLEAR_SEARCH_FILTERS)
-            onApplied?.()
-          }}
-        >
-          {t('search.filters.clearAll')}
-        </Button>
-      )}
+        {countActiveFilters(value) > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-4 w-full"
+            onClick={() => {
+              onChange(CLEAR_SEARCH_FILTERS)
+              onApplied?.()
+            }}
+          >
+            {t('search.filters.clearAll')}
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

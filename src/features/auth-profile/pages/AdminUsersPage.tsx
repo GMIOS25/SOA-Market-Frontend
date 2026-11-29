@@ -171,7 +171,7 @@ export function AdminUsersPage() {
           {/* Desktop table */}
           <div className="hidden overflow-x-auto rounded-lg border border-border bg-card md:block">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+              <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Tài khoản</th>
                   <th className="px-4 py-3">Vai trò</th>

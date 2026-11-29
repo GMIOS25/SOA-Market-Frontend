@@ -420,9 +420,9 @@ export function AdminComplaintsQueuePage() {
         {items.length > 0 && (
           <>
             {/* ≥ 768px: bảng dữ liệu mật độ cao; < 768px: stacked card list (Brief §5.2). */}
-            <div className="hidden overflow-x-auto rounded-lg border border-border bg-card shadow-xs md:block">
+            <div className="soa-surface hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground uppercase">
+                <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">
                       {t('queue.columns.complaint')}

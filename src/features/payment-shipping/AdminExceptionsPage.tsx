@@ -43,16 +43,16 @@ export function AdminExceptionsPage() {
           <p className="mt-1 text-sm text-muted-foreground">{t('exceptions.subtitle')}</p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-border bg-muted/40 p-1" role="tablist">
+        <div className="inline-flex rounded-lg border border-border bg-muted/60 p-1" role="tablist">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'exceptions'}
             onClick={() => setTab('exceptions')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+              'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               activeTab === 'exceptions'
-                ? 'bg-card text-foreground shadow-xs'
+                ? 'bg-card text-foreground shadow-[var(--shadow-rest)]'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -66,9 +66,9 @@ export function AdminExceptionsPage() {
               aria-selected={activeTab === 'payables'}
               onClick={() => setTab('payables')}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                 activeTab === 'payables'
-                  ? 'bg-card text-foreground shadow-xs'
+                  ? 'bg-card text-foreground shadow-[var(--shadow-rest)]'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >

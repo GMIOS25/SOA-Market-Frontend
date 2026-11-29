@@ -191,8 +191,8 @@ export function AdminCategoriesPage() {
 
       {categoriesQuery.isPending && (
         <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-20 w-full rounded-xl" />
-          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-lg" />
+          <Skeleton className="h-20 w-full rounded-lg" />
         </div>
       )}
 
@@ -207,7 +207,7 @@ export function AdminCategoriesPage() {
       )}
 
       {!categoriesQuery.isPending && !categoriesQuery.isError && tree.length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card p-8 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-card p-8 text-center">
           <FolderTree aria-hidden="true" className="size-10 text-muted-foreground" />
           <p className="text-sm font-medium">{t('adminCategories.emptyTitle')}</p>
         </div>
@@ -218,7 +218,7 @@ export function AdminCategoriesPage() {
           {tree.map((parent) => {
             const children = parent.children ?? []
             return (
-              <li key={parent.categoryId} className="rounded-xl border border-border bg-card p-4">
+              <li key={parent.categoryId} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-foreground">{parent.name}</span>

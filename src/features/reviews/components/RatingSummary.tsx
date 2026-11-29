@@ -20,8 +20,8 @@ export function RatingSummary({ avgStars, totalCount, starCounts = {} }: RatingS
       <div className="flex flex-col items-center rounded-lg border border-border bg-background px-6 py-4 text-center">
         <p className="sr-only">{t('summary.average')}</p>
         <div className="flex items-baseline gap-1">
-          <span className="text-3xl font-bold tabular-nums">{avgStars.toFixed(1)}</span>
-          <Star aria-hidden="true" className="size-5 fill-current text-primary" />
+          <span className="text-3xl font-bold text-foreground tabular-nums">{avgStars.toFixed(1)}</span>
+          <Star aria-hidden="true" className="size-5 fill-current text-amber-500" />
         </div>
         <p className="mt-1 text-xs text-muted-foreground tabular-nums">
           {t('summary.totalCount', { count: totalCount, formatted: formatNumber(totalCount) })}

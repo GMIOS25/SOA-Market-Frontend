@@ -127,7 +127,7 @@ export function PurchasePanel({
   if (!isLoggedIn) {
     // FR-CRT-001 A1: khách đăng nhập rồi quay lại đúng sản phẩm này.
     action = hasActiveVariants ? (
-      <Button asChild variant="cta" className="w-full sm:w-auto">
+      <Button asChild variant="cta" size="cta" className="w-full sm:w-auto">
         <Link to={loginPathFor(location)}>{t('detail.loginToBuy')}</Link>
       </Button>
     ) : null
@@ -138,6 +138,7 @@ export function PurchasePanel({
       <Button
         type="button"
         variant="cta"
+        size="cta"
         className="w-full sm:w-auto"
         disabled={
           isOwner || checkingOwnership || variant === null || outOfStock || addToCart.isPending
@@ -205,24 +206,30 @@ export function PurchasePanel({
         }}
       />
 
-      <p className={cn('font-bold text-foreground tabular-nums', variant ? 'text-2xl sm:text-3xl' : 'text-lg')}>
-        {priceText}
-      </p>
+      <div className="rounded-lg border border-border/80 bg-background/80 px-4 py-3">
+        <p
+          className={cn(
+            'font-bold tabular-nums',
+            variant ? 'text-2xl text-price sm:text-3xl' : 'text-lg text-foreground',
+          )}
+        >
+          {priceText}
+        </p>
+      </div>
 
       {hasActiveVariants && (
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor={quantityId}>{t('detail.quantityLabel')}</Label>
-          <div className="inline-flex items-center">
-            <Button
+          <div className="inline-flex h-10 items-center overflow-hidden rounded-md border border-input bg-card">
+            <button
               type="button"
-              variant="outline"
-              size="icon"
               aria-label={t('detail.decreaseQuantity')}
               disabled={stepperDisabled || safeQuantity <= 1}
               onClick={() => changeQuantity(safeQuantity - 1)}
+              className="inline-flex h-full w-10 items-center justify-center text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40"
             >
-              <Minus aria-hidden="true" />
-            </Button>
+              <Minus aria-hidden="true" className="size-4" />
+            </button>
             <input
               id={quantityId}
               type="number"
@@ -233,18 +240,17 @@ export function PurchasePanel({
               disabled={stepperDisabled}
               onChange={(event) => handleQuantityInput(event.target.value)}
               onBlur={() => setQuantityText(String(safeQuantity))}
-              className="h-9 w-16 border-y border-input bg-card text-center text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="h-full w-14 border-x border-input bg-transparent text-center text-sm font-medium tabular-nums focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
             />
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="icon"
               aria-label={t('detail.increaseQuantity')}
               disabled={stepperDisabled || safeQuantity >= maxQuantity}
               onClick={() => changeQuantity(safeQuantity + 1)}
+              className="inline-flex h-full w-10 items-center justify-center text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40"
             >
-              <Plus aria-hidden="true" />
-            </Button>
+              <Plus aria-hidden="true" className="size-4" />
+            </button>
           </div>
         </div>
       )}

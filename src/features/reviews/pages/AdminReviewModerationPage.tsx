@@ -58,7 +58,7 @@ export function AdminReviewModerationPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="border-b border-border pb-4">
-        <h1 className="text-2xl font-bold tracking-tight">{t('admin.title')}</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('admin.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('admin.subtitle')}</p>
       </header>
 
@@ -106,7 +106,7 @@ export function AdminReviewModerationPage() {
       {reviews.length > 0 && (
         <ul className={cn('flex flex-col gap-3', query.isFetching && 'opacity-60')} aria-busy={query.isFetching}>
           {reviews.map((review) => (
-            <li key={review.reviewId} className="rounded-lg border border-border bg-card px-4">
+            <li key={review.reviewId} className="soa-surface px-4">
               <ReviewCard
                 stars={review.stars}
                 content={review.content}

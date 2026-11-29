@@ -79,8 +79,8 @@ export function CheckoutResultPage() {
   if (!validOrder || !order) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-10 sm:py-16">
-        <section className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-          <h1 className="text-xl font-semibold">{t('result.heading')}</h1>
+        <section className="soa-surface space-y-5 p-6 sm:p-8">
+          <h1 className="text-xl font-semibold tracking-[-0.015em] text-foreground">{t('result.heading')}</h1>
           {validOrder && query.isPending ? (
             <div className="space-y-3" aria-busy="true" aria-label={t('result.loading')}>
               <Skeleton className="h-6 w-1/2" />
@@ -107,14 +107,14 @@ export function CheckoutResultPage() {
   const Icon = paid ? CheckCircle2 : state === 'late' || state === 'cancelled' ? ShieldAlert : Clock
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
       <CheckoutSteps currentStep={3} />
-      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className={cn('border-b border-border px-5 py-7 sm:px-8 sm:py-9', paid ? 'bg-status-success' : 'bg-muted/50')}>
-          <div className={cn('mb-4 flex size-12 items-center justify-center rounded-2xl bg-card shadow-sm', paid ? 'text-status-success-foreground' : 'text-primary')}>
+      <section className="soa-surface overflow-hidden">
+        <div className={cn('border-b border-border px-5 py-7 sm:px-8 sm:py-9', paid ? 'bg-status-success/60' : 'bg-background/80')}>
+          <div className={cn('mb-4 flex size-12 items-center justify-center rounded-lg border border-border bg-card shadow-[var(--shadow-rest)]', paid ? 'text-status-success-foreground' : 'text-primary')}>
             <Icon aria-hidden="true" className="size-6" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl" aria-live="polite">{t(`result.states.${state}.title`)}</h1>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl" aria-live="polite">{t(`result.states.${state}.title`)}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t(`result.states.${state}.description`)}</p>
           {order.status === 'PENDING_PAYMENT' && (
             <SlaCountdownPill className="mt-4" deadline={order.paymentDueAt} startedAt={order.createdAt} label={t('result.deadline')} />
@@ -131,7 +131,7 @@ export function CheckoutResultPage() {
           {mutation.isError && <p role="alert" className="text-sm text-status-danger-foreground">{mutation.error.message}</p>}
           <div className="flex flex-wrap gap-2.5">
             {canPay && paymentId && (
-              <Button variant="cta" onClick={() => mutation.mutate(paymentId)} disabled={mutation.isPending}>
+              <Button variant="cta" size="cta" onClick={() => mutation.mutate(paymentId)} disabled={mutation.isPending}>
                 <CreditCard aria-hidden="true" />
                 {mutation.isPending ? t('result.openingPayment') : state === 'failed' ? t('result.retryPayment') : t('result.resumePayment')}
               </Button>
@@ -148,38 +148,38 @@ export function CheckoutResultPage() {
         </div>
       </section>
       <div className="grid items-start gap-5 md:grid-cols-2">
-        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 font-semibold"><CreditCard aria-hidden="true" className="size-4 text-primary" />{t('result.summary')}</h2>
+        <section className="soa-surface space-y-4 p-5 sm:p-6">
+          <h2 className="flex items-center gap-2 font-semibold text-foreground"><CreditCard aria-hidden="true" className="size-4 text-primary" />{t('result.summary')}</h2>
           <dl className="space-y-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2"><dt>{t('result.orderCode')}</dt><dd><CopyableId value={order.orderCode} label={t('result.orderCode')} /></dd></div>
-            <div className="flex items-center justify-between gap-2"><dt>{t('result.state')}</dt><dd><StatusBadge status={order.status} /></dd></div>
-            <div className="flex items-center justify-between gap-2 border-t border-border pt-3 font-semibold"><dt>{t('result.total')}</dt><dd className="text-lg text-price tabular-nums">{formatVnd(order.grandTotal)}</dd></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><dt className="text-muted-foreground">{t('result.orderCode')}</dt><dd><CopyableId value={order.orderCode} label={t('result.orderCode')} /></dd></div>
+            <div className="flex items-center justify-between gap-2"><dt className="text-muted-foreground">{t('result.state')}</dt><dd><StatusBadge status={order.status} /></dd></div>
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-3 font-semibold"><dt>{t('result.total')}</dt><dd className="text-lg font-bold text-price tabular-nums">{formatVnd(order.grandTotal)}</dd></div>
           </dl>
           {order.payment && (
             <DisclosurePanel title={t('result.transactionDetails')}>
               <dl className="space-y-2.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <dt>{t('result.gateway')}</dt><dd className="font-medium">{order.payment.gateway}</dd>
+                  <dt className="text-muted-foreground">{t('result.gateway')}</dt><dd className="font-medium">{order.payment.gateway}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt>{t('result.transactionState')}</dt><dd><StatusBadge status={order.payment.status} /></dd>
+                  <dt className="text-muted-foreground">{t('result.transactionState')}</dt><dd><StatusBadge status={order.payment.status} /></dd>
                 </div>
                 {order.payment.gatewayRef && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <dt>{t('result.reference')}</dt>
+                    <dt className="text-muted-foreground">{t('result.reference')}</dt>
                     <dd><CopyableId value={order.payment.gatewayRef} label={t('result.reference')} /></dd>
                   </div>
                 )}
                 {paymentQuery.data?.completedAt && (
                   <div className="flex items-center justify-between gap-2">
-                    <dt>{t('result.completedAt')}</dt><dd>{formatDateTime(paymentQuery.data.completedAt)}</dd>
+                    <dt className="text-muted-foreground">{t('result.completedAt')}</dt><dd className="tabular-nums">{formatDateTime(paymentQuery.data.completedAt)}</dd>
                   </div>
                 )}
               </dl>
             </DisclosurePanel>
           )}
         </section>
-        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <section className="soa-surface p-5 sm:p-6">
           <h2 className="flex items-center gap-2 font-semibold"><Package aria-hidden="true" className="size-4 text-primary" />{t('result.packages', { count: order.sellerOrders?.length ?? 0 })}</h2>
           <ul className="mt-2 divide-y divide-border">
             {order.sellerOrders?.map((pkg) => (

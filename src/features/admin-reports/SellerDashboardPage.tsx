@@ -46,7 +46,7 @@ export function SellerDashboardPage() {
       <header className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">
               {data?.shopName ? `${data.shopName} — ${t('seller.title')}` : t('seller.title')}
             </h1>
             {data?.shopStatus && <StatusBadge status={data.shopStatus} />}
@@ -64,7 +64,7 @@ export function SellerDashboardPage() {
       </header>
 
       {isNotFound ? (
-        <section className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card p-10 text-center">
+        <section className="soa-surface flex flex-col items-center justify-center gap-3 border-dashed p-10 text-center">
           <Store aria-hidden="true" className="size-9 text-muted-foreground" />
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-foreground">{t('seller.noShopTitle')}</h2>
@@ -84,17 +84,17 @@ export function SellerDashboardPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-28 rounded-xl" />
+              <Skeleton key={i} className="h-28 rounded-lg" />
             ))}
           </div>
-          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-72 rounded-lg" />
         </div>
       ) : (
         <div className="space-y-5">
           {(summary?.awaitingConfirmationCount ?? 0) > 0 && (
             <div
               role="status"
-              className="flex flex-col gap-3 rounded-xl border border-status-warning-border bg-status-warning p-4 text-sm text-status-warning-foreground sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 rounded-lg border border-status-warning-border bg-status-warning p-4 text-sm text-status-warning-foreground sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-2.5">
                 <ClockAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
@@ -102,7 +102,7 @@ export function SellerDashboardPage() {
                   {t('seller.awaitingBanner', { count: summary?.awaitingConfirmationCount ?? 0 })}
                 </p>
               </div>
-              <Button asChild size="sm" variant="outline" className="self-start sm:self-auto">
+              <Button asChild size="sm" variant="outline" className="self-start bg-card sm:self-auto">
                 <Link to="/seller/orders">{t('seller.goToOrdersBtn')}</Link>
               </Button>
             </div>
@@ -150,7 +150,7 @@ export function SellerDashboardPage() {
             />
           </div>
 
-          <section className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <section className="soa-surface space-y-3 p-4 sm:p-5">
             <h2 className="text-sm font-semibold text-foreground">{t('seller.stats.heading')}</h2>
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
               <div className="rounded-lg border border-border p-3">

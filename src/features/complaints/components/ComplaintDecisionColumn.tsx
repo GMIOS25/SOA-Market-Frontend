@@ -268,7 +268,7 @@ export function ComplaintDecisionColumn({
       )}
 
       {isFinalized ? (
-        <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="flex flex-col gap-4 soa-surface p-4">
           <div className="flex items-center gap-2 border-b border-border pb-2.5">
             <CheckCircle2 aria-hidden="true" className="size-4 text-status-success-foreground" />
             <h3 className="text-sm font-semibold text-foreground">{t('decision.finalized.title')}</h3>
@@ -347,7 +347,7 @@ export function ComplaintDecisionColumn({
           </p>
         </div>
       ) : canClaim ? (
-        <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="flex flex-col gap-4 soa-surface p-4">
           <div className="flex items-center gap-2 border-b border-border pb-2.5">
             <Gavel aria-hidden="true" className="size-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">{t('decision.claimCard.title')}</h3>
@@ -364,7 +364,7 @@ export function ComplaintDecisionColumn({
         <form
           onSubmit={(event) => void submit(event)}
           noValidate
-          className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-xs"
+          className="flex flex-col gap-4 soa-surface p-4"
         >
           <div className="flex items-center gap-2 border-b border-border pb-2.5">
             <Gavel aria-hidden="true" className="size-4 text-primary" />
@@ -382,7 +382,7 @@ export function ComplaintDecisionColumn({
               id={outcomeId}
               value={watchedOutcome}
               onChange={(event) => handleOutcomeChange(event.target.value as DecisionOutcome)}
-              className="h-9 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input-sm"
             >
               {DECISION_OUTCOMES.map((outcome) => (
                 <option key={outcome} value={outcome}>
@@ -411,7 +411,7 @@ export function ComplaintDecisionColumn({
                 placeholder={t('decision.form.refundAmountPlaceholder')}
                 aria-invalid={refundError ? true : undefined}
                 className={cn(
-                  'h-9 w-full rounded-md border border-input bg-card px-3 text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  'soa-input-sm tabular-nums',
                   refundError && 'border-destructive',
                 )}
                 {...register('refundAmount')}
@@ -450,7 +450,7 @@ export function ComplaintDecisionColumn({
             </Label>
             <select
               id={partyId}
-              className="h-9 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="soa-input-sm"
               {...register('responsibleParty')}
             >
               {RESPONSIBLE_PARTIES.map((party) => (
@@ -505,7 +505,7 @@ export function ComplaintDecisionColumn({
           </Button>
         </form>
       ) : (
-        <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="flex flex-col gap-2.5 soa-surface p-4">
           <div className="flex items-center gap-2 border-b border-border pb-2.5">
             <Lock aria-hidden="true" className="size-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">

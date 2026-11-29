@@ -19,6 +19,7 @@
     "searchLabel": "Tìm kiếm sản phẩm",
     "searchPlaceholder": "Tìm sản phẩm, thương hiệu, gian hàng...",
     "searchSubmit": "Tìm kiếm",
+    "browseProducts": "Sản phẩm",
     "cart": "Giỏ hàng",
     "notifications": "Thông báo",
     "openMenu": "Mở menu điều hướng",
@@ -45,7 +46,28 @@
     "owner": "Phụ trách: {{task}}"
   },
   "footer": {
-    "tagline": "Sàn thương mại điện tử đa nhà bán — đồ án Kiến trúc hướng dịch vụ (SOA)."
+    "tagline": "Sàn thương mại điện tử đa nhà bán — đồ án Kiến trúc hướng dịch vụ (SOA).",
+    "description": "Mua sắm từ nhiều gian hàng trong một lần thanh toán, tách gói vận đơn và đối chiếu hoàn tiền rõ ràng theo từng nhà bán.",
+    "columns": {
+      "shopping": "Mua sắm",
+      "partner": "Đối tác & Tài khoản",
+      "trust": "Nguyên tắc giao dịch"
+    },
+    "links": {
+      "allProducts": "Tất cả sản phẩm",
+      "popularProducts": "Sản phẩm bán chạy",
+      "cart": "Giỏ hàng",
+      "myOrders": "Đơn hàng của tôi",
+      "becomeSeller": "Đăng ký bán hàng",
+      "sellerPortal": "Kênh Người bán",
+      "signIn": "Đăng nhập",
+      "createAccount": "Đăng ký tài khoản"
+    },
+    "trustItems": {
+      "splitByShop": "Mỗi gian hàng là một gói vận chuyển & mã theo dõi riêng",
+      "singleCheckout": "Thanh toán trực tuyến một lần cho toàn bộ đơn chọn",
+      "slaTransparency": "Mốc thời gian xử lý & hoàn tiền đối chiếu công khai"
+    }
   },
   "error": {
     "notFoundTitle": "Không tìm thấy trang",

@@ -195,8 +195,8 @@ export function AdminProductModerationPage() {
         <>
           {queueQuery.isPending && (
             <div className="space-y-3" aria-busy="true">
-              <Skeleton className="h-28 w-full rounded-xl" />
-              <Skeleton className="h-28 w-full rounded-xl" />
+              <Skeleton className="h-28 w-full rounded-lg" />
+              <Skeleton className="h-28 w-full rounded-lg" />
             </div>
           )}
 
@@ -210,7 +210,7 @@ export function AdminProductModerationPage() {
           )}
 
           {!queueQuery.isPending && !queueQuery.isError && queueItems.length === 0 && (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card p-8 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-card p-8 text-center">
               <PackageSearch aria-hidden="true" className="size-10 text-muted-foreground" />
               <p className="text-sm font-medium">{t('adminModeration.emptyQueue')}</p>
             </div>
@@ -221,7 +221,7 @@ export function AdminProductModerationPage() {
               {queueItems.map((item) => {
                 const imgSrc = productImageUrl(item.images?.[0])
                 return (
-                  <li key={item.productId} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
+                  <li key={item.productId} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 flex-1 gap-3">
                       {imgSrc && <img src={imgSrc} alt={item.name} className="size-16 shrink-0 rounded-lg object-cover" />}
                       <div className="min-w-0 flex-1 space-y-1.5">
@@ -334,10 +334,10 @@ export function AdminProductModerationPage() {
             </Button>
           </form>
 
-          {activeProductsQuery.isPending && <Skeleton className="h-24 w-full rounded-xl" />}
+          {activeProductsQuery.isPending && <Skeleton className="h-24 w-full rounded-lg" />}
 
           {!activeProductsQuery.isPending && !activeProductsQuery.isError && activeItems.length === 0 && (
-            <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+            <p className="rounded-lg border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
               {t('adminModeration.emptyActive')}
             </p>
           )}
@@ -345,7 +345,7 @@ export function AdminProductModerationPage() {
           {!activeProductsQuery.isPending && !activeProductsQuery.isError && activeItems.length > 0 && (
             <ul className="flex flex-col gap-3">
               {activeItems.map((item) => (
-                <li key={item.productId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+                <li key={item.productId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-foreground">{item.name}</span>

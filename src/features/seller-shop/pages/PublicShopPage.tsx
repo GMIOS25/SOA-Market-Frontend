@@ -72,7 +72,7 @@ export function PublicShopPage() {
     <div className="flex flex-col gap-6">
       <section
         aria-labelledby="public-shop-name"
-        className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-xs"
+        className="soa-surface flex flex-col gap-4 p-5 sm:p-6"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
@@ -84,16 +84,16 @@ export function PublicShopPage() {
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 id="public-shop-name" className="text-2xl font-bold tracking-tight">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 id="public-shop-name" className="text-2xl font-bold tracking-[-0.02em] text-foreground">
                 {shop.name}
               </h1>
               <StatusBadge status="ACTIVE" />
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground tabular-nums">
-              <span className="inline-flex items-center gap-1">
-                <Star aria-hidden="true" className="size-4 text-status-warning-foreground" />
+              <span className="inline-flex items-center gap-1.5">
+                <Star aria-hidden="true" className="size-4 fill-current text-amber-500" />
                 {shop.ratingCount > 0
                   ? t('publicShop.hero.rating', {
                       avg: shop.ratingAvg.toFixed(1),
@@ -101,13 +101,13 @@ export function PublicShopPage() {
                     })
                   : t('publicShop.hero.noRating')}
               </span>
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1.5">
                 <CalendarDays aria-hidden="true" className="size-4" />
                 {t('publicShop.hero.joinedAt', { date: formatDate(shop.createdAt) })}
               </span>
             </div>
 
-            {shop.description && <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">{shop.description}</p>}
+            {shop.description && <p className="mt-3 max-w-[68ch] whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{shop.description}</p>}
           </div>
         </div>
 

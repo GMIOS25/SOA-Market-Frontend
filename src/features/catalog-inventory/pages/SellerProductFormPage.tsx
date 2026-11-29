@@ -263,7 +263,7 @@ function ProductFormEditor({ productId, initialProduct, leafCategories, onReload
       )}
 
       <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex flex-col gap-6">
-        <section className="grid gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-2">
+        <section className="grid gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor={`${baseId}-name`}>{t('productForm.nameLabel')}</Label>
             <input
@@ -340,7 +340,7 @@ function ProductFormEditor({ productId, initialProduct, leafCategories, onReload
           </div>
         </section>
 
-        <section className="space-y-3 rounded-xl border border-border bg-card p-5">
+        <section className="space-y-3 rounded-lg border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Label htmlFor={`${baseId}-image-upload`}>{t('productForm.imagesLabel')}</Label>
             <label
@@ -396,7 +396,7 @@ function ProductFormEditor({ productId, initialProduct, leafCategories, onReload
           )}
         </section>
 
-        <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+        <section className="space-y-4 rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold">{t('productForm.variantsTitle')}</h2>
             <Button type="button" size="sm" variant="outline" onClick={() => setVariants((prev) => [...prev, emptyVariant()])}>
@@ -598,14 +598,14 @@ export function SellerProductFormPage() {
     return (
       <div className="space-y-4" aria-busy="true">
         <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-lg" />
       </div>
     )
   }
 
   if (isEdit && productQuery.isError) {
     return (
-      <div role="alert" className="space-y-3 rounded-xl border border-status-danger-border bg-status-danger p-5 text-sm text-status-danger-foreground">
+      <div role="alert" className="space-y-3 rounded-lg border border-status-danger-border bg-status-danger p-5 text-sm text-status-danger-foreground">
         <p>{productQuery.error instanceof Error ? productQuery.error.message : t('productForm.loadError')}</p>
         <Button type="button" size="sm" variant="outline" onClick={() => void productQuery.refetch()}>
           {t('productForm.reloadLatest')}

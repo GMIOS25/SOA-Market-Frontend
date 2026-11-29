@@ -18,7 +18,7 @@ export function StorefrontMessage({ icon, title, description, action, className 
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-12 text-center',
+        'soa-surface flex flex-col items-center gap-3 px-6 py-12 text-center',
         className,
       )}
     >

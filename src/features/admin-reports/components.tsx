@@ -82,21 +82,41 @@ export type KpiCardProps = {
 }
 
 const KPI_TONE_CLASSES: Record<NonNullable<KpiCardProps['tone']>, string> = {
-  default: 'border-border bg-card',
-  primary: 'border-status-info-border bg-status-info/40',
-  warning: 'border-status-warning-border bg-status-warning/50',
-  danger: 'border-status-danger-border bg-status-danger/50',
-  success: 'border-status-success-border bg-status-success/40',
+  default: 'border-border',
+  primary: 'border-l-[3px] border-l-primary',
+  warning: 'border-l-[3px] border-l-cta',
+  danger: 'border-l-[3px] border-l-destructive',
+  success: 'border-l-[3px] border-l-status-success-foreground',
+}
+
+const KPI_ICON_CLASSES: Record<NonNullable<KpiCardProps['tone']>, string> = {
+  default: 'bg-muted/70 text-muted-foreground',
+  primary: 'bg-primary-soft text-primary',
+  warning: 'bg-status-warning text-status-warning-foreground',
+  danger: 'bg-status-danger text-status-danger-foreground',
+  success: 'bg-status-success text-status-success-foreground',
 }
 
 export function KpiCard({ label, value, hint, icon, tone = 'default', footer }: KpiCardProps) {
   return (
-    <article className={cn('flex flex-col justify-between gap-2 rounded-xl border p-4', KPI_TONE_CLASSES[tone])}>
+    <article
+      className={cn(
+        'soa-surface flex flex-col justify-between gap-2.5 p-4 transition-colors hover:border-slate-300 sm:p-5',
+        KPI_TONE_CLASSES[tone],
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{label}</span>
-        {icon && <span className="text-muted-foreground">{icon}</span>}
+        <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
+        {icon && (
+          <span
+            aria-hidden="true"
+            className={cn('flex size-8 shrink-0 items-center justify-center rounded-md', KPI_ICON_CLASSES[tone])}
+          >
+            {icon}
+          </span>
+        )}
       </div>
-      <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{value}</p>
+      <p className="text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">{value}</p>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       {footer}
     </article>
@@ -116,7 +136,7 @@ export function DateRangeFilter({ from, to, onChange }: DateRangeFilterProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg border border-border bg-card p-0.5">
+        <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5">
           {([7, 30, 90] as const).map((days) => {
             const preset = defaultReportDateRange(days)
             const active = from === preset.from && to === preset.to
@@ -141,7 +161,7 @@ export function DateRangeFilter({ from, to, onChange }: DateRangeFilterProps) {
               value={from}
               onChange={(event) => onChange({ from: event.target.value, to })}
               aria-invalid={invalid || undefined}
-              className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+              className="soa-input-sm w-auto text-xs"
             />
           </label>
           <label className="flex items-center gap-1 text-muted-foreground">
@@ -151,7 +171,7 @@ export function DateRangeFilter({ from, to, onChange }: DateRangeFilterProps) {
               value={to}
               onChange={(event) => onChange({ from, to: event.target.value })}
               aria-invalid={invalid || undefined}
-              className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+              className="soa-input-sm w-auto text-xs"
             />
           </label>
         </div>
@@ -188,7 +208,7 @@ export function DailyTrendChart({ title, data, variant, emptyMessage }: DailyTre
   }))
 
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+    <section className="soa-surface space-y-3 p-4 sm:p-5">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       {chartData.length === 0 ? (
         <p className="flex h-[240px] items-center justify-center text-center text-sm text-muted-foreground">
@@ -205,9 +225,11 @@ export function DailyTrendChart({ title, data, variant, emptyMessage }: DailyTre
         <div className="h-[260px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} />
+              <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#475569' }} />
               <YAxis
+                axisLine={false}
+                tickLine={false}
                 tick={{ fontSize: 11, fill: '#475569' }}
                 width={variant === 'revenue' ? 76 : 44}
                 tickFormatter={(v: number) =>
@@ -219,6 +241,13 @@ export function DailyTrendChart({ title, data, variant, emptyMessage }: DailyTre
                 }
               />
               <Tooltip
+                contentStyle={{
+                  backgroundColor: '#ffffff',
+                  borderColor: '#e2e8f0',
+                  borderRadius: '8px',
+                  boxShadow: '0 8px 20px -6px rgb(15 23 42 / 0.14)',
+                  fontSize: '12px',
+                }}
                 formatter={(val) =>
                   formatTooltipNum(val, variant === 'revenue' ? 'currency' : 'count')
                 }
@@ -230,6 +259,7 @@ export function DailyTrendChart({ title, data, variant, emptyMessage }: DailyTre
                     dataKey="gmvTotal"
                     name={t('dashboard.charts.gmvLabel')}
                     fill="#1d4ed8"
+                    maxBarSize={28}
                     radius={[4, 4, 0, 0]}
                   />
                   <Line
@@ -247,6 +277,7 @@ export function DailyTrendChart({ title, data, variant, emptyMessage }: DailyTre
                     dataKey="ordersCount"
                     name={t('dashboard.charts.ordersLabel')}
                     fill="#047857"
+                    maxBarSize={28}
                     radius={[4, 4, 0, 0]}
                   />
                   <Line
@@ -294,7 +325,7 @@ export function JsonDiffViewer({ beforeState, afterState }: JsonDiffViewerProps)
         <div className="grid gap-2 rounded-md border border-border bg-muted/40 p-2.5 sm:grid-cols-2">
           {hasBefore && (
             <div>
-              <p className="mb-1 text-[11px] font-semibold text-muted-foreground uppercase">
+              <p className="mb-1 text-[11px] font-semibold text-muted-foreground">
                 {t('auditLogs.beforeState')}
               </p>
               <pre className="max-h-40 overflow-auto rounded bg-card p-2 font-mono text-[11px] text-foreground">
@@ -304,7 +335,7 @@ export function JsonDiffViewer({ beforeState, afterState }: JsonDiffViewerProps)
           )}
           {hasAfter && (
             <div>
-              <p className="mb-1 text-[11px] font-semibold text-muted-foreground uppercase">
+              <p className="mb-1 text-[11px] font-semibold text-muted-foreground">
                 {t('auditLogs.afterState')}
               </p>
               <pre className="max-h-40 overflow-auto rounded bg-card p-2 font-mono text-[11px] text-foreground">

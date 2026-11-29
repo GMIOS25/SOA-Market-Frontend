@@ -138,16 +138,16 @@ function ProductCard({ product }: { product: ProductSummary }) {
   return (
     <Link
       to={`/products/${product.productId}`}
-      className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="group soa-surface soa-card-interactive flex flex-col overflow-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-muted">
+      <div className="soa-zoom relative aspect-square w-full border-b border-border/60 bg-muted">
         {imageUrl ? (
           <img
             src={imageUrl}
             alt={product.name}
             loading="lazy"
             onError={() => setImgFailed(true)}
-            className="size-full object-cover transition-transform group-hover:scale-105"
+            className="size-full object-cover"
           />
         ) : (
           <div className="flex size-full items-center justify-center text-muted-foreground">
@@ -155,22 +155,22 @@ function ProductCard({ product }: { product: ProductSummary }) {
           </div>
         )}
         {!product.inStock && (
-          <span className="absolute top-2 left-2 rounded-full border border-status-danger-border bg-status-danger px-2 py-0.5 text-xs font-medium text-status-danger-foreground">
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-foreground/85 px-2.5 py-0.5 text-[11px] font-medium text-background">
             {t('publicShop.products.outOfStock')}
           </span>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <h3 className="line-clamp-2 text-sm font-medium group-hover:text-primary">{product.name}</h3>
-        <p className="mt-auto text-base font-bold text-price tabular-nums">
+      <div className="flex flex-1 flex-col gap-2 p-3.5">
+        <h3 className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-foreground transition-colors group-hover:text-primary">{product.name}</h3>
+        <p className="mt-auto text-base font-bold text-foreground tabular-nums">
           {product.maxPrice > product.minPrice
             ? `${formatVnd(product.minPrice)} – ${formatVnd(product.maxPrice)}`
             : formatVnd(product.minPrice)}
         </p>
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
           <span className="inline-flex items-center gap-1">
-            <Star aria-hidden="true" className="size-3.5 text-status-warning-foreground" />
+            <Star aria-hidden="true" className="size-3.5 fill-current text-amber-500" />
             {product.ratingAvg.toFixed(1)} ({product.ratingCount})
           </span>
           <span>{t('publicShop.products.soldCount', { count: formatNumber(product.soldCount) })}</span>

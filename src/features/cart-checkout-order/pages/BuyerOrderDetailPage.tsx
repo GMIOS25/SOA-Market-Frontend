@@ -551,7 +551,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
             />
           )}
           <DisclosurePanel title={t('detail.sidebar.paymentTitle')} icon={<CreditCard />}>
-            <dl className="space-y-2 rounded-lg bg-primary-soft p-3.5 text-sm tabular-nums">
+            <dl className="space-y-2 rounded-md border border-border/80 bg-background/70 p-3.5 text-sm tabular-nums">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">{t('detail.sidebar.itemsTotal')}</dt>
                 <dd className="font-medium text-foreground">{formatVnd(order.itemsTotal)}</dd>
@@ -625,7 +625,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
             summary={order.deliveryAddress.contactName}
             icon={<MapPin />}
           >
-            <div className="space-y-1 rounded-lg bg-primary-soft p-3.5 text-sm">
+            <div className="space-y-1 rounded-md border border-border/80 bg-background/70 p-3.5 text-sm">
               <p className="font-semibold text-foreground">{order.deliveryAddress.contactName}</p>
               <p className="font-mono text-xs text-muted-foreground">{order.deliveryAddress.phone}</p>
               <p className="text-muted-foreground">
@@ -640,7 +640,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
             summary={t('detail.historySummary', { count: historyList.length })}
             icon={<History />}
           >
-            <div className="rounded-lg bg-primary-soft p-3.5">
+            <div className="rounded-md border border-border/80 bg-background/70 p-3.5">
               {historyList.length === 0 ? (
                 <p className="text-xs text-muted-foreground">{t('detail.sidebar.historyEmpty')}</p>
               ) : (

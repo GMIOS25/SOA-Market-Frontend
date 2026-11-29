@@ -46,15 +46,19 @@ export function DesktopOrderSummary({
   return (
     <aside
       aria-label={title}
-      className={cn('rounded-lg border border-border bg-card p-5 shadow-xs lg:sticky lg:top-24', className)}
+      className={cn('soa-surface p-5 sm:p-6 lg:sticky lg:top-20', className)}
     >
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="border-b border-border pb-3 text-base font-semibold tracking-[-0.01em] text-foreground sm:text-lg">
+        {title}
+      </h2>
 
       <dl className="mt-4 space-y-2.5 text-sm tabular-nums">
         {rows.map((row) => (
           <div key={row.label} className="flex items-start justify-between gap-3">
             <dt className="text-muted-foreground">{row.label}</dt>
-            <dd className={cn('text-right font-medium', row.muted && 'text-muted-foreground')}>{row.value}</dd>
+            <dd className={cn('text-right font-medium text-foreground', row.muted && 'text-muted-foreground')}>
+              {row.value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -63,7 +67,7 @@ export function DesktopOrderSummary({
 
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-semibold text-foreground">{totalLabel}</span>
-        <span className="text-xl font-bold text-price tabular-nums">{formatVnd(totalAmount)}</span>
+        <span className="text-xl font-bold text-price tabular-nums sm:text-2xl">{formatVnd(totalAmount)}</span>
       </div>
 
       {notice && <div className="mt-4">{notice}</div>}
@@ -117,7 +121,7 @@ export function MobileStickyBottomBar({
     <div
       data-testid="mobile-sticky-bar"
       className={cn(
-        'fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden',
+        'fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(15,23,42,0.08)] lg:hidden',
         className,
       )}
     >

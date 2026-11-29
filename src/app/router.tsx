@@ -55,22 +55,19 @@ import {
   SellerOnboardingPage,
   SellerShopPage,
 } from '@/features/seller-shop'
+import { AdminReviewModerationPage, MyReviewsPage, SellerReviewsPage } from '@/features/reviews'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { BuyerLayout } from '@/layouts/BuyerLayout'
 import { RootLayout } from '@/layouts/RootLayout'
 import { SellerLayout } from '@/layouts/SellerLayout'
 import { OPS_ROLES } from '@/lib/auth/roles'
-import { ComingSoonPage, type NavTitleKey } from '@/pages/ComingSoonPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { AdminIndexGate, RequireAuth, RequireRole } from './guards'
 import { ADMIN_NAV, SELLER_NAV, type NavGroup, type NavItemId } from './navigation'
 
 /*
  * Bản đồ route đầy đủ của 03-App-Flow §1 (B1–B16, S1–S7, A1–A13).
- * Mỗi thành viên thay `soon(...)` bằng màn hình thật trong src/features/<module>/ theo mã task.
  */
-
-const soon = (title: NavTitleKey, task: string) => <ComingSoonPage title={title} task={task} />
 
 /**
  * Route của Seller/Admin sinh từ cấu hình menu: `roles` của mục menu chính là route guard,
@@ -93,7 +90,7 @@ const SELLER_PAGES: Partial<Record<NavItemId, ReactElement>> = {
   sellerProducts: <SellerProductsPage />,
   sellerInventory: <SellerInventoryPage />,
   sellerOrders: <SellerOrdersPage />,
-  sellerReviews: soon('items.sellerReviews', 'T2-11'),
+  sellerReviews: <SellerReviewsPage />,
   sellerComplaints: <SellerComplaintsPage />,
 }
 
@@ -107,7 +104,7 @@ const ADMIN_PAGES: Partial<Record<NavItemId, ReactElement>> = {
   adminUsers: <AdminUsersPage />,
   adminShops: <AdminShopsPage />,
   adminModerationProducts: <AdminProductModerationPage />,
-  adminModerationReviews: soon('items.adminModerationReviews', 'T2-11'),
+  adminModerationReviews: <AdminReviewModerationPage />,
   adminComplaintsQueue: <AdminComplaintsQueuePage />,
   adminParams: <AdminParamsPage />,
   adminAuditLogs: <AdminAuditLogsPage />,
@@ -156,7 +153,7 @@ export const routes: RouteObject[] = [
               { path: 'checkout/result', element: <CheckoutResultPage /> },
               { path: 'account/orders', element: <BuyerOrdersPage /> },
               { path: 'account/orders/:id', element: <BuyerOrderDetailPage /> },
-              { path: 'account/reviews', element: soon('pages.reviews', 'T2-11') },
+              { path: 'account/reviews', element: <MyReviewsPage /> },
               { path: 'account/complaints', element: <BuyerComplaintsPage /> },
               { path: 'account/complaints/:id', element: <BuyerComplaintDetailPage /> },
               { path: 'seller-onboarding', element: <SellerOnboardingPage /> },

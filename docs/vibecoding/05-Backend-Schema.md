@@ -166,38 +166,46 @@ erDiagram
 
 ### 3.2. Schema `svc_sel` — Dịch vụ Nhà bán và Gian hàng (`SVC-SEL`)
 
+> **Đồng bộ với cài đặt `T2-05` / `T2-10`** (`services/svc-sel/migrations/000001_init_svc_sel`, `000002_shop_rating_version`). Phần *in nghiêng* là bổ sung so với bản thiết kế ban đầu.
+
 1. **`svc_sel.seller_applications`**
    - `application_id UUID PK`
    - `user_id UUID NOT NULL` *(REF -> `svc_idn.users`)*
    - `seller_type VARCHAR(20) NOT NULL CHECK (seller_type IN ('INDIVIDUAL','ORGANIZATION'))`
    - `shop_name VARCHAR(100) NOT NULL`
-   - `tax_code VARCHAR(32) NULL` *(Bắt buộc khi `ORGANIZATION`, cá nhân nhập MST cá nhân — `OQ-08`)*
+   - `tax_code VARCHAR(32) NOT NULL` *(`OQ-08` đã chốt: bắt buộc với **cả** cá nhân — MST cá nhân — và tổ chức)*
    - `identity_or_business_number VARCHAR(32) NOT NULL` *(CCCD 12 số hoặc Mã số DN — NĐ 52/2013)*
-   - `documents JSONB NOT NULL` *(Danh sách object `{type, fileRef, uploadedAt}` trỏ bucket `private-kyc`)*
+   - `documents JSONB NOT NULL` *(Mảng không rỗng các object `{type, fileRef, mimeType, size, uploadedAt}` trỏ bucket `private-kyc`; `type` ∈ `CCCD_FRONT`, `CCCD_BACK` (cá nhân) / `BUSINESS_LICENSE`, `REPRESENTATIVE_CCCD_FRONT`, `REPRESENTATIVE_CCCD_BACK` (tổ chức))*
    - `status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED'))`
-   - `review_reason TEXT NULL` *(CHECK: bắt buộc NOT NULL nếu `status = 'REJECTED'`)*
+   - `review_reason TEXT NULL` *(CHECK: bắt buộc NOT NULL nếu `status = 'REJECTED'`; khi `APPROVED` lưu ghi chú duyệt tùy chọn)*
    - `reviewed_by UUID NULL` *(REF -> `svc_idn.users`)*, `reviewed_at TIMESTAMPTZ NULL`
    - `version INTEGER NOT NULL DEFAULT 1`, `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
-   - **Indexes:** `CREATE UNIQUE INDEX uq_seller_app_active ON svc_sel.seller_applications (user_id) WHERE status IN ('PENDING','APPROVED');` (`BR-SEL-01`), `CREATE INDEX idx_seller_app_status ON svc_sel.seller_applications (status, created_at ASC);`
+   - *CHECK:* `chk_seller_app_documents_array` (mảng không rỗng), `chk_seller_app_individual_cccd` (`INDIVIDUAL` → CCCD đúng 12 chữ số), `chk_seller_app_reject_reason`, `chk_seller_app_review_audit` (`PENDING` ⇔ chưa có `reviewed_by`/`reviewed_at`)
+   - **Indexes:** `CREATE UNIQUE INDEX uq_seller_app_active ON svc_sel.seller_applications (user_id) WHERE status IN ('PENDING','APPROVED');` (`BR-SEL-01`), *`CREATE UNIQUE INDEX uq_seller_app_pending_name ON svc_sel.seller_applications (LOWER(shop_name)) WHERE status = 'PENDING';`* (`FR-SEL-001 E3`: 2 hồ sơ đang chờ không giữ cùng tên), `CREATE INDEX idx_seller_app_status ON svc_sel.seller_applications (status, created_at ASC);`, *`CREATE INDEX idx_seller_app_user ON svc_sel.seller_applications (user_id, created_at DESC);`* (`GET /v1/seller-applications/me`)
 
 2. **`svc_sel.shops`**
    - `shop_id UUID PK`
    - `application_id UUID NOT NULL UNIQUE REFERENCES svc_sel.seller_applications(application_id)`
    - `seller_user_id UUID NOT NULL UNIQUE` *(REF -> `svc_idn.users` — `DC-02`, `ASM-04`)*
    - `name VARCHAR(100) NOT NULL`
-   - `description TEXT NULL`, `logo_ref TEXT NULL`, `policy TEXT NULL`
+   - `description TEXT NULL`, `logo_ref TEXT NULL` *(object key trong bucket `public-shops`)*, `policy TEXT NULL`
+   - *`contact_email VARCHAR(254) NULL`, `contact_phone VARCHAR(20) NULL`* *(Thông tin liên hệ — vẫn sửa được khi gian hàng `LOCKED`, `FR-SEL-003 E2`)*
    - `status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','SUSPENDED','LOCKED'))`
-   - `rating_avg NUMERIC(3,2) NOT NULL DEFAULT 0.00` *(Bản sao đọc từ `SVC-REV`)*
+   - *`status_reason TEXT NULL`* *(Lý do tạm ngưng/khóa hiển thị cho nhà bán)*
+   - *`status_changed_by VARCHAR(16) NULL CHECK (status_changed_by IN ('SELLER','ADMIN'))`* *(Ai đặt trạng thái hiện tại; nhà bán chỉ tự mở lại được gian hàng do chính mình tạm ngưng — `FR-SEL-004` bước 2, E1)*
+   - `rating_avg NUMERIC(3,2) NOT NULL DEFAULT 0.00 CHECK (rating_avg BETWEEN 0 AND 5)` *(Bản sao đọc từ `SVC-REV`)*
    - `rating_count INTEGER NOT NULL DEFAULT 0`
+   - *`rating_version INTEGER NOT NULL DEFAULT 0 CHECK (rating_version >= 0)`* *(`T2-10`, migration `000002`: lưu `shopRatingVersion` của `review.*`; consumer chỉ ghi `rating_avg` / `rating_count` khi phiên bản mới hơn, vì `aggregateVersion` của `review.*` chỉ sắp thứ tự trong một sản phẩm. Cập nhật điểm **không** tăng `version` của gian hàng)*
    - `version INTEGER NOT NULL DEFAULT 1`, `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
-   - **Indexes:** `CREATE UNIQUE INDEX uq_shops_name_lower ON svc_sel.shops (LOWER(name));` (`DC-02`), `CREATE INDEX idx_shops_status ON svc_sel.shops (status);`
+   - *CHECK:* `chk_shops_status_actor` (khác `ACTIVE` thì phải có `status_changed_by`), `chk_shops_locked_by_admin` (chỉ `ADMIN` được đặt `LOCKED`), `chk_shops_admin_reason` (`ADMIN` đổi trạng thái bắt buộc có `status_reason` — `BR-GEN-04`)
+   - **Indexes:** `CREATE UNIQUE INDEX uq_shops_name_lower ON svc_sel.shops (LOWER(name));` (`DC-02`), `CREATE INDEX idx_shops_status ON svc_sel.shops (status, created_at DESC);` (`GET /v1/admin/shops`)
 
 3. **`svc_sel.pickup_addresses`**
-   - `pickup_id UUID PK`, `shop_id UUID NOT NULL REFERENCES svc_sel.shops(shop_id)`
+   - `pickup_id UUID PK`, `shop_id UUID NOT NULL REFERENCES svc_sel.shops(shop_id) ON DELETE CASCADE`
    - `contact_name VARCHAR(150) NOT NULL`, `phone VARCHAR(20) NOT NULL`
    - `line VARCHAR(255) NOT NULL`, `ward VARCHAR(100) NOT NULL`, `district VARCHAR(100) NOT NULL`, `province VARCHAR(100) NOT NULL`
-   - `is_default BOOLEAN NOT NULL DEFAULT TRUE`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
-   - **Index:** `CREATE UNIQUE INDEX uq_pickup_default ON svc_sel.pickup_addresses (shop_id) WHERE is_default = TRUE;`
+   - `is_default BOOLEAN NOT NULL DEFAULT TRUE`, *`created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`*, `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+   - **Index:** `CREATE UNIQUE INDEX uq_pickup_default ON svc_sel.pickup_addresses (shop_id) WHERE is_default = TRUE;`, *`CREATE INDEX idx_pickup_shop ON svc_sel.pickup_addresses (shop_id);`*
 
 *(Cùng `svc_sel.outbox_events`, `svc_sel.processed_events`)*
 
@@ -231,6 +239,11 @@ erDiagram
    - `search_vector TSVECTOR GENERATED ALWAYS AS (to_tsvector('simple', coalesce(name,'') || ' ' || coalesce(brand,'') || ' ' || coalesce(description,''))) STORED`
    - `version INTEGER NOT NULL DEFAULT 1`, `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
    - **Indexes:** `GIN(search_vector)`, `CREATE INDEX idx_prd_browse ON svc_prd.products (status, category_id, min_price) WHERE status = 'ACTIVE';`, `CREATE INDEX idx_prd_shop ON svc_prd.products (shop_id, status);`, `CREATE INDEX idx_prd_rating ON svc_prd.products (rating_avg DESC, created_at DESC) WHERE status = 'ACTIVE';`
+   - **Indexes của tìm kiếm `GET /v1/products`** *(migration `000003`, `FR-PRD-006`, `NFR-PER-003`; mỗi cách sắp xếp một index riêng để trang đọc đúng thứ tự index)*:
+     - `CREATE INDEX idx_prd_sort_newest ON svc_prd.products (created_at DESC, product_id) INCLUDE (shop_id, category_id, min_price, max_price, rating_avg, in_stock) WHERE status = 'ACTIVE';` *(trang `sort=newest`; các cột `INCLUDE` để câu lệnh đếm chỉ quét index)*
+     - `CREATE INDEX idx_prd_sort_price_asc ON svc_prd.products (min_price, created_at DESC, product_id) WHERE status = 'ACTIVE';` *(trang `sort=price_asc`)*
+     - `CREATE INDEX idx_prd_sort_price_desc ON svc_prd.products (min_price DESC, created_at DESC, product_id) WHERE status = 'ACTIVE';` *(trang `sort=price_desc`)*
+     - `CREATE INDEX idx_prd_sort_popular ON svc_prd.products (sold_count DESC, created_at DESC, product_id) WHERE status = 'ACTIVE';` *(trang `sort=popular`)*
 
 4. **`svc_prd.product_variants`**
    - `variant_id UUID PK`, `product_id UUID NOT NULL REFERENCES svc_prd.products(product_id)`
@@ -436,28 +449,39 @@ erDiagram
 
 ### 3.7. Schema `svc_rev` — Dịch vụ Đánh giá (`SVC-REV`)
 
-1. **`svc_rev.eligible_order_items`** *(Bản sao quyền đánh giá nhận từ `sellerorder.delivered`)*
-   - `order_item_ref UUID PK`, `seller_order_id UUID NOT NULL`, `buyer_id UUID NOT NULL`, `product_id UUID NOT NULL`, `shop_id UUID NOT NULL`, `delivered_at TIMESTAMPTZ NOT NULL`, `review_due_at TIMESTAMPTZ NOT NULL`
+> **Đồng bộ với cài đặt `T2-08` / `T2-09`** (`services/svc-rev/migrations/000001_init_svc_rev`, `000002_shop_owners`). Phần *in nghiêng* là bổ sung so với bản thiết kế ban đầu.
+
+1. **`svc_rev.eligible_order_items`** *(Bản sao quyền đánh giá nhận từ `sellerorder.delivered`, 1 dòng / `OrderItem`)*
+   - `order_item_ref UUID PK`, `seller_order_id UUID NOT NULL`, *`order_id UUID NOT NULL`*, `buyer_id UUID NOT NULL`, `product_id UUID NOT NULL`, `shop_id UUID NOT NULL`, `delivered_at TIMESTAMPTZ NOT NULL`, `review_due_at TIMESTAMPTZ NOT NULL`, *`created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`*
+   - `review_due_at = delivered_at + T_REVIEW` (`PRM-10`), **chụp lúc nhận sự kiện**: đổi tham số sau đó không dời hạn đã mở; sự kiện phát lại (`ON CONFLICT DO NOTHING`) giữ hạn lần đầu
+   - *CHECK:* *`chk_eligible_due_after_delivery` (`review_due_at > delivered_at`)*
+   - *Indexes:* *`CREATE INDEX idx_eligible_buyer_due ON svc_rev.eligible_order_items (buyer_id, review_due_at ASC);`* (`/account/reviews`), *`CREATE INDEX idx_eligible_seller_order ON svc_rev.eligible_order_items (seller_order_id);`*
 2. **`svc_rev.reviews`**
-   - `review_id UUID PK`, `order_item_ref UUID NOT NULL UNIQUE` (`DC-15`, `BR-REV-01`)
+   - `review_id UUID PK`, `order_item_ref UUID NOT NULL UNIQUE` *`REFERENCES svc_rev.eligible_order_items(order_item_ref)`* (`DC-15`, `BR-REV-01`: chỉ `OrderItem` đã giao mới được đánh giá — cùng schema nên không vi phạm `DC-20`)
    - `buyer_id UUID NOT NULL`, `product_id UUID NOT NULL`, `shop_id UUID NOT NULL`
    - `stars SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5)` (`DC-15`)
-   - `content VARCHAR(1000) NULL`, `images JSONB NOT NULL DEFAULT '[]'::jsonb` *(≤ 5 ảnh)*
+   - *`content TEXT NULL CHECK (content IS NULL OR char_length(content) <= 5000)`* *(Giới hạn thực tế là tham số động `MAX_REVIEW_LEN` — `PRM-19`, mặc định 1.000 — do tầng service kiểm tra; cột `VARCHAR(1000)` sẽ làm ghi lỗi 500 nếu Quản trị viên nâng tham số)*
+   - `images JSONB NOT NULL DEFAULT '[]'::jsonb` *`CHECK (jsonb_typeof(images) = 'array')`* *(Mảng object key trong bucket `public-reviews`; số ảnh tối đa = `MAX_IMG_REVIEW` — `PRM-19`, mặc định 5)*
    - `status VARCHAR(24) NOT NULL CHECK (status IN ('PENDING_MODERATION','PUBLISHED','HIDDEN'))`
-   - `report_count INTEGER NOT NULL DEFAULT 0`, `moderation_reason TEXT NULL`
+   - `report_count INTEGER NOT NULL DEFAULT 0 CHECK (report_count >= 0)` — **số báo cáo đang mở** (`review_reports.status = 'OPEN'`); kiểm duyệt đóng các báo cáo và đưa về 0, nên `idx_rev_mod_queue` chỉ chứa mục còn chờ xử lý. `moderation_reason TEXT NULL`
    - `version INTEGER NOT NULL DEFAULT 1`, `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
-   - **Indexes:** `CREATE INDEX idx_rev_product_pub ON svc_rev.reviews (product_id, stars, created_at DESC) WHERE status = 'PUBLISHED';`, `CREATE INDEX idx_rev_mod_queue ON svc_rev.reviews (created_at ASC) WHERE status = 'PENDING_MODERATION' OR report_count > 0;`
+   - **Indexes:** `CREATE INDEX idx_rev_product_pub ON svc_rev.reviews (product_id, stars, created_at DESC) WHERE status = 'PUBLISHED';`, `CREATE INDEX idx_rev_mod_queue ON svc_rev.reviews (created_at ASC) WHERE status = 'PENDING_MODERATION' OR report_count > 0;`, *`CREATE INDEX idx_rev_shop ON svc_rev.reviews (shop_id, created_at DESC);`*
 3. **`svc_rev.review_replies`**
    - `reply_id UUID PK`, `review_id UUID NOT NULL UNIQUE REFERENCES svc_rev.reviews(review_id)` (`DC-15`, `BR-REV-04`)
-   - `seller_user_id UUID NOT NULL`, `content VARCHAR(1000) NOT NULL`, `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+   - `seller_user_id UUID NOT NULL`, `content VARCHAR(1000) NOT NULL` *`CHECK (length(btrim(content)) > 0)`*, `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
 4. **`svc_rev.review_reports`**
-   - `report_id UUID PK`, `review_id UUID NOT NULL REFERENCES svc_rev.reviews(review_id)`, `reporter_id UUID NOT NULL`, `reporter_role VARCHAR(20) NOT NULL`
-   - `reason TEXT NOT NULL`, `status VARCHAR(16) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','DISMISSED','ACTIONED'))`, `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
-   - **Index:** `CREATE UNIQUE INDEX uq_rev_report_once ON svc_rev.review_reports (review_id, reporter_id);`
+   - `report_id UUID PK`, `review_id UUID NOT NULL REFERENCES svc_rev.reviews(review_id)`, `reporter_id UUID NOT NULL`, `reporter_role VARCHAR(20) NOT NULL` *(Vai trò chính của người báo cáo; **`SHOP_OWNER`** khi người báo cáo là chủ gian hàng của đánh giá — báo cáo này đưa vào hàng chờ nhưng **không tính** vào ngưỡng tự ẩn `N_REPORT_HIDE`, `OQ-10`)*
+   - `reason TEXT NOT NULL` *`CHECK (length(btrim(reason)) > 0)`*, `status VARCHAR(16) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','DISMISSED','ACTIONED'))`, `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+   - **Index:** `CREATE UNIQUE INDEX uq_rev_report_once ON svc_rev.review_reports (review_id, reporter_id);`, *`CREATE INDEX idx_rev_report_open ON svc_rev.review_reports (review_id) WHERE status = 'OPEN';`*
 5. **`svc_rev.rating_aggregates`**
    - `target_type VARCHAR(16) NOT NULL CHECK (target_type IN ('PRODUCT','SHOP'))`, `target_id UUID NOT NULL`
-   - `avg_stars NUMERIC(3,2) NOT NULL DEFAULT 0.00`, `total_count INTEGER NOT NULL DEFAULT 0`, `star_counts JSONB NOT NULL DEFAULT '{"1":0,"2":0,"3":0,"4":0,"5":0}'::jsonb`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+   - `avg_stars NUMERIC(3,2) NOT NULL DEFAULT 0.00` *`CHECK (avg_stars BETWEEN 0 AND 5)`*, `total_count INTEGER NOT NULL DEFAULT 0`, `star_counts JSONB NOT NULL DEFAULT '{"1":0,"2":0,"3":0,"4":0,"5":0}'::jsonb`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+   - *`version INTEGER NOT NULL DEFAULT 1`* *(Tăng mỗi lần điểm được tính lại. Dòng `PRODUCT` = `aggregateVersion` của `review.*`; dòng `SHOP` = trường `shopRatingVersion` — xem 02-TRD §6.1)*
    - **PK:** `(target_type, target_id)`
+   - Điểm được **tính lại toàn bộ** từ đánh giá `PUBLISHED` (`BR-REV-05`) sau khi khóa dòng (thứ tự `PRODUCT` rồi `SHOP`), nên các đánh giá đồng thời của cùng sản phẩm / gian hàng được tuần tự hóa.
+6. *`svc_rev.shop_owners`* *(Bản sao chủ gian hàng ↔ gian hàng nhận từ `seller.approved` — `T2-09`)*
+   - *`shop_id UUID PK`* *(REF -> `svc_sel.shops`)*, *`seller_user_id UUID NOT NULL UNIQUE`* *(REF -> `svc_idn.users`, `ASM-04`)*, *`created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`*
+   - *Dùng để chỉ chủ gian hàng được phản hồi đánh giá (`FR-REV-003`, `BR-GEN-05`) và nhận diện báo cáo `SHOP_OWNER`. `SVC-REV` không gọi đồng bộ `SVC-SEL` (02-TRD §3.2) — cùng cách `SVC-PRD` làm.*
 
 *(Cùng `svc_rev.outbox_events`, `svc_rev.processed_events`)*
 

@@ -161,6 +161,19 @@ export function apiEscalateComplaint(
   )
 }
 
+export function apiConfirmReturnReceived(
+  complaintId: string,
+  note?: string,
+): Promise<ComplaintSummaryView> {
+  const trimmed = note?.trim()
+  return unwrap(
+    cplClient.POST('/v1/complaints/{id}/confirm-return', {
+      params: { path: { id: complaintId } },
+      body: trimmed ? { note: trimmed } : {},
+    }),
+  )
+}
+
 export function apiClaimComplaint(id: string, version?: number): Promise<ComplaintSummaryView> {
   return unwrap(
     cplClient.POST('/v1/cs/complaints/{id}/claim', {

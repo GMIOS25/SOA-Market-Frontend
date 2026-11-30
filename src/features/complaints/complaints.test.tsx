@@ -993,4 +993,75 @@ describe('T4-11: Seller Complaints UI (/seller/complaints & :id)', () => {
     ).toBeTruthy()
     expect(screen.getByText('corr-422-test')).toBeTruthy()
   })
+
+  it('allows Seller to confirm return received when CONFIRM_RETURN is available (OQ-11)', async () => {
+    const user = userEvent.setup()
+    let confirmNote: string | undefined
+    let confirmed = false
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const req = input instanceof Request ? input : new Request(input.toString())
+      if (req.url.endsWith('/v1/seller/shop')) {
+        return jsonResponse(makeSellerShop())
+      }
+      if (req.url.endsWith(`/v1/complaints/${CPL_1_ID}`) && req.method === 'GET') {
+        return jsonResponse(
+          makeDetail({
+            complaint: makeSummary({
+              status: 'EXECUTING',
+              returnReceivedConfirmed: confirmed,
+            }),
+            resolution: {
+              resolutionId: 'res-1',
+              complaintId: CPL_1_ID,
+              outcome: 'RETURN_REFUND',
+              refundAmount: 425_000,
+              responsibleParty: 'SELLER',
+              reason: 'Người mua trả hàng nguyên vẹn để hoàn tiền',
+              decidedBy: 'cs-1',
+              decidedAt: '2026-11-26T10:00:00Z',
+            },
+            availableActions: confirmed ? [] : ['CONFIRM_RETURN'],
+            relatedComplaints: [],
+          }),
+        )
+      }
+      if (req.url.endsWith(`/v1/seller-orders/${SO_1_ID}`)) {
+        return jsonResponse(makeSellerOrderDetail())
+      }
+      if (req.url.endsWith(`/v1/complaints/${CPL_1_ID}/confirm-return`) && req.method === 'POST') {
+        const body = (await req.clone().json()) as { note?: string }
+        confirmNote = body.note
+        confirmed = true
+        return jsonResponse(
+          makeSummary({
+            status: 'EXECUTING',
+            returnReceivedConfirmed: true,
+          }),
+        )
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Not found' }, 404)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderWithRouter(
+      <SellerComplaintDetailPage />,
+      [`/seller/complaints/${CPL_1_ID}`],
+      '/seller/complaints/:id',
+    )
+
+    const openBtn = await screen.findByRole('button', { name: 'Xác nhận đã nhận hàng hoàn' })
+    await user.click(openBtn)
+
+    const noteInput = await screen.findByLabelText(/Lý do \(tùy chọn\)/i)
+    await user.type(noteInput, 'Đã nhận đủ hàng hoàn nguyên vẹn')
+
+    const confirmBtns = screen.getAllByRole('button', { name: 'Xác nhận đã nhận hàng hoàn' })
+    await user.click(confirmBtns[confirmBtns.length - 1]!)
+
+    await waitFor(() => {
+      expect(confirmNote).toBe('Đã nhận đủ hàng hoàn nguyên vẹn')
+    })
+    expect(await screen.findByText(/Đã xác nhận nhận và kiểm tra hàng hoàn thành công/i)).toBeTruthy()
+  })
 })

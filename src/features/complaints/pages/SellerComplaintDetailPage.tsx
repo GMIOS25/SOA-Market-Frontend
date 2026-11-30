@@ -25,6 +25,7 @@ import {
 import { useAuthSession } from '@/lib/auth/session'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import {
+  apiConfirmReturnReceived,
   apiEscalateComplaint,
   apiGetComplaintDetail,
   apiRespondToComplaint,
@@ -66,6 +67,7 @@ export function SellerComplaintDetailPage() {
 
   const [actionSuccess, setActionSuccess] = useState<string | null>(null)
   const [escalateOpen, setEscalateOpen] = useState(false)
+  const [confirmReturnOpen, setConfirmReturnOpen] = useState(false)
 
   const shopQuery = useQuery({
     queryKey: ['seller', 'shop'],
@@ -130,6 +132,14 @@ export function SellerComplaintDetailPage() {
     mutationFn: (reason: string) => apiEscalateComplaint(complaintId, reason),
     onSuccess: () => {
       setActionSuccess(t('detail.escalateSuccess'))
+      invalidateComplaint()
+    },
+  })
+
+  const confirmReturnMutation = useMutation({
+    mutationFn: (note: string) => apiConfirmReturnReceived(complaintId, note),
+    onSuccess: () => {
+      setActionSuccess(t('detail.confirmReturnSuccess'))
       invalidateComplaint()
     },
   })
@@ -328,23 +338,37 @@ export function SellerComplaintDetailPage() {
             </div>
 
             <aside className="min-w-0 space-y-4 lg:col-span-4">
-              {(detail.availableActions ?? []).includes('ESCALATE') && (
+              {((detail.availableActions ?? []).includes('CONFIRM_RETURN') ||
+                (detail.availableActions ?? []).includes('ESCALATE')) && (
                 <section
-                  aria-labelledby="seller-escalate-heading"
+                  aria-labelledby="seller-actions-heading"
                   className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-xs sm:p-5"
                 >
-                  <h2 id="seller-escalate-heading" className="text-base font-semibold">
+                  <h2 id="seller-actions-heading" className="text-base font-semibold">
                     {t('detail.sellerActionsTitle')}
                   </h2>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setEscalateOpen(true)}
-                    className="w-full justify-start"
-                  >
-                    <Headset aria-hidden="true" />
-                    {t('detail.escalateButton')}
-                  </Button>
+                  {(detail.availableActions ?? []).includes('CONFIRM_RETURN') && (
+                    <Button
+                      type="button"
+                      variant="cta"
+                      onClick={() => setConfirmReturnOpen(true)}
+                      className="w-full justify-start"
+                    >
+                      <CheckCircle2 aria-hidden="true" />
+                      {t('detail.confirmReturnButton')}
+                    </Button>
+                  )}
+                  {(detail.availableActions ?? []).includes('ESCALATE') && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setEscalateOpen(true)}
+                      className="w-full justify-start"
+                    >
+                      <Headset aria-hidden="true" />
+                      {t('detail.escalateButton')}
+                    </Button>
+                  )}
                 </section>
               )}
 
@@ -440,6 +464,18 @@ export function SellerComplaintDetailPage() {
             confirmLabel={t('dialogs.escalateConfirm')}
             onConfirm={async (reason) => {
               await escalateMutation.mutateAsync(reason)
+            }}
+            onReload={() => void detailQuery.refetch()}
+          />
+
+          <ComplaintReasonDialog
+            open={confirmReturnOpen}
+            onOpenChange={setConfirmReturnOpen}
+            title={t('dialogs.confirmReturnTitle', { code: complaint.complaintCode })}
+            description={t('dialogs.confirmReturnDescription')}
+            confirmLabel={t('dialogs.confirmReturnConfirm')}
+            onConfirm={async (note) => {
+              await confirmReturnMutation.mutateAsync(note)
             }}
             onReload={() => void detailQuery.refetch()}
           />

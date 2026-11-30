@@ -138,16 +138,19 @@ flowchart TB
 | Mã DV | Tên dịch vụ | Cổng nội bộ | Schema DB | Gọi đồng bộ tới | Số API (GW/INT/WH) | Sự kiện (Phát/Nhận) |
 | :---: | :--- | :---: | :---: | :--- | :---: | :---: |
 | `SVC-IDN` | Identity & Access | `8081` | `svc_idn` | `SVC-NTF` (OTP/Reset PW) | `20` (20/0/0) | `2` / `1` |
-| `SVC-SEL` | Seller & Shop | `8082` | `svc_sel` | *(không)* | `13` (12/1/0) | `4` / `2` |
-| `SVC-PRD` | Product, Catalog & Inventory | `8083` | `svc_prd` | *(không)* | `18` (14/4/0) | `1` / `5` |
+| `SVC-SEL` | Seller & Shop | `8082` | `svc_sel` | *(không)* | `15` (14/1/0) ¹ | `4` / `2` |
+| `SVC-PRD` | Product, Catalog & Inventory | `8083` | `svc_prd` | *(không)* | `18` (14/4/0) | `1` / `6` ² |
 | `SVC-ORD` | Cart & Order (Orchestrator) | `8084` | `svc_ord` | `SVC-PRD`, `SVC-SHP`, `SVC-PAY`, `SVC-SEL` | `15` (14/1/0) | `9` / `11` |
 | `SVC-PAY` | Payment & Ledger | `8085` | `svc_pay` | *(không — gọi VNPay/Mock)* | `11` (5/5/1) | `4` / `7` |
 | `SVC-SHP` | Shipping & Tracking | `8086` | `svc_shp` | *(không — gọi GHN/Mock)* | `8` (5/2/1) | `7` / `3` |
-| `SVC-REV` | Review & Rating | `8087` | `svc_rev` | *(không)* | `7` (7/0/0) | `2` / `2` |
+| `SVC-REV` | Review & Rating | `8087` | `svc_rev` | *(không)* | `7` (7/0/0) | `2` / `3` ² |
 | `SVC-CPL` | Complaint (Orchestrator) | `8088` | `svc_cpl` | `SVC-ORD`, `SVC-PAY`, `SVC-SHP` | `10` (10/0/0) | `3` / `4` |
 | `SVC-NTF` | Notification | `8089` | `svc_ntf` | *(không — gọi Mailpit/SMTP)* | `4` (3/1/0) | `0` / `28` |
 | `SVC-RPT` | Admin, Audit & Reporting | `8090` | `svc_rpt` | `SVC-ORD`, `SVC-PAY` *(chỉ fallback chi tiết realtime)* | `12` (12/0/0) | `1` / `24` |
 | `GW-AUTH` | Gateway ForwardAuth | `8080` | *(NATS KV)* | `SVC-IDN` (JWKS cache) | Internal only | `0` / `1` (`user.status_changed`) |
+
+> ¹ Gồm 2 API bổ sung ngoài SRS Phụ lục B (xem §5.2 B.2, đánh dấu `★`).
+> ² Nhận thêm `seller.approved` để lưu bản sao chủ gian hàng ↔ gian hàng (`SVC-PRD`: `T3-05`, `SVC-REV`: `T2-09`), vì hai dịch vụ này không được gọi đồng bộ sang `SVC-SEL`. Xem `contracts/events/README.md`.
 
 > **Quy tắc bắt buộc:** Chuỗi gọi đồng bộ tối đa **2 tầng** (VD: `Gateway → SVC-ORD → SVC-PRD`). Tuyệt đối không có chu trình gọi đồng bộ (`SRS §7.4.3`).
 
@@ -177,7 +180,7 @@ flowchart TB
 
 ---
 
-## 5. Quy ước REST API & Danh mục đầy đủ 118 API
+## 5. Quy ước REST API & Danh mục đầy đủ 120 API (118 API SRS + 2 API bổ sung)
 
 ### 5.1. Quy ước REST & Mô hình lỗi chuẩn (`SRS §5.4`)
 - **Định dạng:** JSON UTF-8, `camelCase`, thời gian ISO 8601 UTC (`2026-11-22T07:00:00Z`), tiền tệ số nguyên VND (`150000`).
@@ -196,9 +199,11 @@ flowchart TB
 ```
 - **Ánh xạ HTTP Status:** `400` (sai cú pháp), `401` (chưa xác thực/token lỗi/chữ ký webhook sai), `403` (không đủ quyền/IDOR/tài khoản khóa), `404` (không tìm thấy), `409` (xung đột trạng thái/version/trùng lặp), `410` (reservation hết hạn khi commit), `422` (vi phạm quy tắc nghiệp vụ), `429` (rate limit), `502/503/504` (lỗi phụ thuộc/ngắt mạch mở).
 
-### 5.2. Danh mục đầy đủ 118 API theo 10 dịch vụ (`SRS Phụ lục B`)
+### 5.2. Danh mục đầy đủ 120 API theo 10 dịch vụ (`SRS Phụ lục B` + 2 API bổ sung)
 
-> **Ký hiệu Mức phơi bày:** `GW` = Công khai qua Traefik API Gateway (102 API) | `INT` = Nội bộ mạng Docker giữa các dịch vụ (14 API) | `WH` = Webhook đối tác ngoài qua Traefik (2 API).
+> **Ký hiệu Mức phơi bày:** `GW` = Công khai qua Traefik API Gateway (104 API = 102 SRS + 2 bổ sung) | `INT` = Nội bộ mạng Docker giữa các dịch vụ (14 API) | `WH` = Webhook đối tác ngoài qua Traefik (2 API).
+>
+> **API bổ sung ngoài SRS Phụ lục B (T2-05, đánh dấu `★`):** 2 API của `SVC-SEL` phục vụ màn hình Quản trị (`T2-06`, `T2-07`) mà SRS chưa có endpoint: xem tài liệu KYC qua proxy (NFR-SEC-011: tệp private chỉ tải qua dịch vụ sở hữu sau khi kiểm tra quyền) và danh sách gian hàng cho `/admin/shops`. Bộ chỉ tiêu nghiệm thu vẫn tính theo 118 API của SRS.
 
 #### B.1. `SVC-IDN` — Identity & Access (20 API: 20 GW)
 | Method | Path | FR | Mức | Quyền |
@@ -224,12 +229,13 @@ flowchart TB
 | `POST` | `/v1/admin/users/{id}/lock` | FR-ACC-006 | GW | `ADMINISTRATOR` |
 | `POST` | `/v1/admin/users/{id}/unlock` | FR-ACC-006 | GW | `ADMINISTRATOR` |
 
-#### B.2. `SVC-SEL` — Seller & Shop (13 API: 12 GW, 1 INT)
+#### B.2. `SVC-SEL` — Seller & Shop (15 API: 14 GW, 1 INT — gồm 2 API bổ sung `★`)
 | Method | Path | FR | Mức | Quyền |
 | :---: | :--- | :---: | :---: | :--- |
 | `POST` | `/v1/seller-applications` | FR-SEL-001 | GW | `BUYER` |
 | `GET` | `/v1/seller-applications/me` | FR-SEL-001 | GW | `BUYER` |
 | `GET` | `/v1/admin/seller-applications` | FR-SEL-002 | GW | `ADMINISTRATOR` |
+| `GET` | `/v1/admin/seller-applications/{id}/documents/{docType}` ★ | FR-SEL-002 | GW | `ADMINISTRATOR` |
 | `POST` | `/v1/admin/seller-applications/{id}/approve` | FR-SEL-002 | GW | `ADMINISTRATOR` |
 | `POST` | `/v1/admin/seller-applications/{id}/reject` | FR-SEL-002 | GW | `ADMINISTRATOR` |
 | `GET` | `/v1/seller/shop` | FR-SEL-003 | GW | `SELLER` |
@@ -237,6 +243,7 @@ flowchart TB
 | `PUT` | `/v1/seller/shop/pickup-address` | FR-SEL-003 | GW | `SELLER` |
 | `POST` | `/v1/seller/shop/suspend` | FR-SEL-004 | GW | `SELLER` |
 | `POST` | `/v1/seller/shop/resume` | FR-SEL-004 | GW | `SELLER` |
+| `GET` | `/v1/admin/shops` ★ | FR-SEL-004 | GW | `ADMINISTRATOR` |
 | `POST` | `/v1/admin/shops/{id}/status` | FR-SEL-004 | GW | `ADMINISTRATOR` |
 | `GET` | `/v1/shops/{id}` | FR-SEL-005 | GW | Public |
 | `GET` | `/internal/v1/shops/{id}` | FR-ORD-004 | INT | Internal Service |
@@ -358,7 +365,7 @@ flowchart TB
 | `GET` | `/v1/admin/reports/sellers` | FR-RPT-002 | GW | `ADMINISTRATOR` |
 | `GET` | `/v1/seller/reports/performance` | FR-RPT-002 | GW | `SELLER` |
 
-*(Ghi chú triển khai: Ngoài 118 API nghiệp vụ chuẩn SRS trên, mỗi dịch vụ công bố 3 endpoint hạ tầng tiêu chuẩn: `GET /health/live`, `GET /health/ready`, `GET /metrics` và `GET /openapi.json` chỉ dùng trong mạng nội bộ/CI).*
+*(Ghi chú triển khai: Ngoài 120 API nghiệp vụ trên (118 API chuẩn SRS + 2 API bổ sung `★`), mỗi dịch vụ công bố 3 endpoint hạ tầng tiêu chuẩn: `GET /health/live`, `GET /health/ready`, `GET /metrics` và `GET /openapi.json` chỉ dùng trong mạng nội bộ/CI).*
 
 ---
 
@@ -380,6 +387,7 @@ flowchart TB
 ```
 - **Quy ước Subject NATS:** `events.<eventType>` (VD: `events.payment.succeeded`, `events.sellerorder.cancelled`, `events.audit.recorded`).
 - **Stream & DLQ:** Stream chính `SOA_EVENTS` (`events.>`), giới hạn retry tiêu thụ `MaxDeliver = N_RETRY + 1 = 4` với backoff `[2s, 10s, 30s]`; quá hạn đẩy sang stream `SOA_DLQ` (`dlq.<consumer>.<eventType>`) kèm metadata lỗi để `SVC-RPT` hiển thị và replay (`FR-ADM-004`).
+- **`aggregateId` / `aggregateVersion`:** mặc định là định danh và phiên bản của đối tượng gốc phát sinh sự kiện. **Ngoại lệ `review.published` / `review.visibility_changed`:** `aggregateId = productId` và `aggregateVersion` là **một bộ đếm phiên bản điểm tổng hợp của sản phẩm** (`svc_rev.rating_aggregates.version`, dòng `PRODUCT`), dùng chung cho cả hai loại sự kiện — để `SVC-PRD` / `SVC-RPT` loại được sự kiện đến muộn của cùng một sản phẩm (hai consumer này ghi nhận cả hai loại dưới một khóa `processed_events`). Thứ tự điểm của **gian hàng** dùng trường payload `shopRatingVersion` (xem §6.2 #28, #29).
 
 ### 6.2. Danh mục đầy đủ 34 sự kiện miền (`SRS Phụ lục F`)
 
@@ -387,10 +395,10 @@ flowchart TB
 | :-: | :--- | :---: | :--- | :--- |
 | 1 | `user.registered` | `SVC-IDN` | `NTF`, `RPT` | `userId`, `email`, `registeredAt` |
 | 2 | `user.status_changed` | `SVC-IDN` | `GW-AUTH`, `NTF`, `RPT` | `userId`, `from`, `to`, `reason`, `revokedBefore` |
-| 3 | `seller.application_submitted` | `SVC-SEL` | `NTF` | `applicationId`, `userId`, `shopName` |
-| 4 | `seller.approved` | `SVC-SEL` | `IDN`, `NTF`, `RPT` | `applicationId`, `userId`, `shopId` |
+| 3 | `seller.application_submitted` | `SVC-SEL` | `NTF` | `applicationId`, `userId`, `shopName`, *`sellerType`* |
+| 4 | `seller.approved` | `SVC-SEL` | `IDN`, *`PRD`*, *`REV`*, `NTF`, `RPT` | `applicationId`, `userId`, `shopId`, *`sellerUserId`*, *`shopName`* |
 | 5 | `seller.rejected` | `SVC-SEL` | `NTF` | `applicationId`, `userId`, `reason` |
-| 6 | `shop.status_changed` | `SVC-SEL` | `PRD`, `ORD`, `NTF`, `RPT` | `shopId`, `from`, `to`, `reason` |
+| 6 | `shop.status_changed` | `SVC-SEL` | `PRD`, `ORD`, `NTF`, `RPT` | `shopId`, *`sellerUserId`*, `from`, `to`, `reason`, *`changedBy`* (`SELLER`/`ADMIN`) |
 | 7 | `product.published` | `SVC-PRD` | `RPT` | `productId`, `shopId`, `categoryId` |
 | 8 | `order.created` | `SVC-ORD` | `RPT` | `orderId`, `buyerId`, `grandTotal`, `sellerOrderIds[]` |
 | 9 | `order.paid` | `SVC-ORD` | `NTF`, `RPT` | `orderId`, `buyerId`, `sellerOrders[{id, shopId}]` |
@@ -412,13 +420,17 @@ flowchart TB
 | 25 | `shipment.delivered` | `SVC-SHP` | `ORD`, `NTF` | `shipmentId`, `sellerOrderId`, `occurredAt` |
 | 26 | `shipment.returned` | `SVC-SHP` | `ORD`, `NTF`, `CPL` | `shipmentId`, `sellerOrderId`, `kind` (`DELIVERY_FAILED`/`RETURN_BY_COMPLAINT`), `occurredAt` |
 | 27 | `shipment.cancelled` | `SVC-SHP` | `ORD`, `RPT` | `shipmentId`, `sellerOrderId` |
-| 28 | `review.published` | `SVC-REV` | `PRD`, `SEL`, `NTF`, `RPT` | `reviewId`, `productId`, `shopId`, `rating`, `productAvg`, `productCount`, `shopAvg`, `shopCount` |
-| 29 | `review.visibility_changed` | `SVC-REV` | `PRD`, `SEL`, `NTF`, `RPT` | `reviewId`, `productId`, `shopId`, `visible`, `productAvg`, `productCount`, `shopAvg`, `shopCount` |
+| 28 | `review.published` | `SVC-REV` | `PRD`, `SEL`, `NTF`, `RPT` | `reviewId`, `productId`, `shopId`, `rating`, `productAvg`, `productCount`, `shopAvg`, `shopCount`, *`shopRatingVersion`* |
+| 29 | `review.visibility_changed` | `SVC-REV` | `PRD`, `SEL`, `NTF`, `RPT` | `reviewId`, `productId`, `shopId`, `visible`, `productAvg`, `productCount`, `shopAvg`, `shopCount`, *`shopRatingVersion`* |
 | 30 | `complaint.opened` | `SVC-CPL` | `ORD`, `PAY`, `NTF`, `RPT` | `complaintId`, `sellerOrderId`, `orderId`, `type` |
 | 31 | `complaint.escalated` | `SVC-CPL` | `NTF`, `RPT` | `complaintId`, `sellerOrderId`, `cause` |
 | 32 | `complaint.closed` | `SVC-CPL` | `ORD`, `PAY`, `NTF`, `RPT` | `complaintId`, `sellerOrderId`, `outcome`, `responsibleParty` |
 | 33 | `config.changed` | `SVC-RPT` | `ORD`, `PAY`, `SHP`, `REV`, `CPL`, `PRD`, `IDN` | `paramName`, `value`, `version`, `effectiveFrom` |
 | 34 | `audit.recorded` | *Mọi DV* | `RPT` | `actor`, `role`, `action`, `entityType`, `entityId`, `before`, `after`, `reason`, `correlationId`, `at` |
+
+> *In nghiêng* = bên nhận / trường bổ sung so với SRS Phụ lục F (chỉ thêm, tương thích ngược — `SOA-R01`). Định nghĩa đầy đủ từng payload nằm trong `contracts/events/<eventType>.schema.json`.
+> - `sellerUserId` (#4, #6): chủ gian hàng — để các dịch vụ không gọi đồng bộ được `SVC-SEL` (`SVC-PRD`, `SVC-REV`) lưu bản sao chủ gian hàng ↔ gian hàng.
+> - `shopRatingVersion` (#28, #29): phiên bản điểm tổng hợp của gian hàng; bên lưu `shopAvg` (`SVC-SEL`, `SVC-RPT`) giữ bản có giá trị lớn nhất, vì `aggregateVersion` chỉ sắp thứ tự trong một sản phẩm (§6.1).
 
 ---
 

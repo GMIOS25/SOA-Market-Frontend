@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, FolderTree, PackageCheck, PackageSearch, ShieldCheck } from 'lucide-react'
+import { ArrowRight, FolderTree, PackageSearch } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '@/api/errors'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiListPublicCategories, apiSearchProducts, catalogKeys } from '../api'
 import { CategoryShowcase } from '../components/CategoryTree'
+import { HeroCarousel, type HeroSlide } from '../components/HeroCarousel'
 import { ProductCard } from '../components/ProductCard'
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { StorefrontMessage } from '../components/StorefrontState'
@@ -60,9 +61,21 @@ function HomeProductSection({ sort, title, viewAllTo }: { sort: HomeSort; title:
   )
 }
 
-/** Trang chủ của cổng người mua: Hero tách gói đa nhà bán + cây danh mục 2 cấp + "Sản phẩm mới nhất" + "Bán chạy". */
+/** Thứ tự banner hero; ảnh ở `public/images` (desktop 2224×768, mobile 1080×1080). */
+const HERO_SLIDES = [
+  { id: 'courier', desktopSrc: '/images/hero-banner-courier.jpg', mobileSrc: '/images/hero/courier-mobile.jpg', href: '/products' },
+  { id: 'sale1212', desktopSrc: '/images/hero/1212-gia-sap-san.jpg', mobileSrc: '/images/hero/1212-gia-sap-san-mobile.jpg', href: '/products?sort=popular' },
+  { id: 'elevenDays', desktopSrc: '/images/hero/11-ngay-re.jpg', mobileSrc: '/images/hero/11-ngay-re-mobile.jpg', href: '/products?sort=popular' },
+  { id: 'legendSale', desktopSrc: '/images/hero/mua-sale-huyen-thoai.jpg', mobileSrc: '/images/hero/mua-sale-huyen-thoai-mobile.jpg', href: '/products?sort=popular' },
+  { id: 'momBaby', desktopSrc: '/images/hero/me-be.jpg', mobileSrc: '/images/hero/me-be-mobile.jpg', href: '/products' },
+  { id: 'health', desktopSrc: '/images/hero/health-dat-thuoc.jpg', mobileSrc: '/images/hero/health-dat-thuoc-mobile.jpg', href: '/products' },
+  { id: 'egift', desktopSrc: '/images/hero/egift.jpg', mobileSrc: '/images/hero/egift-mobile.jpg', href: '/products' },
+] as const
+
+/** Trang chủ của cổng người mua: Hero carousel + cây danh mục 2 cấp + "Sản phẩm mới nhất" + "Bán chạy". */
 export function HomePage() {
   const { t } = useTranslation('catalog')
+  const heroSlides: HeroSlide[] = HERO_SLIDES.map((slide) => ({ ...slide, alt: t(`home.hero.slides.${slide.id}`) }))
   const categoriesQuery = useQuery({
     queryKey: catalogKeys.categories,
     queryFn: apiListPublicCategories,
@@ -72,82 +85,11 @@ export function HomePage() {
 
   return (
     <div className="space-y-10 sm:space-y-12">
-      <section
-        aria-labelledby="home-hero-title"
-        className="relative overflow-hidden rounded-lg border border-[#1E40AF]/25 bg-gradient-to-br from-[#1468DA] via-[#176CE2] to-[#1D4ED8] text-white shadow-[var(--shadow-rest)]"
-      >
+      <section aria-labelledby="home-hero-title">
         <h1 id="home-hero-title" className="sr-only">
           {`${t('home.brandName')} — ${t('home.srSubtitle')}`}
         </h1>
-
-        {/* Banner hoàn chỉnh trên tablet & desktop (>= 768px) */}
-        <Link
-          to="/products"
-          aria-label={`${t('home.brandName')} — ${t('home.primaryCta')}`}
-          className="group hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none md:block"
-        >
-          <img
-            src="/images/hero-banner-courier.jpg"
-            alt={`${t('home.brandName')} — ${t('home.badges.authenticShop')}, ${t('home.badges.fastPackage')}`}
-            className="block h-auto w-full object-cover"
-          />
-        </Link>
-
-        {/* Phiên bản responsive dễ đọc cho mobile (< 768px) */}
-        <div className="md:hidden">
-          <div aria-hidden="true" className="relative h-64 w-full overflow-hidden sm:h-72">
-            <img
-              src="/images/hero-banner-mobile.jpg"
-              alt=""
-              className="h-full w-full object-cover object-top"
-            />
-            <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#1468DA] via-[#1468DA]/65 to-transparent" />
-          </div>
-
-          <div className="soa-hero-enter flex flex-col items-center px-5 pt-2 pb-6 text-center">
-            <img
-              src="/images/wordmark-soa-market.png"
-              alt="SOA-Market"
-              className="h-11 w-auto object-contain drop-shadow-[0_3px_10px_rgba(9,32,86,0.35)]"
-            />
-
-            <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-              <li className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-white">
-                <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
-                <span>{t('home.badges.authenticShop')}</span>
-              </li>
-              <li className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-white">
-                <PackageCheck aria-hidden="true" className="size-4 shrink-0" />
-                <span>{t('home.badges.fastPackage')}</span>
-              </li>
-            </ul>
-
-            <p className="mt-3 max-w-[38ch] text-xs leading-relaxed text-white/95">
-              {t('home.subtitle')}
-            </p>
-
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-              <Button
-                asChild
-                size="cta"
-                className="group bg-white font-semibold text-[#1E40AF] shadow-sm hover:bg-blue-50 focus-visible:ring-white"
-              >
-                <Link to="/products">
-                  {t('home.primaryCta')}
-                  <ArrowRight aria-hidden="true" className="soa-arrow size-4" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="cta"
-                className="border-white/45 bg-[#0F48A8]/55 text-white hover:bg-[#0F48A8]/80 hover:text-white focus-visible:ring-white"
-              >
-                <Link to="/products?sort=popular">{t('home.secondaryCta')}</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
+        <HeroCarousel label={t('home.hero.label')} slides={heroSlides} />
       </section>
 
       <StorefrontSection title={t('home.categoriesTitle')}>

@@ -23,8 +23,9 @@ type SidebarNavProps = {
 function SidebarNav({ groups, mode, onNavigate }: SidebarNavProps) {
   const { t } = useTranslation('nav')
   const { t: tCommon } = useTranslation()
-  const labelClass = mode === 'full' ? '' : mode === 'auto' ? 'hidden lg:inline' : 'sr-only'
-  const headingClass = mode === 'full' ? '' : mode === 'auto' ? 'hidden lg:block' : 'sr-only'
+  // `auto` (768–1023px chỉ còn icon): sr-only thay vì hidden — display:none làm link mất tên với trình đọc màn hình.
+  const labelClass = mode === 'full' ? '' : mode === 'auto' ? 'sr-only lg:not-sr-only' : 'sr-only'
+  const headingClass = mode === 'full' ? '' : mode === 'auto' ? 'sr-only lg:not-sr-only' : 'sr-only'
 
   return (
     <nav aria-label={tCommon('header.mainNav')} className="flex flex-col gap-4 p-2.5">
@@ -120,7 +121,8 @@ export function OpsLayout({ portal, homePath, nav, portalSwitch }: OpsLayoutProp
             to={homePath}
             compact={collapsed}
             subtitle={t(`portal.${portal}`)}
-            className={cn(!collapsed && '[&>span]:hidden lg:[&>span]:flex')}
+            // Chữ logo chỉ ẩn trực quan ở 768–1023px để link logo vẫn có tên ("SOA-Market …").
+            className={cn(!collapsed && '[&>span]:sr-only lg:[&>span]:not-sr-only')}
           />
         </div>
         <div className="flex-1 overflow-y-auto">

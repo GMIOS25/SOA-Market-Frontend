@@ -19,3 +19,8 @@ npm-debug.log*
 .idea
 .DS_Store
 Thumbs.db
+
+# T2-13 audit (Playwright)
+audit-output
+test-results
+playwright-report

@@ -75,7 +75,12 @@
     "forbiddenTitle": "Không có quyền truy cập",
     "forbiddenDescription": "Tài khoản của bạn không có quyền truy cập khu vực này.",
     "backToPortal": "Về cổng của bạn",
-    "backHome": "Về trang chủ"
+    "backHome": "Về trang chủ",
+    "unexpectedTitle": "Đã xảy ra lỗi hiển thị",
+    "unexpectedDescription": "Trang này gặp sự cố ngoài dự kiến. Vui lòng tải lại trang; nếu lỗi lặp lại, hãy gửi mã lỗi bên dưới cho bộ phận hỗ trợ.",
+    "errorCode": "Mã lỗi",
+    "reload": "Tải lại trang",
+    "technicalDetails": "Chi tiết kỹ thuật (chỉ hiện khi phát triển)"
   },
   "authProfile": {
     "nav": {

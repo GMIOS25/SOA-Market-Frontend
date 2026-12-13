@@ -89,7 +89,8 @@ export function HomePage() {
           <img
             src="/images/hero-banner-courier.jpg"
             alt={`${t('home.brandName')} — ${t('home.badges.authenticShop')}, ${t('home.badges.fastPackage')}`}
-            className="block h-auto w-full object-cover"
+            decoding="async"
+            className="block aspect-[16/5] h-auto w-full object-cover"
           />
         </Link>
 
@@ -99,6 +100,7 @@ export function HomePage() {
             <img
               src="/images/hero-banner-mobile.jpg"
               alt=""
+              decoding="async"
               className="h-full w-full object-cover object-top"
             />
             <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#1468DA] via-[#1468DA]/65 to-transparent" />
@@ -108,6 +110,7 @@ export function HomePage() {
             <img
               src="/images/wordmark-soa-market.png"
               alt="SOA-Market"
+              decoding="async"
               className="h-11 w-auto object-contain drop-shadow-[0_3px_10px_rgba(9,32,86,0.35)]"
             />
 

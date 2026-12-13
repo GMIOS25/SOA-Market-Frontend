@@ -177,19 +177,27 @@ function DemoControls({ mode }: { mode: Mode }) {
   )
 }
 
-export function MockControlPanel() {
+export type MockControlPanelProps = {
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  hideTrigger?: boolean
+}
+
+export function MockControlPanel({ open, onOpenChange, hideTrigger }: MockControlPanelProps = {}) {
   const { t } = useTranslation('paymentShipping')
   const session = useAuthSession()
   const [mode, setMode] = useState<Mode>('payment')
   if (!session.accessToken) return null
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="fixed right-4 bottom-20 z-30 bg-card shadow-[var(--shadow-overlay)] sm:bottom-4">
-          <FlaskConical aria-hidden="true" />{t('demo.title')}
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          <Button type="button" variant="outline" size="sm" className="fixed right-4 bottom-20 z-30 bg-card shadow-[var(--shadow-overlay)] lg:bottom-4">
+            <FlaskConical aria-hidden="true" />{t('demo.title')}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('demo.title')}</DialogTitle>

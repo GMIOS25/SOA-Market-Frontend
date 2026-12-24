@@ -94,6 +94,22 @@ export function retryOrderPayment(orderId: string, previousPaymentId: string) {
   }))
 }
 
+/**
+ * Chuyển tiếp chuỗi tham số `vnp_*` có chữ ký HMAC-SHA512 mà VNPay Sandbox trả về trên ReturnURL
+ * sang `GET /v1/webhooks/payment/vnpay` (xác thực chữ ký + idempotent nếu IPN server đã/sẽ gọi).
+ */
+export async function confirmVnPayReturn(search: string, signal?: AbortSignal): Promise<{ RspCode?: string; Message?: string } | null> {
+  const base = env.apiBaseUrl.replace(/\/$/, '')
+  const normalized = search.startsWith('?') ? search : `?${search}`
+  const response = await fetch(`${base}/v1/webhooks/payment/vnpay${normalized}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal,
+  })
+  if (!response.ok) return null
+  return (await response.json().catch(() => null)) as { RspCode?: string; Message?: string } | null
+}
+
 export function getPayment(paymentId: string, signal?: AbortSignal) {
   return unwrap(pay.GET('/v1/payments/{id}', { params: { path: { id: paymentId } }, signal }))
 }

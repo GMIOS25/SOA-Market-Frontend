@@ -39,14 +39,17 @@ export function UserMenu({ user, variant }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={t('account.menu')} className="gap-2 px-2">
+        {/* Không dùng aria-label: tên nút phải chứa chữ đang hiển thị (WCAG 2.5.3) → "Tài khoản <vai trò>". */}
+        <Button variant="ghost" size="sm" className="gap-2 px-2">
           <span
             aria-hidden="true"
             className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary"
           >
             {initials ? initials : <UserRound className="size-3.5" />}
           </span>
-          <span className="hidden max-w-32 truncate sm:inline">{roleLabel}</span>
+          <span className="sr-only">{t('account.menu')}</span>{' '}
+          {/* < sm: chỉ ẩn trực quan (sr-only) để vai trò vẫn nằm trong tên nút. */}
+          <span className="sr-only max-w-32 truncate sm:not-sr-only">{roleLabel}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">

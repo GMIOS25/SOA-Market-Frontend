@@ -137,6 +137,8 @@ export function BuyerLayout() {
         <Outlet />
       </main>
 
+      {/* Link footer cao tối thiểu 24px (min-h-6) — vùng bấm đủ lớn trên mobile (WCAG 2.5.8, Brief §4.1).
+          Tiêu đề cột là h2: trang chỉ có h1 (VD /login) thì h3 sẽ nhảy cấp (heading-order). */}
       <footer className="mt-10 border-t border-border bg-card">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-12">
@@ -148,26 +150,26 @@ export function BuyerLayout() {
             </div>
 
             <div className="space-y-3 lg:col-span-2">
-              <h3 className="text-sm font-semibold text-foreground">{t('footer.columns.shopping')}</h3>
+              <h2 className="text-sm font-semibold text-foreground">{t('footer.columns.shopping')}</h2>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li>
-                  <Link to="/products" className="soa-link hover:text-foreground">
+                  <Link to="/products" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                     {t('footer.links.allProducts')}
                   </Link>
                 </li>
                 <li>
-                  <Link to="/products?sort=popular" className="soa-link hover:text-foreground">
+                  <Link to="/products?sort=popular" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                     {t('footer.links.popularProducts')}
                   </Link>
                 </li>
                 <li>
-                  <Link to="/cart" className="soa-link hover:text-foreground">
+                  <Link to="/cart" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                     {t('footer.links.cart')}
                   </Link>
                 </li>
                 {accessToken && (
                   <li>
-                    <Link to="/account/orders" className="soa-link hover:text-foreground">
+                    <Link to="/account/orders" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                       {t('footer.links.myOrders')}
                     </Link>
                   </li>
@@ -176,27 +178,27 @@ export function BuyerLayout() {
             </div>
 
             <div className="space-y-3 lg:col-span-2">
-              <h3 className="text-sm font-semibold text-foreground">{t('footer.columns.partner')}</h3>
+              <h2 className="text-sm font-semibold text-foreground">{t('footer.columns.partner')}</h2>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li>
-                  <Link to="/seller-onboarding" className="soa-link hover:text-foreground">
+                  <Link to="/seller-onboarding" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                     {t('footer.links.becomeSeller')}
                   </Link>
                 </li>
                 <li>
-                  <Link to="/seller" className="soa-link hover:text-foreground">
+                  <Link to="/seller" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                     {t('footer.links.sellerPortal')}
                   </Link>
                 </li>
                 {!accessToken && (
                   <>
                     <li>
-                      <Link to="/login" className="soa-link hover:text-foreground">
+                      <Link to="/login" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                         {t('footer.links.signIn')}
                       </Link>
                     </li>
                     <li>
-                      <Link to="/register" className="soa-link hover:text-foreground">
+                      <Link to="/register" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                         {t('footer.links.createAccount')}
                       </Link>
                     </li>
@@ -206,7 +208,7 @@ export function BuyerLayout() {
             </div>
 
             <div className="space-y-3 lg:col-span-3">
-              <h3 className="text-sm font-semibold text-foreground">{t('footer.columns.trust')}</h3>
+              <h2 className="text-sm font-semibold text-foreground">{t('footer.columns.trust')}</h2>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li>{t('footer.trustItems.splitByShop')}</li>
                 <li>{t('footer.trustItems.singleCheckout')}</li>

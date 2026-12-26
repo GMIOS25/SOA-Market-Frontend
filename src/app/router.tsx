@@ -6,6 +6,7 @@ import { BuyerLayout } from '@/layouts/BuyerLayout'
 import { RootLayout } from '@/layouts/RootLayout'
 import { OPS_ROLES } from '@/lib/auth/roles'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { RouteErrorPage } from '@/pages/RouteErrorPage'
 import { AdminIndexGate, RequireAuth, RequireRole } from './guards'
 import { ADMIN_NAV, SELLER_NAV, type NavGroup, type NavItemId } from './navigation'
 
@@ -149,6 +150,8 @@ const adminRoutes = routesFromNav('/admin', ADMIN_NAV, ADMIN_PAGES).map((route) 
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    // Lỗi khi render bất kỳ trang nào → trang lỗi tiếng Việt thay vì màn hình stack trace mặc định của React Router.
+    errorElement: <RouteErrorPage />,
     HydrateFallback: RouteFallback,
     children: [
       // ---------- Cổng Người mua & Khách (B1–B16) ----------

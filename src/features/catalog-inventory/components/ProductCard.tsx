@@ -29,7 +29,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
       >
         <div className="soa-zoom relative aspect-square w-full border-b border-border/60 bg-muted">
           {imageUrl ? (
-            <img src={imageUrl} alt="" loading="lazy" className="size-full object-cover" />
+            <img src={imageUrl} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
           ) : (
             <div className="flex size-full items-center justify-center text-muted-foreground">
               <ImageOff aria-hidden="true" className="size-10" />

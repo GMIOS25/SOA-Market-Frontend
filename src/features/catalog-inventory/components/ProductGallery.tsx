@@ -23,6 +23,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           <img
             src={active}
             alt={t('detail.imageAlt', { index: safeIndex + 1, name: productName })}
+            decoding="async"
             className="size-full object-cover"
           />
         ) : (
@@ -48,7 +49,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                     selected ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-slate-400',
                   )}
                 >
-                  <img src={url} alt="" className="size-full object-cover" />
+                  <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                   {/* Dấu kiểm để ảnh đang xem không chỉ khác nhau ở màu viền. */}
                   {selected && (
                     <span

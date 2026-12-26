@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRight, CheckCircle2, Clock, CreditCard, Package, RefreshCw, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
 import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,7 @@ import { CheckoutSteps } from '@/features/cart-checkout-order/components/Checkou
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { useNow } from '@/lib/use-now'
 import { cn } from '@/lib/utils'
-import { getPayment, httpUrl, retryOrderPayment } from './api'
+import { confirmVnPayReturn, getPayment, httpUrl, retryOrderPayment } from './api'
 
 const ORDER_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
@@ -33,14 +33,24 @@ function resultState(order: BuyerOrderDetailView, expired: boolean) {
 
 export function CheckoutResultPage() {
   const { t } = useTranslation('paymentShipping')
+  const location = useLocation()
   const [params] = useSearchParams()
   const orderId = params.get('orderId') ?? ''
   const validOrder = ORDER_ID.test(orderId)
+  const hasSignedVnPayReturn = validOrder && Boolean(params.get('vnp_SecureHash')) && Boolean(params.get('vnp_TxnRef'))
   const now = useNow()
+  const vnpayReturnQuery = useQuery({
+    queryKey: ['checkout', 'vnpay-return', orderId, location.search],
+    queryFn: ({ signal }) => confirmVnPayReturn(location.search, signal).catch(() => null),
+    enabled: hasSignedVnPayReturn,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  })
   const query = useQuery({
     queryKey: ['checkout', 'result', orderId],
     queryFn: () => apiGetOrder(orderId),
-    enabled: validOrder,
+    enabled: validOrder && (!hasSignedVnPayReturn || !vnpayReturnQuery.isPending),
     staleTime: 0,
     retry: false,
     refetchInterval: ({ state }) => {

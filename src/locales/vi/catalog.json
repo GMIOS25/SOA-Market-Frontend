@@ -10,12 +10,25 @@
   "home": {
     "brandName": "SOA-Market",
     "srSubtitle": "Sàn thương mại điện tử đa nhà bán",
-    "subtitle": "Mua hàng từ nhiều gian hàng trong một lần thanh toán — tách gói vận đơn và hoàn tiền minh bạch.",
-    "primaryCta": "Khám phá sản phẩm",
-    "secondaryCta": "Bán chạy nhất",
-    "badges": {
-      "authenticShop": "100% Chính hãng đa shop",
-      "fastPackage": "Tách gói · Giao nhanh"
+    "hero": {
+      "label": "Banner khuyến mãi",
+      "roleDescription": "băng chuyền",
+      "slideRoleDescription": "banner",
+      "slideLabel": "{{index}} / {{total}}",
+      "prev": "Banner trước",
+      "next": "Banner tiếp theo",
+      "goTo": "Chuyển tới banner {{index}}",
+      "pause": "Tạm dừng tự chuyển banner",
+      "play": "Tiếp tục tự chuyển banner",
+      "slides": {
+        "courier": "SOA-Market — 100% chính hãng đa shop, giao nhanh đúng hẹn, thanh toán 1 lần nhiều gian hàng, tách gói minh bạch",
+        "sale1212": "12.12 Sale huyền thoại giá sập sàn — giảm đến 90%, mua là có quà, từ 08 đến 13.12",
+        "elevenDays": "Mở SOA-Market 11 ngày trong rẻ — deal huyền thoại 11K, x5 điểm SOA-VIP",
+        "legendSale": "Mùa sale huyền thoại, 11 ngày sale rẻ — rẻ thật giá tốt, x5 điểm SOA-VIP",
+        "momBaby": "Chăm bé ngoan, mẹ yên tâm sắm — giao nhanh 2H, deal giảm 40%",
+        "health": "SOA-Market Health — đặt thuốc có trong: tủ thuốc phục vụ 24/7, nhà thuốc chính hãng, free ship 0đ",
+        "egift": "SOA-Market eGift — quà tặng điện tử"
+      }
     },
     "categoriesTitle": "Danh mục sản phẩm",
     "noCategories": "Chưa có danh mục nào đang hiển thị.",

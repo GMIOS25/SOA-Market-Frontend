@@ -6,8 +6,8 @@ import { getAuthSession, subscribeAuthSession } from '@/lib/auth/session'
 import { env } from '@/lib/env'
 import { queryClient } from '@/lib/query-client'
 
-const MockControlPanel = lazy(async () => ({
-  default: (await import('@/features/payment-shipping/MockControlPanel')).MockControlPanel,
+const DemoHelperToolbar = lazy(async () => ({
+  default: (await import('@/components/shared/demo-helper-toolbar')).DemoHelperToolbar,
 }))
 
 /**
@@ -48,7 +48,7 @@ export function RootLayout() {
       <SessionWatcher />
       <ScrollRestoration />
       <Outlet />
-      {env.demoMode && <Suspense fallback={null}><MockControlPanel /></Suspense>}
+      {env.demoMode && <Suspense fallback={null}><DemoHelperToolbar /></Suspense>}
     </TooltipProvider>
   )
 }

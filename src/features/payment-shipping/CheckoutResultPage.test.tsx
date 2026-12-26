@@ -6,11 +6,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@/lib/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { apiGetOrder, type BuyerOrderDetailView } from '@/features/cart-checkout-order/api'
-import { getPayment, retryOrderPayment } from './api'
+import { confirmVnPayReturn, getPayment, retryOrderPayment } from './api'
 import { CheckoutResultPage } from './CheckoutResultPage'
 
 vi.mock('@/features/cart-checkout-order/api', () => ({ apiGetOrder: vi.fn() }))
-vi.mock('./api', () => ({ getPayment: vi.fn(), retryOrderPayment: vi.fn(), httpUrl: vi.fn() }))
+vi.mock('./api', () => ({ confirmVnPayReturn: vi.fn(), getPayment: vi.fn(), retryOrderPayment: vi.fn(), httpUrl: vi.fn() }))
 
 const orderId = '11111111-1111-4111-8111-111111111111'
 const paymentId = '22222222-2222-4222-8222-222222222222'
@@ -66,5 +66,17 @@ describe('Checkout payment result', () => {
     mount('?vnp_ResponseCode=00')
     expect(screen.getByText(/thiếu mã đơn hàng hợp lệ/)).toBeTruthy()
     expect(apiGetOrder).not.toHaveBeenCalled()
+    expect(confirmVnPayReturn).not.toHaveBeenCalled()
+  })
+
+  it('forwards signed VNPay return parameters to the payment webhook before loading the order', async () => {
+    vi.mocked(confirmVnPayReturn).mockResolvedValue({ RspCode: '00', Message: 'Confirm success' })
+    vi.mocked(apiGetOrder).mockResolvedValue(
+      order({ status: 'PAID', payment: { paymentId, status: 'SUCCEEDED', gateway: 'VNPAY' } as BuyerOrderDetailView['payment'] }),
+    )
+    const signedSearch = `?orderId=${orderId}&vnp_TxnRef=abc123&vnp_ResponseCode=00&vnp_TransactionStatus=00&vnp_SecureHash=deadbeef`
+    mount(signedSearch)
+    await waitFor(() => expect(confirmVnPayReturn).toHaveBeenCalledWith(signedSearch, expect.any(AbortSignal)))
+    expect(await screen.findByRole('heading', { name: 'Thanh toán thành công' })).toBeTruthy()
   })
 })

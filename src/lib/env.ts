@@ -17,4 +17,9 @@ export const env = {
   paymentDemoToken: allowDevDemoTokens ? (import.meta.env.VITE_PAYMENT_DEMO_TOKEN ?? '') : '',
   shippingDemoToken: allowDevDemoTokens ? (import.meta.env.VITE_SHIPPING_DEMO_TOKEN ?? '') : '',
   mediaBaseUrl,
+  mailpitUrl: import.meta.env.VITE_DEMO_MAILPIT_URL || 'http://localhost:8025',
+  consulUrl: import.meta.env.VITE_DEMO_CONSUL_URL || 'http://localhost:8500',
+  grafanaUrl: import.meta.env.VITE_DEMO_GRAFANA_URL || 'http://localhost:3000',
+  traefikUrl: import.meta.env.VITE_DEMO_TRAEFIK_URL || 'http://localhost:8088',
+  minioUrl: import.meta.env.VITE_DEMO_MINIO_URL || 'http://localhost:9001',
 } as const

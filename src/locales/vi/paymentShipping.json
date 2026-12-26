@@ -99,6 +99,18 @@
       "failCreateCount": "Số lần tạo vận đơn thất bại",
       "simulateDeliveryFailed": "Buộc giao thất bại",
       "outOfOrderWebhook": "Webhook đến sai thứ tự"
+    },
+    "toolbar": {
+      "toggle": "Công cụ Demo SOA",
+      "close": "Thu gọn thanh Demo SOA",
+      "heading": "Công cụ trình diễn SOA",
+      "mailpit": "Mailpit (Email/OTP)",
+      "consul": "Consul (Registry/KV)",
+      "grafana": "Grafana (Logs/Trace)",
+      "traefik": "Traefik Dashboard",
+      "minio": "MinIO Console",
+      "mockPanel": "Điều khiển mô phỏng",
+      "loginHint": "Đăng nhập để mở bảng tiêm lỗi MockPayment / MockShipping."
     }
   },
   "exceptions": {

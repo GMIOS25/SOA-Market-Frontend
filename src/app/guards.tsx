@@ -30,3 +30,9 @@ export function AdminIndexGate({ dashboard }: { dashboard: ReactElement }) {
   const { user } = useAuthSession()
   return hasRole(user, 'ADMINISTRATOR') ? dashboard : <Navigate to={homePathFor(user)} replace />
 }
+
+/** Alias đường dẫn số ít `/product` → `/products`, giữ nguyên query/hash (REQ-QOL-002 A3). */
+export function ProductAliasRedirect() {
+  const { search, hash } = useLocation()
+  return <Navigate to={{ pathname: '/products', search, hash }} replace />
+}

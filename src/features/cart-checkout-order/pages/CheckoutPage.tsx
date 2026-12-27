@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
 import { useIdempotencyKey } from '@/api/idempotency'
 import {
@@ -50,6 +50,7 @@ import { CheckoutSteps } from '../components/CheckoutSteps'
 import { InsufficientStockDialog } from '../components/InsufficientStockDialog'
 import { OrderPackageItems } from '../components/OrderPackageItems'
 import { DesktopOrderSummary, MobileStickyBottomBar } from '../components/StickySummaryBar'
+import { checkoutSummaryQueryKey, parseDirectCheckoutSearch } from '../direct-checkout'
 
 export type CheckoutPageProps = {
   /** Override điều hướng cổng thanh toán phục vụ unit/integration test. */
@@ -75,10 +76,33 @@ function CheckoutPackagesSkeleton() {
 export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPageProps) {
   const { t } = useTranslation('checkout')
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const session = useAuthSession()
   const idempotency = useIdempotencyKey()
   const addressSectionRef = useRef<HTMLElement | null>(null)
+
+  const directState = useMemo(() => parseDirectCheckoutSearch(searchParams), [searchParams])
+  const isDirect = directState.mode === 'direct'
+  const directItems = directState.mode === 'direct' ? directState.context.items : undefined
+  const directProductId =
+    directState.mode === 'direct'
+      ? directState.context.productId
+      : directState.mode === 'invalid'
+        ? directState.productId
+        : undefined
+  const backTarget =
+    directState.mode === 'cart'
+      ? '/cart'
+      : directProductId
+        ? `/products/${directProductId}`
+        : '/products'
+  const backLabel =
+    directState.mode === 'cart'
+      ? t('checkout.backToCart')
+      : directProductId
+        ? t('checkout.backToProduct')
+        : t('checkout.backToProducts')
 
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
   const [addressModalOpen, setAddressModalOpen] = useState(false)
@@ -95,7 +119,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
   const addressesQuery = useQuery({
     queryKey: ['auth', 'addresses'],
     queryFn: apiListAddresses,
-    enabled: Boolean(session.accessToken),
+    enabled: directState.mode !== 'invalid' && Boolean(session.accessToken),
   })
 
   const addresses = useMemo(() => addressesQuery.data?.data ?? [], [addressesQuery.data])
@@ -110,21 +134,18 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
   }, [addresses, selectedAddressId])
 
   const summaryQuery = useQuery({
-    queryKey: [
-      'checkout',
-      'summary',
-      selectedAddress?.addressId,
-      selectedAddress?.line,
-      selectedAddress?.ward,
-      selectedAddress?.district,
-      selectedAddress?.province,
-    ],
+    queryKey: checkoutSummaryQueryKey({
+      mode: isDirect ? 'direct' : 'cart',
+      items: directItems,
+      address: selectedAddress,
+    }),
     queryFn: () =>
       apiGetCheckoutSummary({
         addressId: selectedAddress!.addressId,
         deliveryAddress: toAddressSnapshot(selectedAddress!),
+        ...(isDirect && directItems ? { items: directItems } : {}),
       }),
-    enabled: Boolean(selectedAddress),
+    enabled: directState.mode !== 'invalid' && Boolean(selectedAddress),
     retry: false,
   })
 
@@ -140,7 +161,9 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
     },
     onSuccess: (result) => {
       idempotency.reset()
-      void queryClient.invalidateQueries({ queryKey: ['cart'] })
+      if (!isDirect) {
+        void queryClient.invalidateQueries({ queryKey: ['cart'] })
+      }
       const targetUrl =
         result.payment.paymentUrl || `/checkout/result?orderId=${encodeURIComponent(result.orderId)}`
       onRedirect(targetUrl)
@@ -206,6 +229,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
     const body: CheckoutRequestBody = {
       addressId: selectedAddress.addressId,
       deliveryAddress: toAddressSnapshot(selectedAddress),
+      ...(isDirect && directItems ? { items: directItems } : {}),
       paymentGateway,
       returnUrl: `${window.location.origin}/checkout/result`,
       expectedShippingTotal: summary.shippingTotal,
@@ -234,22 +258,52 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
 
   const hasFallbackShipping = packages.some((pkg) => pkg.isFallbackRate)
 
+  if (directState.mode === 'invalid') {
+    return (
+      <div className="mx-auto max-w-xl py-8">
+        <div
+          role="alert"
+          className="soa-surface flex flex-col items-center gap-3 p-6 text-center sm:p-8"
+        >
+          <AlertTriangle aria-hidden="true" className="size-10 text-status-danger-foreground" />
+          <h1 className="text-xl font-bold tracking-[-0.02em] text-foreground">
+            {t('checkout.directInvalidTitle')}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t('checkout.directInvalidDescription')}</p>
+          <Button asChild variant="cta" size="cta" className="mt-2">
+            <Link to={backTarget}>{backLabel}</Link>
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="pb-28 lg:pb-6">
       <header className="mb-6 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <Link
-            to="/cart"
+            to={backTarget}
             className="soa-link inline-flex items-center gap-1.5 text-xs font-medium text-primary"
           >
             <ArrowLeft aria-hidden="true" className="size-3.5" />
-            <span>{t('checkout.backToCart')}</span>
+            <span>{backLabel}</span>
           </Link>
           <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('checkout.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('checkout.subtitle')}</p>
         </div>
-        <CheckoutSteps currentStep={2} />
+        <CheckoutSteps currentStep={2} mode={isDirect ? 'direct' : 'cart'} backTo={backTarget} />
       </header>
+
+      {isDirect && (
+        <p
+          role="status"
+          className="mb-6 flex items-start gap-2 rounded-lg border border-status-info-border bg-status-info px-4 py-3 text-xs text-status-info-foreground sm:text-sm"
+        >
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>{t('checkout.directNotice')}</span>
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="space-y-6 lg:col-span-8">
@@ -406,7 +460,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
                   {t('checkout.packages.emptySelectionDescription')}
                 </p>
                 <Button asChild variant="cta" size="cta" className="mt-1">
-                  <Link to="/cart">{t('checkout.backToCart')}</Link>
+                  <Link to={backTarget}>{backLabel}</Link>
                 </Button>
               </div>
             ) : summaryQuery.isError ? (
@@ -444,7 +498,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
                       {t('checkout.stockModal.refreshSummary')}
                     </Button>
                     <Button asChild variant="outline" size="sm">
-                      <Link to="/cart">{t('checkout.backToCart')}</Link>
+                      <Link to={backTarget}>{backLabel}</Link>
                     </Button>
                   </div>
                 </div>
@@ -462,7 +516,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
                     </p>
                     <ul className="list-disc space-y-0.5 pl-6 text-xs">
                       {excludedItems.map((ex) => (
-                        <li key={ex.cartItemId}>{ex.message}</li>
+                        <li key={`${ex.cartItemId}-${ex.variantId}`}>{ex.message}</li>
                       ))}
                     </ul>
                   </div>
@@ -495,15 +549,21 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
                               <span>{pkg.unserviceableReason || t('checkout.packages.unserviceableShop')}</span>
                             </p>
                             <div className="flex flex-wrap gap-2">
-                              <Button
-                                type="button"
-                                variant="destructive-outline"
-                                size="xs"
-                                disabled={isRemoving}
-                                onClick={() => void handleRemoveShopItems(pkg)}
-                              >
-                                {t('checkout.packages.removeShopItems')}
-                              </Button>
+                              {!isDirect ? (
+                                <Button
+                                  type="button"
+                                  variant="destructive-outline"
+                                  size="xs"
+                                  disabled={isRemoving}
+                                  onClick={() => void handleRemoveShopItems(pkg)}
+                                >
+                                  {t('checkout.packages.removeShopItems')}
+                                </Button>
+                              ) : (
+                                <Button asChild variant="outline" size="xs">
+                                  <Link to={backTarget}>{backLabel}</Link>
+                                </Button>
+                              )}
                               <Button
                                 type="button"
                                 variant="outline"
@@ -528,7 +588,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
                     >
                       <OrderPackageItems items={items.map((item) => (
                         <ShopPackageItem
-                          key={item.cartItemId}
+                          key={`${item.cartItemId}-${item.variantId}`}
                           name={item.productName}
                           variantLabel={item.variantLabel}
                           imageUrl={item.imageRef}
@@ -694,7 +754,8 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
         message={stockConflict?.message ?? ''}
         items={stockConflict?.items ?? []}
         correlationId={stockConflict?.correlationId}
-        onBackToCart={() => void navigate('/cart')}
+        backLabel={isDirect ? t('checkout.stockModal.backToProduct') : undefined}
+        onBackToCart={() => void navigate(backTarget)}
         onRefreshSummary={() => void summaryQuery.refetch()}
       />
     </div>

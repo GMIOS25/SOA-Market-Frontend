@@ -20,6 +20,7 @@ export type InsufficientStockDialogProps = {
   items: ConflictItemDisplay[]
   correlationId?: string
   onBackToCart: () => void
+  backLabel?: string
   onRefreshSummary?: () => void
 }
 
@@ -35,6 +36,7 @@ export function InsufficientStockDialog({
   items,
   correlationId,
   onBackToCart,
+  backLabel,
   onRefreshSummary,
 }: InsufficientStockDialogProps) {
   const { t } = useTranslation('checkout')
@@ -118,7 +120,7 @@ export function InsufficientStockDialog({
               onBackToCart()
             }}
           >
-            {t('checkout.stockModal.backToCart')}
+            {backLabel ?? t('checkout.stockModal.backToCart')}
           </Button>
         </DialogFooter>
       </DialogContent>

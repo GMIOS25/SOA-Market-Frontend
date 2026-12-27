@@ -523,6 +523,8 @@ export interface components {
              * @description Tổng phí vận chuyển kỳ vọng từ màn hình tóm tắt
              */
             expectedShippingTotal?: number;
+            /** @description Danh sách biến thể mua ngay (tùy chọn; bỏ trống để lấy từ các mục đã chọn trong giỏ hàng) */
+            items?: components["schemas"]["DirectCheckoutItem"][] | null;
             /** @description Cổng thanh toán (MOCK_PAY hoặc VNPAY) */
             paymentGateway?: string;
             /** @description URL điều hướng sau khi thanh toán */
@@ -619,6 +621,8 @@ export interface components {
             addressId?: string;
             /** @description Thông tin địa chỉ giao hàng 6 trường */
             deliveryAddress: components["schemas"]["AddressSnapshot"];
+            /** @description Danh sách biến thể mua ngay (tùy chọn; bỏ trống để lấy từ các mục đã chọn trong giỏ hàng) */
+            items?: components["schemas"]["DirectCheckoutItem"][] | null;
         };
         CheckoutSummaryView: {
             /**
@@ -640,6 +644,15 @@ export interface components {
             quoteExpiresAt: string;
             /** Format: int64 */
             shippingTotal: number;
+        };
+        DirectCheckoutItem: {
+            /**
+             * Format: int32
+             * @description Số lượng cần mua (> 0)
+             */
+            quantity: number;
+            /** @description UUID biến thể sản phẩm cần mua ngay */
+            variantId: string;
         };
         ExcludedCheckoutItem: {
             cartItemId: string;

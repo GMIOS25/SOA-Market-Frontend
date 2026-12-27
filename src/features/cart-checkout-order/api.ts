@@ -20,6 +20,7 @@ export type CheckoutSummaryItem = SvcOrd.components['schemas']['CheckoutSummaryI
 export type ExcludedCheckoutItem = SvcOrd.components['schemas']['ExcludedCheckoutItem']
 
 export type CheckoutRequestBody = SvcOrd.components['schemas']['CheckoutRequestBody']
+export type DirectCheckoutItem = SvcOrd.components['schemas']['DirectCheckoutItem']
 export type CheckoutExpectedItem = SvcOrd.components['schemas']['CheckoutExpectedItem']
 export type CheckoutResult = SvcOrd.components['schemas']['CheckoutResult']
 export type CheckoutPaymentView = SvcOrd.components['schemas']['CheckoutPaymentView']

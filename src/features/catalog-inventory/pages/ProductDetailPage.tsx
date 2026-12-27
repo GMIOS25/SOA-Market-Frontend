@@ -65,13 +65,14 @@ type ProductViewProps = {
   product: Product
   categories: Category[]
   isLoggedIn: boolean
+  canBuy: boolean
   isOwner: boolean
   /** Đang kiểm tra người xem có phải chủ gian hàng (xem PurchasePanel). */
   checkingOwnership: boolean
 }
 
 /** Thân trang chi tiết: breadcrumb, ảnh, khối mua hàng, mô tả, thông tin, đánh giá. */
-function ProductView({ product, categories, isLoggedIn, isOwner, checkingOwnership }: ProductViewProps) {
+function ProductView({ product, categories, isLoggedIn, canBuy, isOwner, checkingOwnership }: ProductViewProps) {
   const { t } = useTranslation('catalog')
   const descriptionId = useId()
   const detailsId = useId()
@@ -146,8 +147,10 @@ function ProductView({ product, categories, isLoggedIn, isOwner, checkingOwnersh
             </header>
 
             <PurchasePanel
+              key={product.productId}
               product={product}
               isLoggedIn={isLoggedIn}
+              canBuy={canBuy}
               isOwner={isOwner}
               isPreview={isPreview}
               checkingOwnership={checkingOwnership}
@@ -225,6 +228,7 @@ export function ProductDetailPage() {
   const { id: productId = '' } = useParams()
   const { accessToken, user } = useAuthSession()
   const isSeller = hasRole(user, 'SELLER')
+  const canBuy = hasRole(user, 'BUYER')
 
   const productQuery = useQuery({
     queryKey: catalogKeys.product(productId),
@@ -274,6 +278,7 @@ export function ProductDetailPage() {
       product={product}
       categories={categoriesQuery.data ?? []}
       isLoggedIn={Boolean(accessToken)}
+      canBuy={canBuy}
       isOwner={isOwner}
       checkingOwnership={checkingOwnership}
     />

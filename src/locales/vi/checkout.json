@@ -5,6 +5,7 @@
     "checkout": "Đặt hàng",
     "payment": "Thanh toán",
     "shortCart": "1. Giỏ hàng",
+    "shortProduct": "1. Sản phẩm",
     "shortCheckout": "2. Đặt hàng",
     "shortPayment": "3. Thanh toán"
   },
@@ -53,6 +54,11 @@
     "title": "Xác nhận & Đặt hàng",
     "subtitle": "Kiểm tra địa chỉ nhận hàng, phí vận chuyển từng nhà bán và thanh toán 1 lần.",
     "backToCart": "Quay lại giỏ hàng",
+    "backToProduct": "Quay lại sản phẩm",
+    "backToProducts": "Quay lại danh sách sản phẩm",
+    "directNotice": "Chế độ Mua ngay — đơn hàng này chỉ gồm sản phẩm bạn vừa chọn; các sản phẩm khác trong giỏ hàng (nếu có) vẫn được giữ nguyên.",
+    "directInvalidTitle": "Thông tin mua ngay không hợp lệ",
+    "directInvalidDescription": "Liên kết mua ngay bị thiếu thông tin biến thể hoặc số lượng không hợp lệ. Vui lòng chọn lại từ trang sản phẩm.",
     "address": {
       "sectionTitle": "Địa chỉ giao hàng",
       "addNew": "Thêm địa chỉ mới",
@@ -126,7 +132,8 @@
       "requestedQty": "Số lượng đặt: {{count}}",
       "correlationId": "Mã tra cứu",
       "refreshSummary": "Cập nhật lại tóm tắt",
-      "backToCart": "Quay lại giỏ hàng điều chỉnh"
+      "backToCart": "Quay lại giỏ hàng điều chỉnh",
+      "backToProduct": "Quay lại sản phẩm điều chỉnh"
     }
   }
 }

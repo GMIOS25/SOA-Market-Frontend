@@ -258,6 +258,7 @@ function renderFeature(
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage onRedirect={options.onRedirect} />} />
             <Route path="/products" element={<div>Danh sách sản phẩm</div>} />
+            <Route path="/products/:id" element={<div>Trang chi tiết sản phẩm</div>} />
           </Routes>
         </MemoryRouter>
       </TooltipProvider>
@@ -926,5 +927,194 @@ describe('T4-06: Checkout (/checkout) & <= 3 Screens Flow', () => {
         (screen.getByRole('button', { name: 'Đặt hàng & Thanh toán' }) as HTMLButtonElement).disabled,
       ).toBe(false)
     })
+  })
+})
+
+describe('REQ-QOL-006: Direct Checkout (Buy Now) on /checkout', () => {
+  const DIRECT_PRODUCT_ID = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b'
+  const DIRECT_VARIANT_ID = '66666666-6666-4666-8666-666666666666'
+  const DIRECT_URL = `/checkout?mode=buy-now&variantId=${DIRECT_VARIANT_ID}&quantity=2&productId=${DIRECT_PRODUCT_ID}`
+
+  function makeDirectCheckoutSummary(overrides: Partial<CheckoutSummaryView> = {}): CheckoutSummaryView {
+    return makeCheckoutSummary({
+      packages: [
+        {
+          shopId: SHOP_1_ID,
+          shopName: 'Thời Trang Tối Giản',
+          items: [
+            {
+              cartItemId: '00000000-0000-0000-0000-000000000000',
+              productId: DIRECT_PRODUCT_ID,
+              variantId: DIRECT_VARIANT_ID,
+              productName: 'Áo thun Buy Now',
+              variantLabel: 'Đen / M',
+              unitPrice: 130_000,
+              quantity: 2,
+              weightGram: 200,
+              lineTotal: 260_000,
+            },
+          ],
+          itemsAmount: 260_000,
+          shippingFee: 25_000,
+          discountAmount: 0,
+          totalAmount: 285_000,
+          carrier: 'GHN',
+          serviceable: true,
+          isFallbackRate: false,
+          estimatedDeliveryAt: '2026-12-30T00:00:00Z',
+        },
+      ],
+      itemsTotal: 260_000,
+      shippingTotal: 25_000,
+      grandTotal: 285_000,
+      ...overrides,
+    })
+  }
+
+  it('sends items to summary & checkout, keeps Idempotency-Key across retry, and never touches /v1/cart (AC2, AC6)', async () => {
+    const idempotencyKeys: string[] = []
+    const summaryBodies: unknown[] = []
+    const checkoutBodies: unknown[] = []
+    const cartCalls: string[] = []
+    const onRedirect = vi.fn()
+    let attempt = 0
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const req = input as Request
+      const path = new URL(req.url, 'http://localhost').pathname
+      if (path.startsWith('/v1/cart')) {
+        cartCalls.push(`${req.method} ${path}`)
+        return jsonResponse({ code: 'UNEXPECTED', message: 'Should not call cart' }, 500)
+      }
+      if (path === '/v1/users/me/addresses' && req.method === 'GET') {
+        return jsonResponse({ data: [makeDefaultAddress()] })
+      }
+      if (path === '/v1/checkout/summary' && req.method === 'POST') {
+        summaryBodies.push(await req.clone().json())
+        return jsonResponse(makeDirectCheckoutSummary())
+      }
+      if (path === '/v1/checkout' && req.method === 'POST') {
+        attempt += 1
+        idempotencyKeys.push(req.headers.get('Idempotency-Key') ?? '')
+        checkoutBodies.push(await req.clone().json())
+        if (attempt === 1) {
+          return jsonResponse(
+            {
+              code: 'SERVICE_UNAVAILABLE',
+              message: 'Hệ thống bận, thử lại sau.',
+              correlationId: 'corr-direct-503',
+            },
+            503,
+          )
+        }
+        return jsonResponse(makeCheckoutResult(), 201)
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Unhandled' }, 404)
+    })
+
+    const user = userEvent.setup()
+    renderFeature(DIRECT_URL, { onRedirect })
+
+    expect(await screen.findByText(/Chế độ Mua ngay/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Quay lại sản phẩm' }).getAttribute('href')).toBe(
+      `/products/${DIRECT_PRODUCT_ID}`,
+    )
+    expect(await screen.findByText('Áo thun Buy Now')).toBeTruthy()
+    expect(summaryBodies[0]).toMatchObject({
+      items: [{ variantId: DIRECT_VARIANT_ID, quantity: 2 }],
+    })
+
+    const placeOrderBtn = screen.getByRole('button', { name: 'Đặt hàng & Thanh toán' })
+    await user.click(placeOrderBtn)
+    await screen.findByText('Hệ thống bận, thử lại sau.')
+    await user.click(placeOrderBtn)
+
+    await waitFor(() => expect(onRedirect).toHaveBeenCalledWith('https://pay.mock.local/session/pay-1'))
+    expect(idempotencyKeys).toHaveLength(2)
+    expect(idempotencyKeys[0]).toMatch(/^[0-9a-f-]{36}$/i)
+    expect(idempotencyKeys[1]).toBe(idempotencyKeys[0])
+    expect(checkoutBodies[0]).toMatchObject({
+      items: [{ variantId: DIRECT_VARIANT_ID, quantity: 2 }],
+    })
+    expect(cartCalls).toEqual([])
+  })
+
+  it('hides remove-from-cart action when shop is unserviceable in direct mode', async () => {
+    const unserviceable = makeDirectCheckoutSummary({ canCheckout: false })
+    unserviceable.packages![0]!.serviceable = false
+    unserviceable.packages![0]!.shippingFee = 0
+    unserviceable.packages![0]!.unserviceableReason = 'Không hỗ trợ giao vùng này.'
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const req = input as Request
+      const path = new URL(req.url, 'http://localhost').pathname
+      if (path === '/v1/users/me/addresses' && req.method === 'GET') {
+        return jsonResponse({ data: [makeDefaultAddress()] })
+      }
+      if (path === '/v1/checkout/summary' && req.method === 'POST') {
+        return jsonResponse(unserviceable)
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Unhandled' }, 404)
+    })
+
+    renderFeature(DIRECT_URL)
+
+    const pkg = await screen.findByRole('article', { name: /Thời Trang Tối Giản/ })
+    expect(within(pkg).getByText('Không hỗ trợ giao vùng này.')).toBeTruthy()
+    expect(within(pkg).queryByRole('button', { name: 'Bỏ sản phẩm của shop này' })).toBeNull()
+    expect(within(pkg).getByRole('link', { name: 'Quay lại sản phẩm' }).getAttribute('href')).toBe(
+      `/products/${DIRECT_PRODUCT_ID}`,
+    )
+  })
+
+  it('opens InsufficientStockDialog with back-to-product button on 409 INSUFFICIENT_STOCK', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const req = input as Request
+      const path = new URL(req.url, 'http://localhost').pathname
+      if (path === '/v1/users/me/addresses' && req.method === 'GET') {
+        return jsonResponse({ data: [makeDefaultAddress()] })
+      }
+      if (path === '/v1/checkout/summary' && req.method === 'POST') {
+        return jsonResponse(makeDirectCheckoutSummary())
+      }
+      if (path === '/v1/checkout' && req.method === 'POST') {
+        return jsonResponse(
+          {
+            code: 'INSUFFICIENT_STOCK',
+            message: 'Sản phẩm không đủ tồn kho.',
+            correlationId: 'corr-direct-409',
+            details: [{ field: 'items[0].variantId', reason: 'Chỉ còn 1 sản phẩm khả dụng' }],
+          },
+          409,
+        )
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Unhandled' }, 404)
+    })
+
+    const user = userEvent.setup()
+    renderFeature(DIRECT_URL)
+
+    await screen.findByText('Áo thun Buy Now')
+    await user.click(screen.getByRole('button', { name: 'Đặt hàng & Thanh toán' }))
+
+    const modal = await screen.findByRole('dialog')
+    expect(within(modal).getByText('Áo thun Buy Now')).toBeTruthy()
+    await user.click(within(modal).getByRole('button', { name: 'Quay lại sản phẩm điều chỉnh' }))
+    expect(await screen.findByText('Trang chi tiết sản phẩm')).toBeTruthy()
+  })
+
+  it('renders an invalid direct checkout card without calling /v1/checkout/summary', async () => {
+    let summaryCalls = 0
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const req = input as Request
+      const path = new URL(req.url, 'http://localhost').pathname
+      if (path === '/v1/checkout/summary') summaryCalls += 1
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Unhandled' }, 404)
+    })
+
+    renderFeature('/checkout?mode=buy-now&variantId=invalid&quantity=0')
+
+    expect(await screen.findByText('Thông tin mua ngay không hợp lệ')).toBeTruthy()
+    expect(summaryCalls).toBe(0)
   })
 })

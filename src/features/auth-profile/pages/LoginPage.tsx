@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { PasswordInput } from '@/components/ui/password-input'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { AuthApiError, apiLogin } from '../api'
 import { loginSchema, type LoginFormValues } from '../schemas'
@@ -26,6 +27,7 @@ export function LoginPage() {
 
   const [bannerError, setBannerError] = useState<string | null>(null)
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
 
   const {
     register,
@@ -73,6 +75,8 @@ export function LoginPage() {
         return
       }
       setBannerError('Không thể đăng nhập lúc này. Vui lòng thử lại sau.')
+    } finally {
+      setShowPassword(false)
     }
   }
 
@@ -151,13 +155,14 @@ export function LoginPage() {
                 {t('authProfile.login.forgotLink')}
               </Link>
             </div>
-            <input
+            <PasswordInput
               id="login-password"
-              type="password"
               autoComplete="current-password"
               aria-invalid={Boolean(errors.password)}
+              visible={showPassword}
+              onVisibleChange={setShowPassword}
+              wrapperClassName="mt-1.5"
               {...register('password')}
-              className="soa-input mt-1.5"
             />
             {errors.password && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.password.message}</p>

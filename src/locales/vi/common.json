@@ -1,6 +1,10 @@
 {
   "appName": "SOA-Market",
   "skipToContent": "Bỏ qua đến nội dung chính",
+  "passwordInput": {
+    "show": "Hiện mật khẩu",
+    "hide": "Ẩn mật khẩu"
+  },
   "portal": {
     "buyer": "Cổng Người mua",
     "seller": "Kênh Người bán",

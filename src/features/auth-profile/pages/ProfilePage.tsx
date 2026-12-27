@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { CopyableId } from '@/components/shared'
 import { Button } from '@/components/ui/button'
+import { PasswordInput } from '@/components/ui/password-input'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime } from '@/lib/format'
 import { AuthAccountShell } from '../components/AuthAccountShell'
@@ -33,6 +34,9 @@ export function ProfilePage() {
   const [profileErr, setProfileErr] = useState<string | null>(null)
   const [pwMsg, setPwMsg] = useState<string | null>(null)
   const [pwErr, setPwErr] = useState<string | null>(null)
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const meQuery = useQuery({
     queryKey: ['auth', 'me'],
@@ -90,6 +94,11 @@ export function ProfilePage() {
     onError: (err) => {
       setPwMsg(null)
       setPwErr(err instanceof AuthApiError ? err.parsed.message : 'Đổi mật khẩu thất bại.')
+    },
+    onSettled: () => {
+      setShowCurrentPassword(false)
+      setShowNewPassword(false)
+      setShowConfirmPassword(false)
     },
   })
 
@@ -246,12 +255,13 @@ export function ProfilePage() {
                 <label htmlFor="pw-current" className="block text-sm font-medium text-foreground">
                   Mật khẩu hiện tại
                 </label>
-                <input
+                <PasswordInput
                   id="pw-current"
-                  type="password"
                   autoComplete="current-password"
+                  visible={showCurrentPassword}
+                  onVisibleChange={setShowCurrentPassword}
+                  wrapperClassName="mt-1.5"
                   {...passwordForm.register('currentPassword')}
-                  className="soa-input mt-1.5"
                 />
                 {passwordForm.formState.errors.currentPassword && (
                   <p className="mt-1 text-xs text-status-danger-foreground">
@@ -264,12 +274,13 @@ export function ProfilePage() {
                 <label htmlFor="pw-new" className="block text-sm font-medium text-foreground">
                   Mật khẩu mới
                 </label>
-                <input
+                <PasswordInput
                   id="pw-new"
-                  type="password"
                   autoComplete="new-password"
+                  visible={showNewPassword}
+                  onVisibleChange={setShowNewPassword}
+                  wrapperClassName="mt-1.5"
                   {...passwordForm.register('newPassword')}
-                  className="soa-input mt-1.5"
                 />
                 {passwordForm.formState.errors.newPassword && (
                   <p className="mt-1 text-xs text-status-danger-foreground">
@@ -282,12 +293,13 @@ export function ProfilePage() {
                 <label htmlFor="pw-confirm" className="block text-sm font-medium text-foreground">
                   Xác nhận mật khẩu mới
                 </label>
-                <input
+                <PasswordInput
                   id="pw-confirm"
-                  type="password"
                   autoComplete="new-password"
+                  visible={showConfirmPassword}
+                  onVisibleChange={setShowConfirmPassword}
+                  wrapperClassName="mt-1.5"
                   {...passwordForm.register('confirmPassword')}
-                  className="soa-input mt-1.5"
                 />
                 {passwordForm.formState.errors.confirmPassword && (
                   <p className="mt-1 text-xs text-status-danger-foreground">

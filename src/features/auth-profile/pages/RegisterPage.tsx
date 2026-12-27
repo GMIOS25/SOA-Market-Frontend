@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { PasswordInput } from '@/components/ui/password-input'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { AuthApiError, apiRegister } from '../api'
 import { registerSchema, type RegisterFormValues } from '../schemas'
@@ -14,6 +15,8 @@ export function RegisterPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [bannerError, setBannerError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const {
     register,
@@ -72,6 +75,9 @@ export function RegisterPage() {
         return
       }
       setBannerError('Không thể đăng ký tài khoản lúc này. Vui lòng thử lại sau.')
+    } finally {
+      setShowPassword(false)
+      setShowConfirmPassword(false)
     }
   }
 
@@ -161,15 +167,16 @@ export function RegisterPage() {
             <label htmlFor="reg-password" className="block text-sm font-medium text-foreground">
               Mật khẩu
             </label>
-            <input
+            <PasswordInput
               id="reg-password"
-              type="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.password)}
               aria-describedby={errors.password ? 'reg-password-err' : undefined}
-              {...register('password')}
-              className="soa-input mt-1.5"
+              visible={showPassword}
+              onVisibleChange={setShowPassword}
+              wrapperClassName="mt-1.5"
               placeholder="Tối thiểu 8 ký tự gồm chữ và số"
+              {...register('password')}
             />
             {errors.password && (
               <p id="reg-password-err" className="mt-1 text-xs text-status-danger-foreground">
@@ -182,14 +189,15 @@ export function RegisterPage() {
             <label htmlFor="reg-confirmPassword" className="block text-sm font-medium text-foreground">
               Xác nhận mật khẩu
             </label>
-            <input
+            <PasswordInput
               id="reg-confirmPassword"
-              type="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.confirmPassword)}
               aria-describedby={errors.confirmPassword ? 'reg-confirmPassword-err' : undefined}
+              visible={showConfirmPassword}
+              onVisibleChange={setShowConfirmPassword}
+              wrapperClassName="mt-1.5"
               {...register('confirmPassword')}
-              className="soa-input mt-1.5"
             />
             {errors.confirmPassword && (
               <p id="reg-confirmPassword-err" className="mt-1 text-xs text-status-danger-foreground">

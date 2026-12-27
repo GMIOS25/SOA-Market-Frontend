@@ -7,7 +7,7 @@ import { RootLayout } from '@/layouts/RootLayout'
 import { OPS_ROLES } from '@/lib/auth/roles'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
-import { AdminIndexGate, RequireAuth, RequireRole } from './guards'
+import { AdminIndexGate, Redirect, RequireAuth, RequireRole } from './guards'
 import { ADMIN_NAV, SELLER_NAV, type NavGroup, type NavItemId } from './navigation'
 
 /*
@@ -362,6 +362,7 @@ export const routes: RouteObject[] = [
         }),
         children: [
           ...adminRoutes,
+          { path: 'complaints', element: <Redirect to="/admin/complaints/queue" /> },
           {
             path: 'complaints/:id',
             lazy: lazyPage(async () => {

@@ -6,6 +6,7 @@ import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/compone
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { TableScroll } from '@/components/ui/table-scroll'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { adminReportsKeys, listAdminOrders, UUID_RE, type AdminOrdersFilter } from './api'
 import { PaginationBar } from './components'
@@ -81,7 +82,7 @@ export function AdminOrdersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('orders.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('orders.subtitle')}</p>
@@ -91,12 +92,12 @@ export function AdminOrdersPage() {
           onRefresh={() => void ordersQuery.refetch()}
           isRefreshing={ordersQuery.isFetching}
         />
-      </header>
+      </div>
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmitFilters} className="space-y-3">
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
-            <div className="relative">
+          <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+            <div className="relative flex">
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -128,7 +129,7 @@ export function AdminOrdersPage() {
               ))}
             </select>
 
-            <div className="flex gap-1.5">
+            <div className="flex flex-col gap-1.5 sm:flex-row">
               <select
                 aria-label={t('orders.filters.lookupType')}
                 value={lookupField}
@@ -160,7 +161,7 @@ export function AdminOrdersPage() {
                   setFrom(event.target.value)
                   setPage(1)
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-auto sm:min-w-36 sm:flex-1"
               />
               <input
                 type="date"
@@ -170,12 +171,12 @@ export function AdminOrdersPage() {
                   setTo(event.target.value)
                   setPage(1)
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-auto sm:min-w-36 sm:flex-1"
               />
-              <Button type="submit" size="sm" variant="default">
+              <Button type="submit" size="sm" variant="default" className="shrink-0">
                 {t('common.applyFilter')}
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={handleResetFilters}>
+              <Button type="button" size="sm" variant="ghost" className="shrink-0" onClick={handleResetFilters}>
                 <X aria-hidden="true" />
                 {t('common.clearFilter')}
               </Button>
@@ -206,65 +207,69 @@ export function AdminOrdersPage() {
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+            <TableScroll label={t('orders.title')} className="hidden rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.order')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.buyer')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.status')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('orders.cols.grandTotal')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.sellerOrders')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.timestamps')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('orders.cols.order')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('orders.cols.status')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('orders.cols.grandTotal')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('orders.cols.sellerOrders')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {orders.map((order) => (
                     <tr key={order.orderId} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 align-top">
+                      <td className="px-2.5 py-3 align-top">
                         <p className="font-mono font-semibold text-foreground">{order.orderCode || t('common.none')}</p>
-                        <CopyableId value={order.orderId} label={order.orderCode || order.orderId} />
+                        <div className="mt-1 text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                          <p>{t('orders.createdAt', { time: formatDateTime(order.createdAt) })}</p>
+                          {order.paidAt && <p>{t('orders.paidAt', { time: formatDateTime(order.paidAt) })}</p>}
+                        </div>
+                        <div className="mt-1.5 flex flex-col items-start gap-1">
+                          <CopyableId
+                            value={order.orderId}
+                            label={order.orderCode || order.orderId}
+                            className="max-w-40"
+                          />
+                          <CopyableId value={order.buyerId} label={t('orders.buyerLabel')} className="max-w-40" />
+                        </div>
                       </td>
-                      <td className="px-4 py-3 align-top">
-                        <CopyableId value={order.buyerId} label={order.buyerId} />
-                      </td>
-                      <td className="px-4 py-3 align-top">
+                      <td className="px-2.5 py-3 align-top">
                         <StatusBadge status={order.status} />
                       </td>
-                      <td className="px-4 py-3 text-right align-top font-semibold tabular-nums">
+                      <td className="px-2.5 py-3 text-right align-top font-semibold whitespace-nowrap tabular-nums">
                         {formatVnd(order.grandTotal)}
                       </td>
-                      <td className="px-4 py-3 align-top">
+                      <td className="px-2.5 py-3 align-top">
                         <div className="flex flex-wrap gap-1.5">
                           {(order.sellerOrders ?? []).map((so) => (
                             <span
                               key={so.sellerOrderId}
-                              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-xs"
+                              className="inline-flex flex-col gap-0.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
                             >
-                              <span className="font-mono">{so.sellerOrderId.slice(0, 8)}</span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="font-mono">{so.sellerOrderId.slice(0, 8)}</span>
+                                {typeof so.totalAmount === 'number' && so.totalAmount > 0 && (
+                                  <span className="font-medium whitespace-nowrap tabular-nums">{formatVnd(so.totalAmount)}</span>
+                                )}
+                              </span>
                               {so.status && <StatusBadge status={so.status} />}
-                              {typeof so.totalAmount === 'number' && so.totalAmount > 0 && (
-                                <span className="font-medium tabular-nums">{formatVnd(so.totalAmount)}</span>
-                              )}
                             </span>
                           ))}
                         </div>
-                      </td>
-                      <td className="px-4 py-3 align-top text-xs text-muted-foreground tabular-nums">
-                        <p>{t('orders.createdAt', { time: formatDateTime(order.createdAt) })}</p>
-                        {order.paidAt && <p>{t('orders.paidAt', { time: formatDateTime(order.paidAt) })}</p>}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
 
             <div className="space-y-3 md:hidden">
               {orders.map((order) => (
                 <article key={order.orderId} className="space-y-2 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-mono font-semibold text-foreground">{order.orderCode || t('common.none')}</p>
                       <CopyableId value={order.orderId} label={order.orderId} />
                     </div>

@@ -49,7 +49,7 @@ export function NotificationsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
@@ -73,7 +73,7 @@ export function NotificationsPage() {
             {t('markAllRead')}
           </Button>
         </div>
-      </header>
+      </div>
 
       {actions.error && <NotificationActionError error={actions.error} onDismiss={actions.clearError} />}
 

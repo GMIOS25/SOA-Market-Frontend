@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button'
 import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuthSession } from '@/lib/auth/session'
+import { env } from '@/lib/env'
 import { formatTime, formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
@@ -224,6 +225,9 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
   const itemsTotal = summary?.itemsTotal ?? 0
   const shippingTotal = summary?.shippingTotal ?? 0
   const grandTotal = summary?.grandTotal ?? 0
+  // Chưa có báo giá thì không hiện số 0 giả: đang tính → khung xương, chưa tính được → "—".
+  const summaryLoading = Boolean(selectedAddress) && summaryQuery.isLoading
+  const amountText = (value: number) => (summary ? formatVnd(value) : '—')
   const canPlaceOrder =
     Boolean(selectedAddress) &&
     Boolean(summary) &&
@@ -236,8 +240,8 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
 
   return (
     <div className="pb-28 lg:pb-6">
-      <header className="mb-6 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
+      <div className="mb-6 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1">
           <Link
             to="/cart"
             className="soa-link inline-flex items-center gap-1.5 text-xs font-medium text-primary"
@@ -249,7 +253,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
           <p className="text-sm text-muted-foreground">{t('checkout.subtitle')}</p>
         </div>
         <CheckoutSteps currentStep={2} />
-      </header>
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="space-y-6 lg:col-span-8">
@@ -381,7 +385,9 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
           <section aria-labelledby="checkout-packages-heading" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="checkout-packages-heading" className="text-lg font-semibold">
-                {t('checkout.packages.sectionTitle', { count: packages.length })}
+                {summary
+                  ? t('checkout.packages.sectionTitle', { count: packages.length })
+                  : t('checkout.packages.sectionTitlePending')}
               </h2>
               {summary?.quoteExpiresAt && (
                 <p className="text-xs text-muted-foreground tabular-nums">
@@ -531,7 +537,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
                           key={item.cartItemId}
                           name={item.productName}
                           variantLabel={item.variantLabel}
-                          imageUrl={item.imageRef}
+                          imageRef={item.imageRef}
                           quantity={item.quantity}
                           unitPrice={item.unitPrice}
                           href={`/products/${item.productId}`}
@@ -565,11 +571,9 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {(
                 [
-                  {
-                    value: 'MOCK_PAY' as const,
-                    title: t('checkout.payment.mockPayTitle'),
-                    desc: t('checkout.payment.mockPayDesc'),
-                  },
+                  ...(env.demoMode
+                    ? [{ value: 'MOCK_PAY' as const, title: t('checkout.payment.mockPayTitle'), desc: t('checkout.payment.mockPayDesc') }]
+                    : []),
                   {
                     value: 'VNPAY' as const,
                     title: t('checkout.payment.vnpayTitle'),
@@ -637,17 +641,19 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
             rows={[
               {
                 label: t('checkout.summary.itemsTotal'),
-                value: formatVnd(itemsTotal),
+                value: amountText(itemsTotal),
               },
               {
                 label: t('checkout.summary.shippingTotal', { count: packages.length }),
-                value: formatVnd(shippingTotal),
+                value: amountText(shippingTotal),
               },
             ]}
             totalLabel={t('checkout.summary.grandTotal')}
-            totalAmount={grandTotal}
+            totalAmount={summary ? grandTotal : null}
             ctaLabel={t('checkout.summary.placeOrder')}
             pendingLabel={t('checkout.summary.placingOrder')}
+            isLoading={summaryLoading}
+            loadingLabel={t('checkout.summary.calculating')}
             isPending={checkoutMutation.isPending}
             disabled={!canPlaceOrder}
             onAction={handlePlaceOrder}
@@ -664,9 +670,11 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
       {/* Sticky Bottom Checkout Bar (Mobile ≥ 360px) */}
       <MobileStickyBottomBar
         totalLabel={t('checkout.summary.mobileTotalLabel')}
-        totalAmount={grandTotal}
+        totalAmount={summary ? grandTotal : null}
         ctaLabel={t('checkout.summary.mobileCta')}
         pendingLabel={t('checkout.summary.mobilePlacing')}
+        isLoading={summaryLoading}
+        loadingLabel={t('checkout.summary.calculating')}
         isPending={checkoutMutation.isPending}
         disabled={!canPlaceOrder}
         onAction={handlePlaceOrder}

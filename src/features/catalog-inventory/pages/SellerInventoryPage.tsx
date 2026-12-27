@@ -17,6 +17,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { TableScroll } from '@/components/ui/table-scroll'
 import { formatNumber, formatVnd } from '@/lib/format'
 import {
   apiListSellerInventory,
@@ -24,6 +25,7 @@ import {
   catalogKeys,
   type SellerInventoryEntry,
 } from '../api'
+import { ReservedStockHint } from '../components/ReservedStockHint'
 import { textFieldClass } from '../components/form-field'
 import { formatAttributesText } from '../management-helpers'
 
@@ -128,7 +130,7 @@ export function SellerInventoryPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">{t('sellerInventory.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('sellerInventory.subtitle')}</p>
@@ -143,7 +145,7 @@ export function SellerInventoryPage() {
             </Button>
           </div>
         )}
-      </header>
+      </div>
 
       {successNotice && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-status-success-border bg-status-success px-4 py-3 text-sm font-medium text-status-success-foreground">
@@ -178,24 +180,31 @@ export function SellerInventoryPage() {
       )}
 
       {!inventoryQuery.isPending && !inventoryQuery.isError && entries.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <TableScroll stickyEnd label={t('sellerInventory.tableLabel')} className="rounded-lg border border-border bg-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium">{t('sellerInventory.columns.productSku')}</th>
                 <th className="px-4 py-3 font-medium">{t('sellerInventory.columns.price')}</th>
                 <th className="px-4 py-3 text-right font-medium">{t('sellerInventory.columns.onHand')}</th>
-                <th className="px-4 py-3 text-right font-medium">{t('sellerInventory.columns.reserved')}</th>
+                <th className="px-4 py-3 text-right font-medium">
+                  <span className="inline-flex items-center gap-1">
+                    {t('sellerInventory.columns.reserved')}
+                    <ReservedStockHint className="size-5" />
+                  </span>
+                </th>
                 <th className="px-4 py-3 text-right font-medium">{t('sellerInventory.columns.available')}</th>
-                <th className="px-4 py-3 text-right font-medium">{t('sellerInventory.columns.actions')}</th>
+                <th className="soa-sticky-col soa-th-muted px-4 py-3 text-right font-medium">
+                  {t('sellerInventory.columns.actions')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {entries.map((entry) => {
                 const attrs = formatAttributesText(entry.attributes)
                 return (
-                  <tr key={entry.variantId} className="hover:bg-muted/20">
-                    <td className="px-4 py-3">
+                  <tr key={entry.variantId} className="group hover:bg-muted/20">
+                    <td className="min-w-56 px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-foreground">{entry.productName}</span>
                         <StatusBadge status={entry.productStatus} />
@@ -211,7 +220,7 @@ export function SellerInventoryPage() {
                     <td className={`px-4 py-3 text-right font-semibold tabular-nums ${entry.available === 0 ? 'text-status-danger-foreground' : 'text-status-success-foreground'}`}>
                       {formatNumber(entry.available)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="soa-sticky-col bg-card px-4 py-3 text-right group-hover:bg-muted/20">
                       <Button type="button" size="sm" variant="outline" onClick={() => openEdit(entry)}>
                         {t('sellerInventory.updateButton')}
                       </Button>
@@ -221,7 +230,7 @@ export function SellerInventoryPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       {pagination && pagination.totalPages > 1 && (

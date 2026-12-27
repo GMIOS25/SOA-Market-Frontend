@@ -17,16 +17,32 @@ import { HOME_SECTION_SIZE } from '../storefront-helpers'
 
 type HomeSort = 'newest' | 'popular'
 
-/** Một khối sản phẩm ở Trang chủ, với query riêng để lỗi chỉ làm giảm cấp khối đó (D5). */
-function HomeProductSection({ sort, title, viewAllTo }: { sort: HomeSort; title: string; viewAllTo: string }) {
+/**
+ * Một khối sản phẩm ở Trang chủ, với query riêng để lỗi chỉ làm giảm cấp khối đó (D5).
+ * `onlySold` (khối "Bán chạy"): backend xếp theo số đã bán rồi tới mới nhất, nên chỉ giữ sản phẩm đã bán ra —
+ * khi sàn chưa có đơn nào, khối này được ẩn thay vì lặp hệt "Sản phẩm mới nhất".
+ */
+function HomeProductSection({
+  sort,
+  title,
+  viewAllTo,
+  onlySold = false,
+}: {
+  sort: HomeSort
+  title: string
+  viewAllTo: string
+  onlySold?: boolean
+}) {
   const { t } = useTranslation('catalog')
   const query = useQuery({
     queryKey: catalogKeys.search({ sort, page: 1, pageSize: HOME_SECTION_SIZE }),
     queryFn: () => apiSearchProducts({ sort, page: 1, pageSize: HOME_SECTION_SIZE }),
     staleTime: 60_000,
   })
-  const items = query.data?.data ?? []
+  const items = onlySold ? (query.data?.data ?? []).filter((item) => item.soldCount > 0) : (query.data?.data ?? [])
   const unavailable = query.error instanceof ApiError && query.error.isServiceUnavailable
+
+  if (onlySold && query.isSuccess && items.length === 0) return null
 
   return (
     <StorefrontSection
@@ -119,7 +135,12 @@ export function HomePage() {
       </StorefrontSection>
 
       <HomeProductSection sort="newest" title={t('home.newestTitle')} viewAllTo="/products" />
-      <HomeProductSection sort="popular" title={t('home.popularTitle')} viewAllTo="/products?sort=popular" />
+      <HomeProductSection
+        sort="popular"
+        title={t('home.popularTitle')}
+        viewAllTo="/products?sort=popular"
+        onlySold
+      />
     </div>
   )
 }

@@ -9,6 +9,7 @@ vi.mock('@/lib/env', () => ({
   env: {
     apiBaseUrl: 'http://api.test',
     demoMode: false,
+    mediaBaseUrl: 'http://media.test/public-products',
   },
 }))
 
@@ -861,5 +862,70 @@ describe('T4-07: Buyer Order Detail (/account/orders/:id)', () => {
     await user.click(trackingPanel.getByRole('button', { name: 'Hành trình vận chuyển' }))
     expect(await trackingPanel.findByTestId(`external-timeline-${SO_1_ID}`)).toBeTruthy()
     expect(screen.getByText('External timeline (1)')).toBeTruthy()
+  })
+})
+
+function mockOrderApi(detail: BuyerOrderDetailView | null, list?: BuyerOrderListResult) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const parsed = new URL(input instanceof Request ? input.url : String(input))
+    if (parsed.pathname.startsWith('/v1/shops/')) {
+      const shop = mockShopResponse(parsed.pathname.split('/').pop()!)
+      return shop ? jsonResponse(shop) : jsonResponse({ code: 'NOT_FOUND', message: 'Not found' }, 404)
+    }
+    if (parsed.pathname === '/v1/orders' && list) return jsonResponse(list)
+    if (detail && parsed.pathname === `/v1/orders/${ORDER_ID}`) return jsonResponse(detail)
+    return jsonResponse({ code: 'NOT_FOUND', message: 'Not found' }, 404)
+  })
+}
+
+describe('BUG-004: payment deadline passed', () => {
+  const past = new Date(Date.now() - 23 * 3_600_000).toISOString()
+  const future = new Date(Date.now() + 10 * 60_000).toISOString()
+  const pendingListItem = () => ({
+    ...(makeOrderListResult().items ?? [])[0]!,
+    status: 'PENDING_PAYMENT' as const,
+  })
+
+  it('locks "Thanh toán ngay" on the orders list and keeps it while the deadline is still ahead', async () => {
+    mockOrderApi(null, makeOrderListResult({ items: [{ ...pendingListItem(), paymentDueAt: past }] }))
+    renderOrdersFeature('/account/orders')
+    expect(await screen.findByText('ORD-20261124-001')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Thanh toán ngay/ })).toBeNull()
+    expect(screen.getByText('Đã quá hạn thanh toán')).toBeTruthy()
+  })
+
+  it('still offers "Thanh toán ngay" before the deadline', async () => {
+    mockOrderApi(null, makeOrderListResult({ items: [{ ...pendingListItem(), paymentDueAt: future }] }))
+    renderOrdersFeature('/account/orders')
+    expect(await screen.findByRole('link', { name: /Thanh toán ngay/ })).toBeTruthy()
+  })
+
+  it('locks "Thanh toán ngay" on the order detail page', async () => {
+    mockOrderApi(makeThreeShopOrderDetail({ status: 'PENDING_PAYMENT', paymentDueAt: past }))
+    renderOrdersFeature(`/account/orders/${ORDER_ID}`)
+    expect(await screen.findByText('Đã quá hạn thanh toán')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Thanh toán ngay/ })).toBeNull()
+  })
+})
+
+describe('BUG-014: order history scope', () => {
+  it('labels every history entry with its scope so same-minute entries are told apart', async () => {
+    const user = userEvent.setup()
+    const entry = { orderId: ORDER_ID, toStatus: 'PENDING_PAYMENT', cause: 'CHECKOUT_CREATED', actor: BUYER_ID, at: '2026-11-24T01:00:00Z' }
+    mockOrderApi(
+      makeThreeShopOrderDetail({
+        history: [
+          { ...entry, historyId: 'h-order' },
+          { ...entry, historyId: 'h-so-1', sellerOrderId: SO_1_ID },
+          { ...entry, historyId: 'h-so-2', sellerOrderId: SO_2_ID },
+        ],
+      }),
+    )
+    renderOrdersFeature(`/account/orders/${ORDER_ID}`)
+
+    await user.click(await screen.findByRole('button', { name: /Lịch sử trạng thái đơn hàng/ }))
+    expect(await screen.findByText('Đơn tổng ORD-20261124-001')).toBeTruthy()
+    expect(screen.getByText('Gói SO-001 · Shop Điện Tử A')).toBeTruthy()
+    expect(screen.getByText('Gói SO-002 · Shop Thời Trang B')).toBeTruthy()
   })
 })

@@ -6,6 +6,7 @@ import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/compone
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { TableScroll } from '@/components/ui/table-scroll'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { adminReportsKeys, listAdminTransactions, UUID_RE, type AdminTransactionsFilter } from './api'
 import { PaginationBar } from './components'
@@ -79,7 +80,7 @@ export function AdminTransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('transactions.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('transactions.subtitle')}</p>
@@ -89,12 +90,12 @@ export function AdminTransactionsPage() {
           onRefresh={() => void txQuery.refetch()}
           isRefreshing={txQuery.isFetching}
         />
-      </header>
+      </div>
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
-            <div className="relative">
+          <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+            <div className="relative flex">
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -147,7 +148,7 @@ export function AdminTransactionsPage() {
                   setFrom(event.target.value)
                   setPage(1)
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-auto sm:min-w-36 sm:flex-1"
               />
               <input
                 type="date"
@@ -157,12 +158,12 @@ export function AdminTransactionsPage() {
                   setTo(event.target.value)
                   setPage(1)
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-auto sm:min-w-36 sm:flex-1"
               />
-              <Button type="submit" size="sm" variant="default">
+              <Button type="submit" size="sm" variant="default" className="shrink-0">
                 {t('common.applyFilter')}
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={handleReset}>
+              <Button type="button" size="sm" variant="ghost" className="shrink-0" onClick={handleReset}>
                 <X aria-hidden="true" />
                 {t('common.clearFilter')}
               </Button>
@@ -193,57 +194,65 @@ export function AdminTransactionsPage() {
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+            <TableScroll label={t('transactions.title')} className="hidden rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-4 py-2.5">{t('transactions.cols.payment')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('transactions.cols.gatewayRef')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('transactions.cols.status')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('transactions.cols.amount')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('transactions.cols.refunded')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('transactions.cols.timestamps')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('transactions.cols.payment')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('transactions.cols.gatewayRef')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('transactions.cols.status')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('transactions.cols.amount')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {transactions.map((tx) => (
                     <tr key={tx.paymentId} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 align-top">
-                        <div className="space-y-1">
-                          <CopyableId value={tx.paymentId} label={tx.paymentId} />
-                          <CopyableId value={tx.orderId} label={tx.orderId} />
+                      <td className="px-2.5 py-3 align-top">
+                        <div className="flex flex-col items-start gap-1">
+                          <CopyableId value={tx.paymentId} label={t('transactions.paymentLabel')} className="max-w-40" />
+                          <CopyableId value={tx.orderId} label={t('transactions.orderLabel')} className="max-w-40" />
+                        </div>
+                        <div className="mt-1.5 text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                          <p>{t('transactions.createdAt', { time: formatDateTime(tx.createdAt) })}</p>
+                          {tx.completedAt && (
+                            <p>{t('transactions.completedAt', { time: formatDateTime(tx.completedAt) })}</p>
+                          )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 align-top font-mono text-xs text-foreground">
-                        {tx.gatewayRef || t('common.none')}
+                      <td className="px-2.5 py-3 align-top">
+                        {tx.gatewayRef ? (
+                          <CopyableId
+                            value={tx.gatewayRef}
+                            label={t('transactions.cols.gatewayRef')}
+                            className="max-w-36 font-mono text-xs"
+                          />
+                        ) : (
+                          t('common.none')
+                        )}
                       </td>
-                      <td className="px-4 py-3 align-top">
+                      <td className="px-2.5 py-3 align-top">
                         <StatusBadge status={tx.status} />
                       </td>
-                      <td className="px-4 py-3 text-right align-top font-semibold tabular-nums">
-                        {formatVnd(tx.amount)}
-                      </td>
-                      <td className="px-4 py-3 text-right align-top tabular-nums">
-                        {formatVnd(tx.refundedTotal)}
-                      </td>
-                      <td className="px-4 py-3 align-top text-xs text-muted-foreground tabular-nums">
-                        <p>{t('transactions.createdAt', { time: formatDateTime(tx.createdAt) })}</p>
-                        {tx.completedAt && (
-                          <p>{t('transactions.completedAt', { time: formatDateTime(tx.completedAt) })}</p>
-                        )}
+                      <td className="px-2.5 py-3 text-right align-top tabular-nums">
+                        <p className="font-semibold whitespace-nowrap">{formatVnd(tx.amount)}</p>
+                        <p className="text-xs whitespace-nowrap text-muted-foreground">
+                          {t('transactions.cols.refunded')}: {formatVnd(tx.refundedTotal)}
+                        </p>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
 
             <div className="space-y-3 md:hidden">
               {transactions.map((tx) => (
                 <article key={tx.paymentId} className="space-y-2 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold">{tx.gatewayRef || t('common.none')}</span>
-                    <StatusBadge status={tx.status} />
+                    <span className="min-w-0 truncate font-mono text-xs font-semibold" title={tx.gatewayRef || undefined}>
+                      {tx.gatewayRef || t('common.none')}
+                    </span>
+                    <StatusBadge status={tx.status} className="shrink-0" />
                   </div>
                   <CopyableId value={tx.paymentId} label={tx.paymentId} />
                   <div className="flex items-center justify-between text-xs tabular-nums">

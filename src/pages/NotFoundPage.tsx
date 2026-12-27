@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 
+/** 404 — luôn nằm trong `<main>` của BuyerLayout nên chỉ dùng `<div>`, không lồng thêm `<main>`. */
 export function NotFoundPage() {
   const { t } = useTranslation()
 
   return (
-    <main id="main" className="mx-auto flex min-h-[60dvh] max-w-md items-center justify-center p-6">
+    <div className="mx-auto flex min-h-[60dvh] max-w-md items-center justify-center p-6">
       <section className="soa-surface flex w-full flex-col items-center gap-3 p-8 text-center">
         <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-lg bg-muted text-muted-foreground">
           <Compass className="size-6" />
@@ -21,6 +22,6 @@ export function NotFoundPage() {
           <Link to="/">{t('error.backHome')}</Link>
         </Button>
       </section>
-    </main>
+    </div>
   )
 }

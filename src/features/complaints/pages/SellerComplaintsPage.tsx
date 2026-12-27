@@ -133,7 +133,7 @@ export function SellerComplaintsPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{t('sellerList.title')}</h1>
@@ -164,7 +164,7 @@ export function SellerComplaintsPage() {
             {complaintsQuery.isFetching ? t('common.refreshing') : t('common.refresh')}
           </Button>
         </div>
-      </header>
+      </div>
 
       <ComplaintFilterBar
         status={statusFilter}

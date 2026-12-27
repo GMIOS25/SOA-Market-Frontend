@@ -1,6 +1,6 @@
 import { ApiError } from '@/api/errors'
 import { APP_TIMEZONE, dayjs } from '@/lib/dayjs'
-import { formatNumber } from '@/lib/format'
+import { formatDecimal, formatNumber } from '@/lib/format'
 import type {
   ComplaintDetailView,
   ComplaintMessageView,
@@ -249,7 +249,7 @@ export function validateEvidenceFile(file: Pick<File, 'size' | 'type' | 'name'>)
 
 export function formatFileSize(bytes: number): string {
   if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    return `${formatDecimal(bytes / (1024 * 1024))} MB`
   }
   return `${formatNumber(Math.max(1, Math.ceil(bytes / 1024)))} KB`
 }

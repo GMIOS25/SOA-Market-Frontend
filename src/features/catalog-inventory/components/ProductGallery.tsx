@@ -17,7 +17,8 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   const active = images[safeIndex]
 
   return (
-    <div className="space-y-3">
+    // Một cột (dưới 1000px) thì giới hạn lại để ảnh vuông không chiếm cả màn hình đầu tiên.
+    <div className="mx-auto w-full max-w-[520px] space-y-3 lg:max-w-none">
       <div className="aspect-square w-full overflow-hidden rounded-lg border border-border bg-muted/60">
         {active ? (
           <img

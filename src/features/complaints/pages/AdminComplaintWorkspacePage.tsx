@@ -162,7 +162,7 @@ export function AdminComplaintWorkspacePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <Link
             to="/admin/complaints/queue"
@@ -214,7 +214,7 @@ export function AdminComplaintWorkspacePage() {
             </Button>
           )}
         </div>
-      </header>
+      </div>
 
       {activeNotice && (
         <div

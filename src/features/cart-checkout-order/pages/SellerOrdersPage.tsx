@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  ImageOff,
   RefreshCw,
   ShieldAlert,
   Store,
@@ -14,12 +13,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '@/api/errors'
-import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
+import { CopyableId, ProductImage, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { TableScroll } from '@/components/ui/table-scroll'
 import { useAuthSession } from '@/lib/auth/session'
 import { APP_TIMEZONE, dayjs } from '@/lib/dayjs'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
@@ -179,7 +179,7 @@ export function SellerOrdersPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{t('list.title')}</h1>
@@ -210,7 +210,7 @@ export function SellerOrdersPage() {
             {ordersQuery.isFetching ? t('common.refreshing') : t('common.refresh')}
           </Button>
         </div>
-      </header>
+      </div>
 
       <PickupAddressAlert
         proactiveMissing={Boolean(myShop && !hasValidPickupAddress(myShop.pickupAddress))}
@@ -340,16 +340,13 @@ export function SellerOrdersPage() {
       ) : (
         <>
           {/* Bảng mật độ cao cho Desktop (≥ 768px) */}
-          <div className="hidden overflow-x-auto rounded-lg border border-border bg-card shadow-xs md:block">
+          <TableScroll stickyEnd label={t('list.title')} className="hidden rounded-lg border border-border bg-card shadow-xs md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">{t('list.table.order')}</th>
-                  <th className="px-4 py-3">{t('list.table.items')}</th>
-                  <th className="px-4 py-3">{t('list.table.status')}</th>
-                  <th className="px-4 py-3">{t('list.table.shipment')}</th>
-                  <th className="px-4 py-3 text-right">{t('list.table.total')}</th>
-                  <th className="px-4 py-3 text-right">{t('list.table.actions')}</th>
+                  <th className="px-2.5 py-3">{t('list.table.items')}</th>
+                  <th className="px-2.5 py-3">{t('list.table.status')}</th>
+                  <th className="soa-sticky-col soa-th-muted px-2.5 py-3 text-right whitespace-nowrap">{t('list.table.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -358,37 +355,15 @@ export function SellerOrdersPage() {
                   const isAwaiting = so.status === 'AWAITING_CONFIRMATION'
 
                   return (
-                    <tr key={so.sellerOrderId} className="align-top hover:bg-muted/30">
-                      <td className="px-4 py-3">
-                        <div className="space-y-1">
-                          <CopyableId
-                            value={so.sellerOrderId}
-                            display={so.sellerOrderCode}
-                            label={t('common.sellerOrderCodeLabel')}
-                          />
-                          <p className="text-xs text-muted-foreground tabular-nums">
-                            {formatDateTime(so.createdAt)}
-                          </p>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3">
+                    <tr key={so.sellerOrderId} className="group align-top hover:bg-muted/30">
+                      <td className="min-w-72 px-2.5 py-3">
                         {summary.first ? (
                           <div className="flex items-start gap-2.5">
                             <div className="size-10 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                              {summary.first.imageRef ? (
-                                <img
-                                  src={summary.first.imageRef}
-                                  alt={summary.firstLabel}
-                                  loading="lazy"
-                                  className="size-full object-cover"
-                                />
-                              ) : (
-                                <ImageOff aria-hidden="true" className="size-full p-2.5 text-muted-foreground" />
-                              )}
+                              <ProductImage imageRef={summary.first.imageRef} alt={summary.firstLabel} iconClassName="p-2.5" />
                             </div>
                             <div className="min-w-0 space-y-0.5">
-                              <p className="line-clamp-1 font-medium text-foreground">{summary.firstLabel}</p>
+                              <p className="line-clamp-2 font-medium text-foreground">{summary.firstLabel}</p>
                               <p className="text-xs text-muted-foreground">
                                 {summary.first.variantLabel} · ×{summary.first.quantity}
                               </p>
@@ -402,9 +377,25 @@ export function SellerOrdersPage() {
                         ) : (
                           <span className="text-xs text-muted-foreground">{summary.firstLabel}</span>
                         )}
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <CopyableId
+                            value={so.sellerOrderId}
+                            display={so.sellerOrderCode}
+                            label={t('common.sellerOrderCodeLabel')}
+                          />
+                          <span className="text-xs text-muted-foreground tabular-nums">{formatDateTime(so.createdAt)}</span>
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                          <span className="font-semibold whitespace-nowrap text-foreground tabular-nums">
+                            {formatVnd(so.totalAmount)}
+                          </span>
+                          <span className="whitespace-nowrap text-xs text-muted-foreground">
+                            {t('list.table.shippingFeeCaption', { fee: formatVnd(so.shippingFee) })}
+                          </span>
+                        </div>
                       </td>
 
-                      <td className="px-4 py-3">
+                      <td className="px-2.5 py-3">
                         <div className="flex flex-col items-start gap-1.5">
                           <StatusBadge status={so.status} />
                           {isAwaiting && so.confirmDueAt && (
@@ -431,34 +422,30 @@ export function SellerOrdersPage() {
                             />
                           )}
                         </div>
+                        <div className="mt-2 space-y-1 text-xs">
+                          {so.carrier || so.trackingCode ? (
+                            <>
+                              {so.carrier && (
+                                <p className="flex items-start gap-1 font-medium text-foreground">
+                                  <Truck aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                                  <span>{so.carrier}</span>
+                                </p>
+                              )}
+                              {so.trackingCode && (
+                                <CopyableId
+                                  value={so.trackingCode}
+                                  label={t('common.trackingCodeLabel')}
+                                  className="max-w-44"
+                                />
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground">{t('list.table.noTrackingYet')}</span>
+                          )}
+                        </div>
                       </td>
 
-                      <td className="px-4 py-3 text-xs">
-                        {so.carrier || so.trackingCode ? (
-                          <div className="space-y-1">
-                            {so.carrier && (
-                              <p className="flex items-center gap-1 font-medium text-foreground">
-                                <Truck aria-hidden="true" className="size-3.5 text-muted-foreground" />
-                                <span>{so.carrier}</span>
-                              </p>
-                            )}
-                            {so.trackingCode && (
-                              <CopyableId value={so.trackingCode} label={t('common.trackingCodeLabel')} />
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground">{t('list.table.noTrackingYet')}</span>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        <p className="font-semibold text-foreground">{formatVnd(so.totalAmount)}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {t('list.table.shippingFeeCaption', { fee: formatVnd(so.shippingFee) })}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-3 text-right">
+                      <td className="soa-sticky-col bg-card px-2.5 py-3 text-right whitespace-nowrap group-hover:bg-muted/30">
                         <Button
                           asChild
                           size="sm"
@@ -474,7 +461,7 @@ export function SellerOrdersPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
 
           {/* Stacked Card List cho Mobile (360px – 767px) */}
           <div className="space-y-3 md:hidden">
@@ -514,16 +501,7 @@ export function SellerOrdersPage() {
                   {summary.first && (
                     <div className="flex items-start gap-2.5 border-t border-border pt-3">
                       <div className="size-12 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                        {summary.first.imageRef ? (
-                          <img
-                            src={summary.first.imageRef}
-                            alt={summary.firstLabel}
-                            loading="lazy"
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <ImageOff aria-hidden="true" className="size-full p-3 text-muted-foreground" />
-                        )}
+                        <ProductImage imageRef={summary.first.imageRef} alt={summary.firstLabel} iconClassName="p-3" />
                       </div>
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <p className="line-clamp-2 text-sm font-medium">{summary.firstLabel}</p>

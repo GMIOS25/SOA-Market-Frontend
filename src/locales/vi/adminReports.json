@@ -31,7 +31,7 @@
   "dashboard": {
     "title": "Báo cáo tổng quan toàn sàn",
     "subtitle": "Theo dõi doanh thu GMV, đơn hàng, hoàn tiền và phát hiện gian hàng có dấu hiệu bất thường (UTC+7).",
-    "loadError": "Dịch vụ tổng hợp báo cáo SVC-RPT hiện tạm gián đoạn. Vui lòng thử lại sau giây lát.",
+    "loadError": "Dịch vụ tổng hợp báo cáo hiện tạm gián đoạn. Vui lòng thử lại sau giây lát.",
     "emptyChart": "Chưa có dữ liệu tổng hợp theo ngày trong khoảng thời gian đã chọn.",
     "kpis": {
       "gmv": "Tổng GMV thanh toán",
@@ -66,7 +66,7 @@
         "complaints": "Nhiều khiếu nại nhất",
         "rating_asc": "Điểm sao thấp nhất"
       },
-      "loadError": "Không thể tải báo cáo hiệu suất nhà bán từ SVC-RPT.",
+      "loadError": "Không thể tải báo cáo hiệu suất nhà bán.",
       "empty": "Không có gian hàng nào khớp bộ lọc hiện tại.",
       "anomalousBadge": "Cảnh báo bất thường",
       "normalBadge": "Ổn định",
@@ -86,8 +86,8 @@
   },
   "orders": {
     "title": "Giám sát đơn hàng toàn sàn",
-    "subtitle": "Bản sao đọc (Read Model) đồng bộ qua sự kiện miền — chỉ dùng để tra cứu & đối soát.",
-    "loadError": "Không thể tải danh sách đơn hàng từ SVC-RPT.",
+    "subtitle": "Danh sách đơn hàng toàn sàn, dùng để tra cứu và đối soát.",
+    "loadError": "Không thể tải danh sách đơn hàng.",
     "emptyTitle": "Không tìm thấy đơn hàng phù hợp",
     "emptyHint": "Hãy thử thay đổi trạng thái hoặc khoảng thời gian tìm kiếm.",
     "filters": {
@@ -99,35 +99,35 @@
       "lookupPlaceholder": "Nhập UUID cần tra cứu..."
     },
     "cols": {
-      "order": "Mã đơn & UUID",
-      "buyer": "Người mua",
+      "order": "Mã đơn, thời gian & người mua",
       "status": "Trạng thái",
       "grandTotal": "Tổng tiền",
-      "sellerOrders": "Gói SellerOrder",
-      "timestamps": "Thời gian"
+      "sellerOrders": "Gói theo nhà bán"
     },
+    "buyerLabel": "UUID người mua",
     "paidAt": "Thanh toán: {{time}}",
     "createdAt": "Tạo lúc: {{time}}"
   },
   "transactions": {
     "title": "Giám sát giao dịch thanh toán",
-    "subtitle": "Theo dõi phiên thanh toán, mã tham chiếu cổng VNPay/Mock và số tiền đã hoàn.",
-    "loadError": "Không thể tải danh sách giao dịch từ SVC-RPT.",
+    "subtitle": "Theo dõi phiên thanh toán, mã tham chiếu cổng và số tiền đã hoàn.",
+    "loadError": "Không thể tải danh sách giao dịch.",
     "emptyTitle": "Không tìm thấy giao dịch phù hợp",
     "emptyHint": "Thay đổi mã tham chiếu cổng thanh toán hoặc khoảng ngày tìm kiếm.",
     "filters": {
-      "gatewayRef": "Tìm theo mã tham chiếu cổng (gatewayRef)...",
+      "gatewayRef": "Mã tham chiếu cổng (gatewayRef)...",
       "statusLabel": "Trạng thái giao dịch",
-      "orderId": "Lọc theo UUID Đơn hàng..."
+      "orderId": "UUID đơn hàng..."
     },
     "cols": {
-      "payment": "Giao dịch & Đơn hàng",
+      "payment": "Giao dịch, đơn hàng & thời gian",
       "gatewayRef": "Mã tham chiếu cổng",
       "status": "Trạng thái",
-      "amount": "Số tiền",
-      "refunded": "Đã hoàn",
-      "timestamps": "Thời gian"
+      "amount": "Số tiền & đã hoàn",
+      "refunded": "Đã hoàn"
     },
+    "paymentLabel": "UUID giao dịch",
+    "orderLabel": "UUID đơn hàng",
     "completedAt": "Hoàn tất: {{time}}",
     "createdAt": "Tạo lúc: {{time}}"
   },
@@ -135,7 +135,7 @@
     "title": "Quản lý tham số nghiệp vụ động (PRM-01..21)",
     "subtitle": "Thay đổi tham số có hiệu lực ngay trên toàn bộ dịch vụ qua Consul KV & sự kiện config.changed.",
     "hotReloadNotice": "Mọi cập nhật đều yêu cầu lý do tối thiểu 10 ký tự (BR-GEN-04), tăng version lạc quan và tự động phát config.changed mà không cần rebuild.",
-    "loadError": "Không thể tải danh sách tham số nghiệp vụ từ SVC-RPT.",
+    "loadError": "Không thể tải danh sách tham số nghiệp vụ.",
     "searchPlaceholder": "Tìm theo mã PRM, tên tham số hoặc mô tả...",
     "empty": "Không có tham số nào khớp từ khóa tìm kiếm.",
     "updateSuccessTitle": "Đã cập nhật tham số {{name}} lên phiên bản v{{version}}",
@@ -173,31 +173,32 @@
   },
   "auditLogs": {
     "title": "Nhật ký kiểm toán bất biến",
-    "subtitle": "Lưu trữ append-only mọi tác động quản trị và sự kiện hệ thống (DC-19).",
-    "appendOnlyBadge": "Chỉ đọc · Không cho phép sửa/xóa (DC-19)",
-    "loadError": "Không thể tải nhật ký kiểm toán từ SVC-RPT.",
+    "subtitle": "Ghi lại toàn bộ tác động quản trị và sự kiện hệ thống; bản ghi chỉ đọc, không thể sửa hay xóa.",
+    "appendOnlyBadge": "Chỉ đọc · Không thể sửa hoặc xóa",
+    "loadError": "Không thể tải nhật ký kiểm toán.",
     "emptyTitle": "Không có bản ghi kiểm toán nào",
     "emptyHint": "Hãy thử mở rộng khoảng thời gian hoặc xóa bộ lọc.",
     "filters": {
-      "actor": "Actor / UUID tác nhân...",
+      "actor": "Tác nhân (UUID)...",
       "role": "Vai trò",
       "action": "Mã hành động (VD: CONFIG_PARAM_UPDATED)...",
       "entityType": "Loại thực thể...",
       "entityId": "Mã thực thể...",
-      "correlationId": "X-Correlation-Id (UUID)..."
+      "correlationId": "Mã truy vết (correlation ID, UUID)..."
     },
     "cols": {
-      "at": "Thời điểm",
+      "atAndAction": "Thời điểm & hành động",
       "actor": "Tác nhân",
-      "action": "Hành động",
-      "entity": "Đối tượng",
-      "reason": "Lý do & Trạng thái",
-      "correlationId": "Correlation ID"
+      "entity": "Đối tượng & mã truy vết",
+      "reason": "Lý do & trạng thái"
     },
+    "actorLabel": "tác nhân",
+    "correlationLabel": "mã truy vết",
     "beforeState": "Trước thay đổi",
     "afterState": "Sau thay đổi",
     "toggleDiff": "Xem diff trạng thái",
-    "hideDiff": "Ẩn diff"
+    "diffTitle": "Trạng thái trước và sau thay đổi",
+    "diffDescription": "Nội dung bản ghi ngay trước và ngay sau hành động được ghi nhận."
   },
   "system": {
     "title": "Giám sát sức khỏe dịch vụ & DLQ Replay",
@@ -244,11 +245,11 @@
   "seller": {
     "title": "Tổng quan hiệu suất gian hàng",
     "subtitle": "Theo dõi doanh thu, tình trạng đơn chờ xác nhận và các chỉ số vận hành riêng của shop bạn.",
-    "loadError": "Tạm thời chưa thể tải dữ liệu hiệu suất từ dịch vụ báo cáo SVC-RPT.",
+    "loadError": "Tạm thời chưa thể tải dữ liệu hiệu suất. Vui lòng thử lại sau giây lát.",
     "noShopTitle": "Chưa có dữ liệu báo cáo cho gian hàng của bạn",
     "noShopHint": "Nếu bạn vừa mới đăng ký hoặc mở gian hàng, hệ thống sẽ đồng bộ chỉ số ngay khi có đơn hàng hoặc cập nhật gian hàng.",
     "goToShopBtn": "Xem thông tin gian hàng",
-    "awaitingBanner": "Bạn đang có {{count}} gói đơn hàng chờ xác nhận. Vui lòng xử lý sớm trước hạn T_CONFIRM!",
+    "awaitingBanner": "Bạn đang có {{count}} gói đơn hàng chờ xác nhận. Vui lòng xử lý sớm trước hạn!",
     "goToOrdersBtn": "Xử lý đơn hàng ngay",
     "kpis": {
       "gmv": "GMV trong kỳ",

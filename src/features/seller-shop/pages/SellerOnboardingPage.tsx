@@ -27,10 +27,10 @@ export function SellerOnboardingPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <header className="border-b border-border pb-4">
+      <div className="border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('onboarding.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('onboarding.subtitle')}</p>
-      </header>
+      </div>
 
       {query.isPending && (
         <div className="flex flex-col gap-3" aria-busy="true">

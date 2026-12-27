@@ -148,6 +148,20 @@ export function SellerShipmentSection({
             isRetrying={isFetching}
           />
         </div>
+      ) : (!shipment || shipment.status === 'PENDING_CREATION') && effectiveTrackingCode ? (
+        // Đơn đã có mã vận đơn thì không còn là "đang khởi tạo", kể cả khi chi tiết vận đơn chưa tải về.
+        <div className="space-y-1.5 rounded-md border border-border bg-background/70 p-4 text-sm">
+          <p className="font-semibold text-foreground">{t('shipment.readyTitle')}</p>
+          {effectiveCarrier && (
+            <p className="text-xs text-muted-foreground">
+              {t('shipment.carrierLabel')}: <span className="font-medium text-foreground">{effectiveCarrier}</span>
+            </p>
+          )}
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>{t('shipment.trackingCodeLabel')}:</span>
+            <CopyableId value={effectiveTrackingCode} label={t('common.trackingCodeLabel')} />
+          </p>
+        </div>
       ) : !shipment || shipment.status === 'PENDING_CREATION' ? (
         <div className="space-y-3 rounded-md border border-status-info-border bg-status-info p-4 text-sm text-status-info-foreground">
           <div className="flex items-start gap-2.5">
@@ -157,12 +171,6 @@ export function SellerShipmentSection({
               <p className="text-xs">{t('shipment.pendingCreationDesc')}</p>
             </div>
           </div>
-          {effectiveTrackingCode && (
-            <p className="flex items-center gap-1.5 text-xs">
-              <span>{t('shipment.trackingCodeLabel')}:</span>
-              <CopyableId value={effectiveTrackingCode} label={t('common.trackingCodeLabel')} />
-            </p>
-          )}
         </div>
       ) : shipment.status === 'CREATE_FAILED' ? (
         <div

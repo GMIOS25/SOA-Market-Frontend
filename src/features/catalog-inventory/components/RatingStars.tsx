@@ -1,5 +1,6 @@
 import { Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { formatDecimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export type RatingStarsProps = {
@@ -20,7 +21,7 @@ export function RatingStars({ average, count, className }: RatingStarsProps) {
     // Cho phép xuống dòng: ở 360 px thẻ chỉ rộng khoảng 134 px, số lượng đánh giá 4 chữ số sẽ tràn nếu giữ một dòng.
     <span
       role="img"
-      aria-label={t('common.ratingAria', { average: average.toFixed(1), count })}
+      aria-label={t('common.ratingAria', { average: formatDecimal(average), count })}
       className={cn('inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground', className)}
     >
       <span aria-hidden="true" className="inline-flex gap-0.5">
@@ -35,7 +36,7 @@ export function RatingStars({ average, count, className }: RatingStarsProps) {
         ))}
       </span>
       <span aria-hidden="true" className="font-medium text-foreground tabular-nums">
-        {average.toFixed(1)}
+        {formatDecimal(average)}
       </span>
       <span aria-hidden="true" className="tabular-nums">
         ({count})

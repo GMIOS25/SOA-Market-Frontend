@@ -148,7 +148,7 @@ export function SellerComplaintDetailPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <Link
             to="/seller/complaints"
@@ -199,7 +199,7 @@ export function SellerComplaintDetailPage() {
             </Button>
           )}
         </div>
-      </header>
+      </div>
 
       {isForbiddenShop ? (
         <section

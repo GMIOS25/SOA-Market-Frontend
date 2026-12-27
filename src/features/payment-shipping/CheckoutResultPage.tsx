@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRight, CheckCircle2, Clock, CreditCard, Package, RefreshCw, ShieldAlert } from 'lucide-react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
 import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,7 @@ function resultState(order: BuyerOrderDetailView, expired: boolean) {
 export function CheckoutResultPage() {
   const { t } = useTranslation('paymentShipping')
   const location = useLocation()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const orderId = params.get('orderId') ?? ''
   const validOrder = ORDER_ID.test(orderId)
@@ -47,6 +49,13 @@ export function CheckoutResultPage() {
     gcTime: Infinity,
     retry: false,
   })
+
+  // Chữ ký và mã cửa hàng của cổng thanh toán không được ở lại trên thanh địa chỉ (history, ảnh chụp màn hình).
+  useEffect(() => {
+    if (hasSignedVnPayReturn && !vnpayReturnQuery.isPending) {
+      navigate(`/checkout/result?orderId=${orderId}`, { replace: true })
+    }
+  }, [hasSignedVnPayReturn, vnpayReturnQuery.isPending, orderId, navigate])
   const query = useQuery({
     queryKey: ['checkout', 'result', orderId],
     queryFn: () => apiGetOrder(orderId),

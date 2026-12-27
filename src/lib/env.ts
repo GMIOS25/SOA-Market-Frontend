@@ -1,3 +1,7 @@
+/**
+ * Chế độ trình diễn: thanh Demo SOA, cổng MockPayment ở bước thanh toán, proxy mock cục bộ.
+ * Mặc định tắt; bản production không được bật.
+ */
 const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 const allowDevDemoTokens = import.meta.env.DEV && demoMode
 

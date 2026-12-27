@@ -7,6 +7,7 @@ import { AuditReasonDialog, CopyableId, ServiceFallbackBanner } from '@/componen
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { TabBar } from '@/components/ui/tab-bar'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
@@ -95,10 +96,10 @@ export function AdminSellerApplicationsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1 border-b border-border pb-4">
+      <div className="flex flex-col gap-1 border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-tight">{t('admin.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('admin.subtitle')}</p>
-      </header>
+      </div>
 
       {notice && (
         <div
@@ -137,25 +138,12 @@ export function AdminSellerApplicationsPage() {
         </div>
       )}
 
-      <div role="tablist" aria-label={t('admin.tabs.label')} className="flex gap-1 overflow-x-auto border-b border-border">
-        {TABS.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => changeTab(value)}
-            className={cn(
-              '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              tab === value
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t(`admin.tabs.${value}`)}
-          </button>
-        ))}
-      </div>
+      <TabBar<StatusTab>
+        label={t('admin.tabs.label')}
+        tabs={TABS.map((value) => ({ value, label: t(`admin.tabs.${value}`) }))}
+        value={tab}
+        onChange={changeTab}
+      />
 
       <section role="tabpanel" aria-busy={listQuery.isFetching} className="flex flex-col gap-4">
         {listQuery.isPending && (

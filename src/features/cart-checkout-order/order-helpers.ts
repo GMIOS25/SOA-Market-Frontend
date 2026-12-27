@@ -32,6 +32,13 @@ export function isOrderTimePreset(value: string | null): value is OrderTimePrese
   return value !== null && (TIME_PRESET_VALUES as readonly string[]).includes(value)
 }
 
+/** Quá hạn T_PAY thì không được khởi tạo giao dịch mới kể cả khi scheduler chưa kịp hủy đơn (FR-ORD-005). */
+export function isPaymentExpired(order: { status: string; paymentDueAt?: string }, now: number): boolean {
+  if (order.status !== 'PENDING_PAYMENT' || !order.paymentDueAt) return false
+  const deadline = Date.parse(order.paymentDueAt)
+  return Number.isFinite(deadline) && deadline <= now
+}
+
 /**
  * Chuyển bộ lọc thời gian (preset hoặc YYYY-MM-DD theo múi giờ UTC+7) sang RFC3339 UTC để gửi `GET /v1/orders`.
  */

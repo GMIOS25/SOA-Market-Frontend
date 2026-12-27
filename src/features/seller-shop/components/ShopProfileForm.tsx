@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { shopLogoUrl } from '@/lib/media'
 import { apiUpdateMyShop, sellerShopKeys, type ShopDTO } from '../api'
 import { readAsDataUrl } from '../file-utils'
 import {
@@ -82,7 +83,7 @@ export function ShopProfileForm({ shop, onUpdated }: ShopProfileFormProps) {
 
   const logoFile = useWatch({ control, name: 'logo' }) ?? null
   const logoPreviewUrl = useLogoPreview(logoFile)
-  const displayedLogoUrl = logoPreviewUrl ?? shop.logoUrl ?? null
+  const displayedLogoUrl = logoPreviewUrl ?? shopLogoUrl(shop.logoUrl) ?? null
 
   const mutation = useMutation({
     mutationFn: (values: ShopProfileFormValues) =>
@@ -140,12 +141,12 @@ export function ShopProfileForm({ shop, onUpdated }: ShopProfileFormProps) {
       aria-labelledby="shop-profile-heading"
       className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 shadow-xs"
     >
-      <header className="flex flex-col gap-1 border-b border-border pb-3">
+      <div className="flex flex-col gap-1 border-b border-border pb-3">
         <h2 id="shop-profile-heading" className="text-lg font-semibold">
           {t('sellerShop.profile.title')}
         </h2>
         <p className="text-sm text-muted-foreground">{t('sellerShop.profile.description')}</p>
-      </header>
+      </div>
 
       {locked && (
         <p className="flex items-center gap-2 rounded-md border border-status-danger-border bg-status-danger px-3 py-2 text-xs text-status-danger-foreground">

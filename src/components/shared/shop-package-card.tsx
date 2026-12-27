@@ -1,4 +1,4 @@
-import { ImageOff, Store } from 'lucide-react'
+import { Store } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDate, formatVnd, type DateInput } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { CopyableId } from './copyable-id'
+import { ProductImage } from './product-image'
 
 /*
  * <ShopPackageCard /> — minh bạch đa nhà bán (NFR-USA-005, Brief §4.2.1). Ghép từ 3 phần để dùng chung cho
@@ -65,7 +66,7 @@ export function ShopPackageCard({
       aria-labelledby={titleId}
       className={cn('soa-surface overflow-hidden', className)}
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/80 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/80 px-4 py-3 sm:px-5">
         {headerStart}
         <span
           aria-hidden="true"
@@ -91,7 +92,7 @@ export function ShopPackageCard({
           {code && <CopyableId value={code.value} display={code.display} label={t('package.code')} />}
           {sla}
         </div>
-      </header>
+      </div>
 
       {notice && <div className="border-b border-border px-4 py-3 sm:px-5">{notice}</div>}
 
@@ -119,7 +120,8 @@ export type ShopPackageItemProps = {
   name: string
   /** Nhãn biến thể, VD "Màu Đen / Size M". */
   variantLabel?: string
-  imageUrl?: string
+  /** `imageRef` của sản phẩm như API trả về (object key hoặc URL). */
+  imageRef?: string | null
   quantity: number
   /** Đơn giá VND (đơn hàng: `unitPrice` đã chụp). */
   unitPrice: number
@@ -139,7 +141,7 @@ export type ShopPackageItemProps = {
 export function ShopPackageItem({
   name,
   variantLabel,
-  imageUrl,
+  imageRef,
   quantity,
   unitPrice,
   quantityOnly = false,
@@ -155,11 +157,7 @@ export function ShopPackageItem({
     <li className={cn('flex items-start gap-3.5 px-4 py-3.5 transition-colors duration-120 hover:bg-background/40 sm:px-5', dimmed && 'opacity-60')}>
       {start}
       <div className="soa-zoom size-14 shrink-0 rounded-md border border-border bg-muted sm:size-16">
-        {imageUrl ? (
-          <img src={imageUrl} alt={name} loading="lazy" className="size-full object-cover" />
-        ) : (
-          <ImageOff aria-hidden="true" className="m-auto size-full p-4 text-muted-foreground" />
-        )}
+        <ProductImage imageRef={imageRef} alt={name} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {href ? (

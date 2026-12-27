@@ -1,6 +1,6 @@
 import { Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { formatNumber } from '@/lib/format'
+import { formatDecimal, formatNumber } from '@/lib/format'
 
 const STARS = [5, 4, 3, 2, 1] as const
 
@@ -20,7 +20,7 @@ export function RatingSummary({ avgStars, totalCount, starCounts = {} }: RatingS
       <div className="flex flex-col items-center rounded-lg border border-border bg-background px-6 py-4 text-center">
         <p className="sr-only">{t('summary.average')}</p>
         <div className="flex items-baseline gap-1">
-          <span className="text-3xl font-bold text-foreground tabular-nums">{avgStars.toFixed(1)}</span>
+          <span className="text-3xl font-bold text-foreground tabular-nums">{formatDecimal(avgStars)}</span>
           <Star aria-hidden="true" className="size-5 fill-current text-amber-500" />
         </div>
         <p className="mt-1 text-xs text-muted-foreground tabular-nums">

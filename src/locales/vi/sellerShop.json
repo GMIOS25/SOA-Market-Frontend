@@ -80,7 +80,7 @@
   },
   "admin": {
     "title": "Duyệt hồ sơ nhà bán",
-    "subtitle": "Hồ sơ cũ nhất hiển thị trước. Duyệt sẽ tạo gian hàng ACTIVE và cấp vai trò Nhà bán.",
+    "subtitle": "Hồ sơ cũ nhất hiển thị trước. Duyệt sẽ mở gian hàng và cấp vai trò Nhà bán cho người nộp.",
     "tabs": {
       "label": "Lọc theo trạng thái",
       "PENDING": "Chờ duyệt",
@@ -124,7 +124,7 @@
     },
     "approveDialog": {
       "title": "Duyệt hồ sơ {{shopName}}",
-      "description": "Gian hàng sẽ được tạo ở trạng thái ACTIVE và tài khoản người nộp được cấp vai trò Nhà bán.",
+      "description": "Gian hàng sẽ được mở hoạt động ngay và tài khoản người nộp được cấp vai trò Nhà bán.",
       "noteLabel": "Ghi chú (không bắt buộc)",
       "notePlaceholder": "VD: Hồ sơ đầy đủ, thông tin khớp với CCCD.",
       "noteTooLong": "Ghi chú tối đa {{max}} ký tự",
@@ -358,8 +358,6 @@
         "price_asc": "Giá tăng dần",
         "price_desc": "Giá giảm dần"
       },
-      "outOfStock": "Hết hàng",
-      "soldCount": "Đã bán {{count}}",
       "empty": "Gian hàng hiện chưa có sản phẩm nào đang bán.",
       "loadError": "Tạm thời không thể tải danh sách sản phẩm của gian hàng.",
       "pagination": {

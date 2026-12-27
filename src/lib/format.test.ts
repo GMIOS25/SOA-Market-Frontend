@@ -4,6 +4,7 @@ import {
   formatDate,
   formatDateTime,
   formatDateTimeFull,
+  formatDecimal,
   formatNumber,
   formatRelative,
   formatVnd,
@@ -27,6 +28,14 @@ describe('formatVnd', () => {
 describe('formatNumber', () => {
   it('groups thousands with dots', () => {
     expect(formatNumber(50_000)).toBe('50.000')
+  })
+})
+
+describe('formatDecimal', () => {
+  it('uses the Vietnamese decimal comma with the requested number of digits', () => {
+    expect(formatDecimal(4.75)).toBe('4,8')
+    expect(formatDecimal(0)).toBe('0,0')
+    expect(formatDecimal(4.678, 2)).toBe('4,68')
   })
 })
 

@@ -61,6 +61,9 @@ export const STATUS_TONES = {
   RETURNED: 'danger',
   ESCALATED: 'danger',
   HIDDEN: 'danger',
+  // Ngoại lệ đối soát (SVC-RPT)
+  OPEN: 'warning',
+  RESOLVED: 'success',
 } as const satisfies Record<string, StatusTone>
 
 export type KnownStatus = keyof typeof STATUS_TONES

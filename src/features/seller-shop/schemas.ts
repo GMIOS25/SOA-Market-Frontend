@@ -205,12 +205,10 @@ export function createPickupAddressSchema(t: TFunction<'sellerShop'>) {
         t('sellerShop.validation.wardRequired'),
         t('sellerShop.validation.areaMax', { max: PICKUP_AREA_MAX }),
       )
-      checkRequired(
-        'district',
-        PICKUP_AREA_MAX,
-        t('sellerShop.validation.districtRequired'),
-        t('sellerShop.validation.areaMax', { max: PICKUP_AREA_MAX }),
-      )
+      const districtLen = [...values.district.trim()].length
+      if (districtLen > PICKUP_AREA_MAX) {
+        issue('district', t('sellerShop.validation.areaMax', { max: PICKUP_AREA_MAX }))
+      }
       checkRequired(
         'province',
         PICKUP_AREA_MAX,

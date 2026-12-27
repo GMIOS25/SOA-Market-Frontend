@@ -102,6 +102,19 @@ export async function mockApi(page: Target, role: AuditRole) {
       summary: { avgStars: 0, totalCount: 0, starCounts: {} },
     }),
     'GET /v1/users/me': () => (role === 'GUEST' ? null : sessionUser(role)),
+    'GET /v1/locations/provinces': () => ({
+      data: [
+        { code: '30', name: 'Hồ Chí Minh', fullName: 'Thành phố Hồ Chí Minh', slug: 'ho-chi-minh', type: 'city', isCentral: true },
+        { code: '01', name: 'Hà Nội', fullName: 'Thành phố Hà Nội', slug: 'ha-noi', type: 'city', isCentral: true },
+        { code: '12', name: 'Đà Nẵng', fullName: 'Thành phố Đà Nẵng', slug: 'da-nang', type: 'city', isCentral: true },
+      ],
+    }),
+    'GET /v1/locations/provinces/30/wards': () => ({
+      data: [
+        { code: '00002', provinceCode: '30', name: 'Dĩ An', fullName: 'Phường Dĩ An', displayFullName: 'Phường Dĩ An, Thành phố Hồ Chí Minh', slug: 'di-an', type: 'ward' },
+        { code: '00077', provinceCode: '30', name: 'Thủ Đức', fullName: 'Phường Thủ Đức', displayFullName: 'Phường Thủ Đức, Thành phố Hồ Chí Minh', slug: 'thu-duc', type: 'ward' },
+      ],
+    }),
     // Endpoint trả 1 object (không phải danh sách) — danh sách rỗng chung sẽ làm trang crash.
     'GET /v1/seller/shop': () => ({
       shopId: SHOP_ID,

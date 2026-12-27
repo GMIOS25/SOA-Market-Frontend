@@ -23,11 +23,37 @@ const BUYER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const ADDR_1_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const ADDR_2_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 
+const MOCK_PROVINCES = [
+  { code: '30', name: 'Hồ Chí Minh', fullName: 'Thành phố Hồ Chí Minh', slug: 'ho-chi-minh', type: 'city', isCentral: true },
+  { code: '12', name: 'Đà Nẵng', fullName: 'Thành phố Đà Nẵng', slug: 'da-nang', type: 'city', isCentral: true },
+]
+
+const MOCK_WARDS: Record<string, SvcIdn.components['schemas']['WardDTO'][]> = {
+  '30': [
+    { code: '00002', provinceCode: '30', name: 'Dĩ An', fullName: 'Phường Dĩ An', displayFullName: 'Phường Dĩ An, Thành phố Hồ Chí Minh', slug: 'di-an', type: 'ward' },
+    { code: '00077', provinceCode: '30', name: 'Thủ Đức', fullName: 'Phường Thủ Đức', displayFullName: 'Phường Thủ Đức, Thành phố Hồ Chí Minh', slug: 'thu-duc', type: 'ward' },
+  ],
+  '12': [
+    { code: '00048', provinceCode: '12', name: 'Hải Châu', fullName: 'Phường Hải Châu', displayFullName: 'Phường Hải Châu, Thành phố Đà Nẵng', slug: 'hai-chau', type: 'ward' },
+  ],
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },
   })
+}
+
+function mockLocations(path: string): Response | null {
+  if (path === '/v1/locations/provinces') {
+    return jsonResponse({ data: MOCK_PROVINCES })
+  }
+  const match = /^\/v1\/locations\/provinces\/([^/]+)\/wards$/.exec(path)
+  if (match) {
+    return jsonResponse({ data: MOCK_WARDS[match[1] ?? ''] ?? [] })
+  }
+  return null
 }
 
 function makeAddress(overrides: Partial<AddressDTO> = {}): AddressDTO {
@@ -37,8 +63,8 @@ function makeAddress(overrides: Partial<AddressDTO> = {}): AddressDTO {
     receiver: 'Nguyễn Khánh Dương',
     phone: '0901234567',
     line: '01 Võ Văn Ngân',
-    ward: 'Phường Linh Chiểu',
-    district: 'TP. Thủ Đức',
+    ward: 'Phường Thủ Đức',
+    district: '',
     province: 'TP. Hồ Chí Minh',
     isDefault: true,
     createdAt: '2026-11-20T00:00:00Z',
@@ -85,14 +111,16 @@ afterEach(() => {
   cleanup()
 })
 
-describe('AddressesPage (/account/addresses — REQ-QOL-007 A1)', () => {
-  it('creates an address via cascading searchable selectboxes and sends canonical names', async () => {
+describe('AddressesPage (/account/addresses — 2-tier backend locations)', () => {
+  it('creates an address via 2-tier cascading selectboxes and sends empty district', async () => {
     let createdPayload: Record<string, unknown> | null = null
     const list: AddressDTO[] = []
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const req = input as Request
       const path = new URL(req.url, 'http://localhost').pathname
+      const locRes = mockLocations(path)
+      if (locRes) return locRes
       if (path === '/v1/users/me/addresses' && req.method === 'GET') {
         return jsonResponse({ data: [...list] })
       }
@@ -104,7 +132,7 @@ describe('AddressesPage (/account/addresses — REQ-QOL-007 A1)', () => {
           phone: String(createdPayload.phone),
           line: String(createdPayload.line),
           province: String(createdPayload.province),
-          district: String(createdPayload.district),
+          district: String(createdPayload.district ?? ''),
           ward: String(createdPayload.ward),
           isDefault: Boolean(createdPayload.isDefault),
         })
@@ -122,24 +150,20 @@ describe('AddressesPage (/account/addresses — REQ-QOL-007 A1)', () => {
 
     const dialog = await screen.findByRole('dialog')
     const provinceBtn = within(dialog).getByRole('combobox', { name: 'Tỉnh/Thành phố' }) as HTMLButtonElement
-    const districtBtn = within(dialog).getByRole('combobox', { name: 'Quận/Huyện' }) as HTMLButtonElement
     const wardBtn = within(dialog).getByRole('combobox', { name: 'Phường/Xã' }) as HTMLButtonElement
 
     await waitFor(() => expect(provinceBtn.disabled).toBe(false))
-    expect(districtBtn.disabled).toBe(true)
     expect(wardBtn.disabled).toBe(true)
+    expect(wardBtn.textContent).toContain('Chọn Tỉnh/Thành phố trước')
 
     await user.click(provinceBtn)
     await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Tỉnh/Thành phố' }), 'da nang')
     await user.click(within(dialog).getByRole('option', { name: 'Thành phố Đà Nẵng' }))
 
-    await user.click(districtBtn)
-    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Quận/Huyện' }), 'hai chau')
-    await user.click(within(dialog).getByRole('option', { name: 'Quận Hải Châu' }))
-
+    await waitFor(() => expect(wardBtn.disabled).toBe(false))
     await user.click(wardBtn)
-    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Phường/Xã' }), 'thach thang')
-    await user.click(within(dialog).getByRole('option', { name: 'Phường Thạch Thang' }))
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Phường/Xã' }), 'hai chau')
+    await user.click(within(dialog).getByRole('option', { name: 'Phường Hải Châu' }))
 
     await user.type(within(dialog).getByLabelText('Số nhà, tên đường'), '52 Bạch Đằng')
     await user.click(within(dialog).getByRole('button', { name: 'Lưu địa chỉ' }))
@@ -147,19 +171,22 @@ describe('AddressesPage (/account/addresses — REQ-QOL-007 A1)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(createdPayload).toMatchObject({
       province: 'Thành phố Đà Nẵng',
-      district: 'Quận Hải Châu',
-      ward: 'Phường Thạch Thang',
+      district: '',
+      ward: 'Phường Hải Châu',
       line: '52 Bạch Đằng',
     })
+    expect(screen.getByText('52 Bạch Đằng, Phường Hải Châu, Thành phố Đà Nẵng')).toBeTruthy()
   })
 
-  it('hydrates legacy address values in edit mode and submits updated cascading selection', async () => {
+  it('hydrates legacy province in edit mode and submits updated 2-tier selection', async () => {
     let updatedPayload: Record<string, unknown> | null = null
     const existing = makeAddress()
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const req = input as Request
       const path = new URL(req.url, 'http://localhost').pathname
+      const locRes = mockLocations(path)
+      if (locRes) return locRes
       if (path === '/v1/users/me/addresses' && req.method === 'GET') {
         return jsonResponse({ data: [existing] })
       }
@@ -178,31 +205,21 @@ describe('AddressesPage (/account/addresses — REQ-QOL-007 A1)', () => {
 
     const dialog = await screen.findByRole('dialog')
     const provinceBtn = within(dialog).getByRole('combobox', { name: 'Tỉnh/Thành phố' }) as HTMLButtonElement
-    const districtBtn = within(dialog).getByRole('combobox', { name: 'Quận/Huyện' }) as HTMLButtonElement
     const wardBtn = within(dialog).getByRole('combobox', { name: 'Phường/Xã' }) as HTMLButtonElement
 
     await waitFor(() => expect(provinceBtn.textContent).toContain('Thành phố Hồ Chí Minh'))
-    expect(districtBtn.disabled).toBe(false)
-    expect(districtBtn.textContent).toContain('Thành phố Thủ Đức')
-    expect(wardBtn.disabled).toBe(false)
-    expect(wardBtn.textContent).toContain('Phường Linh Chiểu')
-
-    // Change District -> Ward resets, select new Ward
-    await user.click(districtBtn)
-    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Quận/Huyện' }), 'quan 1')
-    await user.click(within(dialog).getByRole('option', { name: 'Quận 1' }))
-    expect(wardBtn.textContent).toContain('Chọn Phường/Xã')
+    await waitFor(() => expect(wardBtn.disabled).toBe(false))
+    expect(wardBtn.textContent).toContain('Phường Thủ Đức')
 
     await user.click(wardBtn)
-    await user.click(within(dialog).getByRole('option', { name: 'Phường Bến Thành' }))
-
+    await user.click(within(dialog).getByRole('option', { name: 'Phường Dĩ An' }))
     await user.click(within(dialog).getByRole('button', { name: 'Lưu địa chỉ' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(updatedPayload).toMatchObject({
       province: 'Thành phố Hồ Chí Minh',
-      district: 'Quận 1',
-      ward: 'Phường Bến Thành',
+      district: '',
+      ward: 'Phường Dĩ An',
     })
   })
 
@@ -210,6 +227,8 @@ describe('AddressesPage (/account/addresses — REQ-QOL-007 A1)', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const req = input as Request
       const path = new URL(req.url, 'http://localhost').pathname
+      const locRes = mockLocations(path)
+      if (locRes) return locRes
       if (path === '/v1/users/me/addresses' && req.method === 'GET') {
         return jsonResponse({ data: [] })
       }
@@ -237,24 +256,22 @@ describe('AddressesPage (/account/addresses — REQ-QOL-007 A1)', () => {
 
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(within(dialog).getByText('Vui lòng chọn Tỉnh/Thành phố')).toBeTruthy()
-    expect(within(dialog).getByText('Vui lòng chọn Quận/Huyện')).toBeTruthy()
     expect(within(dialog).getByText('Vui lòng chọn Phường/Xã')).toBeTruthy()
     expect(within(dialog).getByRole('combobox', { name: 'Tỉnh/Thành phố' }).getAttribute('aria-invalid')).toBe('true')
 
-    // Fill all fields -> trigger backend 422 mapping on ward
     await waitFor(() =>
       expect((within(dialog).getByRole('combobox', { name: 'Tỉnh/Thành phố' }) as HTMLButtonElement).disabled).toBe(false),
     )
     await user.click(within(dialog).getByRole('combobox', { name: 'Tỉnh/Thành phố' }))
     await user.click(within(dialog).getByRole('option', { name: 'Thành phố Hồ Chí Minh' }))
-    await user.click(within(dialog).getByRole('combobox', { name: 'Quận/Huyện' }))
-    await user.click(within(dialog).getByRole('option', { name: 'Quận 1' }))
-    await user.click(within(dialog).getByRole('combobox', { name: 'Phường/Xã' }))
-    await user.click(within(dialog).getByRole('option', { name: 'Phường Bến Nghé' }))
+    const wardBtn = within(dialog).getByRole('combobox', { name: 'Phường/Xã' }) as HTMLButtonElement
+    await waitFor(() => expect(wardBtn.disabled).toBe(false))
+    await user.click(wardBtn)
+    await user.click(within(dialog).getByRole('option', { name: 'Phường Dĩ An' }))
     await user.type(within(dialog).getByLabelText('Số nhà, tên đường'), '123 Lê Lợi')
     await user.click(within(dialog).getByRole('button', { name: 'Lưu địa chỉ' }))
 
     expect(await within(dialog).findByText('Phường/Xã không khớp hệ thống vận chuyển')).toBeTruthy()
-    expect(within(dialog).getByRole('combobox', { name: 'Phường/Xã' }).getAttribute('aria-invalid')).toBe('true')
+    expect(wardBtn.getAttribute('aria-invalid')).toBe('true')
   })
 })

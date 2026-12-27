@@ -18,7 +18,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { addressSchema, type AddressFormValues } from '@/features/auth-profile/schemas'
 import { cn } from '@/lib/utils'
-import type { VietnamAddressLoader } from '@/lib/vietnam-addresses'
+import type { ProvincesLoader, WardsLoader } from '@/lib/vietnam-addresses'
 import { apiCreateAddress, type AddressDTO, type AddressListResponse } from '../api'
 
 export type AddAddressDialogProps = {
@@ -29,7 +29,8 @@ export type AddAddressDialogProps = {
   defaultIsDefault?: boolean
   onCreated: (address: AddressDTO) => void
   /** Cho phép truyền loader tùy chỉnh (phục vụ kiểm thử luồng tải lỗi / thử tải lại). */
-  addressLoader?: VietnamAddressLoader
+  provincesLoader?: ProvincesLoader
+  wardsLoader?: WardsLoader
 }
 
 const inputBaseClass =
@@ -45,7 +46,8 @@ export function AddAddressDialog({
   defaultPhone = '',
   defaultIsDefault = false,
   onCreated,
-  addressLoader,
+  provincesLoader,
+  wardsLoader,
 }: AddAddressDialogProps) {
   const { t } = useTranslation('checkout')
   const queryClient = useQueryClient()
@@ -131,23 +133,16 @@ export function AddAddressDialog({
 
   function handleAddressChange(next: VietnamAddressValue) {
     const currentProvince = form.getValues('province')
-    const currentDistrict = form.getValues('district')
 
     if (next.province !== currentProvince) {
       form.setValue('province', next.province, { shouldDirty: true, shouldValidate: true })
-      form.setValue('district', next.district, { shouldDirty: true, shouldValidate: false })
+      form.setValue('district', next.district ?? '', { shouldDirty: true, shouldValidate: false })
       form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: false })
       form.clearErrors(['district', 'ward'])
       return
     }
 
-    if (next.district !== currentDistrict) {
-      form.setValue('district', next.district, { shouldDirty: true, shouldValidate: true })
-      form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: false })
-      form.clearErrors('ward')
-      return
-    }
-
+    form.setValue('district', next.district ?? '', { shouldDirty: true, shouldValidate: false })
     form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: true })
   }
 
@@ -244,16 +239,15 @@ export function AddAddressDialog({
             onChange={handleAddressChange}
             errors={{
               province: errors.province?.message,
-              district: errors.district?.message,
               ward: errors.ward?.message,
             }}
             disabled={createMutation.isPending}
             labels={{
               province: t('checkout.addressModal.province'),
-              district: t('checkout.addressModal.district'),
               ward: t('checkout.addressModal.ward'),
             }}
-            loader={addressLoader}
+            provincesLoader={provincesLoader}
+            wardsLoader={wardsLoader}
           />
 
           <div className="space-y-1">

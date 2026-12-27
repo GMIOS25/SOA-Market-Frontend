@@ -27,6 +27,7 @@ import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuthSession } from '@/lib/auth/session'
 import { formatTime, formatVnd } from '@/lib/format'
+import { formatAddressLine } from '@/lib/vietnam-addresses'
 import { cn } from '@/lib/utils'
 import {
   apiGetCheckoutSummary,
@@ -369,7 +370,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
                         )}
                       </div>
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        {selectedAddress.line}, {selectedAddress.ward}, {selectedAddress.district}, {selectedAddress.province}
+                        {formatAddressLine(selectedAddress)}
                       </p>
                     </div>
                   </div>
@@ -418,7 +419,7 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
                                 )}
                               </div>
                               <p className="text-xs leading-relaxed text-muted-foreground">
-                                {addr.line}, {addr.ward}, {addr.district}, {addr.province}
+                                {formatAddressLine(addr)}
                               </p>
                             </div>
                           </label>

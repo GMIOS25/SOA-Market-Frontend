@@ -83,7 +83,7 @@ export const addressSchema = z.object({
   phone: phoneSchema,
   line: z.string().trim().min(3, 'Địa chỉ chi tiết tối thiểu 3 ký tự').max(255, 'Địa chỉ chi tiết tối đa 255 ký tự'),
   ward: z.string().trim().min(1, 'Vui lòng chọn Phường/Xã'),
-  district: z.string().trim().min(1, 'Vui lòng chọn Quận/Huyện'),
+  district: z.string().trim().max(100, 'Quận/Huyện tối đa 100 ký tự'),
   province: z.string().trim().min(1, 'Vui lòng chọn Tỉnh/Thành phố'),
   isDefault: z.boolean(),
 })

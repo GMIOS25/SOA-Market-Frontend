@@ -1,47 +1,48 @@
+import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { SearchableCombobox, type ComboboxOption } from '@/components/ui/searchable-combobox'
 import {
+  apiListProvinces,
+  apiListWardsByProvince,
   findMatchedLocation,
-  loadVietnamAddresses,
-  type VietnamAddressLoader,
-  type VietnamProvince,
+  type ProvincesLoader,
+  type WardsLoader,
 } from '@/lib/vietnam-addresses'
 import { cn } from '@/lib/utils'
 
 export type VietnamAddressValue = {
   province: string
-  district: string
+  district?: string
   ward: string
 }
 
 export type VietnamAddressErrors = {
   province?: string
-  district?: string
   ward?: string
 }
 
 export type VietnamAddressSelectProps = {
   idPrefix?: string
   value: VietnamAddressValue
-  onChange: (next: VietnamAddressValue) => void
+  onChange: (next: { province: string; district: string; ward: string }) => void
   errors?: VietnamAddressErrors
   disabled?: boolean
   labels?: {
     province?: string
-    district?: string
     ward?: string
   }
-  loader?: VietnamAddressLoader
+  provincesLoader?: ProvincesLoader
+  wardsLoader?: WardsLoader
   className?: string
 }
 
 /**
- * Bộ 3 Selectbox phân cấp Tỉnh/Thành phố → Quận/Huyện → Phường/Xã có tìm kiếm nhanh tiếng Việt (REQ-QOL-007).
- * Dùng chung cho modal thêm địa chỉ ở `/checkout` và trang quản lý sổ địa chỉ `/account/addresses`.
+ * Bộ 2 Selectbox phân cấp Tỉnh/Thành phố → Phường/Xã theo mô hình hành chính 2 cấp (34 Tỉnh/TP, 3.320 Phường/Xã).
+ * Dữ liệu được nạp trực tiếp từ API backend (`GET /v1/locations/provinces`, `GET /v1/locations/provinces/{code}/wards`).
  */
 export function VietnamAddressSelect({
   idPrefix,
@@ -50,83 +51,69 @@ export function VietnamAddressSelect({
   errors,
   disabled = false,
   labels,
-  loader,
+  provincesLoader,
+  wardsLoader,
   className,
 }: VietnamAddressSelectProps) {
   const { t } = useTranslation()
   const generatedId = useId()
   const prefix = idPrefix ?? generatedId
 
-  const [provinces, setProvinces] = useState<VietnamProvince[]>([])
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [attempt, setAttempt] = useState(0)
+  const provincesQuery = useQuery({
+    queryKey: ['locations', 'provinces'],
+    queryFn: () => (provincesLoader ? provincesLoader() : apiListProvinces()),
+    staleTime: Infinity,
+    retry: false,
+  })
 
-  useEffect(() => {
-    let cancelled = false
-    loadVietnamAddresses(loader)
-      .then((data) => {
-        if (cancelled) return
-        setProvinces(data)
-        setStatus('ready')
-      })
-      .catch(() => {
-        if (cancelled) return
-        setStatus('error')
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [loader, attempt])
+  const provinces = useMemo(() => provincesQuery.data ?? [], [provincesQuery.data])
 
   const matchedProvince = useMemo(
     () => findMatchedLocation(provinces, value.province),
     [provinces, value.province],
   )
-  const districts = useMemo(() => matchedProvince?.districts ?? [], [matchedProvince])
 
-  const matchedDistrict = useMemo(
-    () => findMatchedLocation(districts, value.district),
-    [districts, value.district],
-  )
-  const wards = useMemo(() => matchedDistrict?.wards ?? [], [matchedDistrict])
+  const wardsQuery = useQuery({
+    queryKey: ['locations', 'wards', matchedProvince?.code ?? ''],
+    queryFn: () =>
+      wardsLoader
+        ? wardsLoader(matchedProvince!.code)
+        : apiListWardsByProvince(matchedProvince!.code),
+    enabled: Boolean(matchedProvince?.code),
+    staleTime: Infinity,
+    retry: false,
+  })
+
+  const wards = useMemo(() => wardsQuery.data ?? [], [wardsQuery.data])
 
   const matchedWard = useMemo(() => findMatchedLocation(wards, value.ward), [wards, value.ward])
 
   const provinceOptions = useMemo<ComboboxOption[]>(
-    () => provinces.map((p) => ({ value: p.name, label: p.name, searchText: p.searchText })),
+    () => provinces.map((p) => ({ value: p.fullName, label: p.fullName, searchText: p.searchText })),
     [provinces],
   )
-  const districtOptions = useMemo<ComboboxOption[]>(
-    () => districts.map((d) => ({ value: d.name, label: d.name, searchText: d.searchText })),
-    [districts],
-  )
   const wardOptions = useMemo<ComboboxOption[]>(
-    () => wards.map((w) => ({ value: w.name, label: w.name, searchText: w.searchText })),
+    () => wards.map((w) => ({ value: w.fullName, label: w.fullName, searchText: w.searchText })),
     [wards],
   )
 
   const provinceLabel = labels?.province ?? t('vietnamAddress.province')
-  const districtLabel = labels?.district ?? t('vietnamAddress.district')
   const wardLabel = labels?.ward ?? t('vietnamAddress.ward')
 
   const provinceId = `${prefix}-province`
-  const districtId = `${prefix}-district`
   const wardId = `${prefix}-ward`
 
-  const isLoading = status === 'loading'
-  const isReady = status === 'ready'
-
-  function handleRetry() {
-    setStatus('loading')
-    setAttempt((n) => n + 1)
-  }
+  const provincesLoading = provincesQuery.isLoading
+  const provincesReady = provincesQuery.isSuccess
+  const wardsLoading = Boolean(matchedProvince) && wardsQuery.isLoading
+  const wardsReady = Boolean(matchedProvince) && wardsQuery.isSuccess
 
   function handleProvinceChange(nextProvince: string) {
-    if (matchedProvince && matchedProvince.name === nextProvince) {
+    if (matchedProvince && matchedProvince.fullName === nextProvince) {
       if (value.province !== nextProvince) {
         onChange({
           province: nextProvince,
-          district: value.district,
+          district: value.district ?? '',
           ward: value.ward,
         })
       }
@@ -135,32 +122,17 @@ export function VietnamAddressSelect({
     onChange({ province: nextProvince, district: '', ward: '' })
   }
 
-  function handleDistrictChange(nextDistrict: string) {
-    const parentProvince = matchedProvince?.name ?? value.province
-    if (matchedDistrict && matchedDistrict.name === nextDistrict) {
-      if (value.district !== nextDistrict || value.province !== parentProvince) {
-        onChange({
-          province: parentProvince,
-          district: nextDistrict,
-          ward: value.ward,
-        })
-      }
-      return
-    }
-    onChange({ province: parentProvince, district: nextDistrict, ward: '' })
-  }
-
   function handleWardChange(nextWard: string) {
     onChange({
-      province: matchedProvince?.name ?? value.province,
-      district: matchedDistrict?.name ?? value.district,
+      province: matchedProvince?.fullName ?? value.province,
+      district: '',
       ward: nextWard,
     })
   }
 
   return (
     <div className={cn('space-y-3', className)}>
-      {status === 'error' && (
+      {provincesQuery.isError && (
         <div
           role="alert"
           className="flex flex-col gap-2 rounded-md border border-status-danger-border bg-status-danger px-3 py-2.5 text-xs text-status-danger-foreground sm:flex-row sm:items-center sm:justify-between"
@@ -169,7 +141,13 @@ export function VietnamAddressSelect({
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             <span>{t('vietnamAddress.loadError')}</span>
           </p>
-          <Button type="button" variant="outline" size="sm" onClick={handleRetry} className="shrink-0 bg-card text-foreground">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void provincesQuery.refetch()}
+            className="shrink-0 bg-card text-foreground"
+          >
             <RefreshCw aria-hidden="true" />
             {t('vietnamAddress.retryLoad')}
           </Button>
@@ -180,17 +158,21 @@ export function VietnamAddressSelect({
         <Label htmlFor={provinceId}>{provinceLabel}</Label>
         <SearchableCombobox
           id={provinceId}
-          value={matchedProvince?.name ?? value.province}
-          displayValue={matchedProvince?.name ?? value.province}
+          value={matchedProvince?.fullName ?? value.province}
+          displayValue={matchedProvince?.fullName ?? value.province}
           options={provinceOptions}
           onValueChange={handleProvinceChange}
-          placeholder={isLoading ? t('vietnamAddress.loading') : t('vietnamAddress.provincePlaceholder')}
+          placeholder={
+            provincesLoading
+              ? t('vietnamAddress.loadingProvinces')
+              : t('vietnamAddress.provincePlaceholder')
+          }
           searchPlaceholder={t('vietnamAddress.searchPlaceholder')}
           searchAriaLabel={t('vietnamAddress.searchAriaLabel', { label: provinceLabel })}
           clearSearchLabel={t('vietnamAddress.clearSearch')}
           emptyMessage={t('vietnamAddress.emptyResult')}
-          disabled={disabled || !isReady}
-          loading={isLoading}
+          disabled={disabled || !provincesReady}
+          loading={provincesLoading}
           invalid={Boolean(errors?.province)}
           describedBy={errors?.province ? `${provinceId}-err` : undefined}
         />
@@ -201,52 +183,49 @@ export function VietnamAddressSelect({
         )}
       </div>
 
-      <div className="space-y-1">
-        <Label htmlFor={districtId}>{districtLabel}</Label>
-        <SearchableCombobox
-          id={districtId}
-          value={matchedDistrict?.name ?? value.district}
-          displayValue={matchedDistrict?.name ?? (matchedProvince ? value.district : '')}
-          options={districtOptions}
-          onValueChange={handleDistrictChange}
-          placeholder={
-            !matchedProvince
-              ? t('vietnamAddress.districtDisabledPlaceholder')
-              : t('vietnamAddress.districtPlaceholder')
-          }
-          searchPlaceholder={t('vietnamAddress.searchPlaceholder')}
-          searchAriaLabel={t('vietnamAddress.searchAriaLabel', { label: districtLabel })}
-          clearSearchLabel={t('vietnamAddress.clearSearch')}
-          emptyMessage={t('vietnamAddress.emptyResult')}
-          disabled={disabled || !isReady || !matchedProvince}
-          invalid={Boolean(errors?.district)}
-          describedBy={errors?.district ? `${districtId}-err` : undefined}
-        />
-        {errors?.district && (
-          <p id={`${districtId}-err`} className="text-xs text-status-danger-foreground">
-            {errors.district}
+      {wardsQuery.isError && matchedProvince && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-md border border-status-danger-border bg-status-danger px-3 py-2.5 text-xs text-status-danger-foreground sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="flex items-start gap-2 font-medium">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <span>{t('vietnamAddress.loadWardsError')}</span>
           </p>
-        )}
-      </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void wardsQuery.refetch()}
+            className="shrink-0 bg-card text-foreground"
+          >
+            <RefreshCw aria-hidden="true" />
+            {t('vietnamAddress.retryLoad')}
+          </Button>
+        </div>
+      )}
 
       <div className="space-y-1">
         <Label htmlFor={wardId}>{wardLabel}</Label>
         <SearchableCombobox
           id={wardId}
-          value={matchedWard?.name ?? value.ward}
-          displayValue={matchedWard?.name ?? (matchedDistrict ? value.ward : '')}
+          value={matchedWard?.fullName ?? value.ward}
+          displayValue={matchedWard?.fullName ?? (matchedProvince ? value.ward : '')}
           options={wardOptions}
           onValueChange={handleWardChange}
           placeholder={
-            !matchedDistrict
+            !matchedProvince
               ? t('vietnamAddress.wardDisabledPlaceholder')
-              : t('vietnamAddress.wardPlaceholder')
+              : wardsLoading
+                ? t('vietnamAddress.loadingWards')
+                : t('vietnamAddress.wardPlaceholder')
           }
           searchPlaceholder={t('vietnamAddress.searchPlaceholder')}
           searchAriaLabel={t('vietnamAddress.searchAriaLabel', { label: wardLabel })}
           clearSearchLabel={t('vietnamAddress.clearSearch')}
           emptyMessage={t('vietnamAddress.emptyResult')}
-          disabled={disabled || !isReady || !matchedDistrict}
+          disabled={disabled || !wardsReady}
+          loading={wardsLoading}
           invalid={Boolean(errors?.ward)}
           describedBy={errors?.ward ? `${wardId}-err` : undefined}
         />

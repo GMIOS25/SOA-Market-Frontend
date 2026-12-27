@@ -120,7 +120,7 @@ export function toAddressSnapshot(address: AddressDTO): AddressSnapshot {
     phone: address.phone,
     line: address.line,
     ward: address.ward,
-    district: address.district,
+    district: address.district ?? '',
     province: address.province,
   }
 }

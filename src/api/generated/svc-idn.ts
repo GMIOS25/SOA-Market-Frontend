@@ -224,6 +224,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/locations/provinces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách 34 Tỉnh/Thành phố (mô hình hành chính 2 cấp) */
+        get: operations["locations-list-provinces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/locations/provinces/{code}/wards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách Phường/Xã/Đặc khu trực thuộc Tỉnh/Thành phố */
+        get: operations["locations-list-wards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/users/me": {
         parameters: {
             query?: never;
@@ -318,7 +352,8 @@ export interface components {
              * @example https://example.com/schemas/AddressBody.json
              */
             readonly $schema?: string;
-            district: string;
+            /** @description Quận/Huyện (tùy chọn theo mô hình hành chính 2 cấp) */
+            district?: string;
             isDefault: boolean;
             line: string;
             phone: string;
@@ -498,6 +533,23 @@ export interface components {
             /** Format: int64 */
             totalPages: number;
         };
+        ProvinceDTO: {
+            code: string;
+            fullName: string;
+            isCentral: boolean;
+            name: string;
+            slug: string;
+            type: string;
+        };
+        ProvinceListResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ProvinceListResponseBody.json
+             */
+            readonly $schema?: string;
+            data: components["schemas"]["ProvinceDTO"][] | null;
+        };
         RefreshRequestBody: {
             /**
              * Format: uri
@@ -625,6 +677,24 @@ export interface components {
             message: string;
             status: string;
             userId: string;
+        };
+        WardDTO: {
+            code: string;
+            displayFullName: string;
+            fullName: string;
+            name: string;
+            provinceCode: string;
+            slug: string;
+            type: string;
+        };
+        WardListResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WardListResponseBody.json
+             */
+            readonly $schema?: string;
+            data: components["schemas"]["WardDTO"][] | null;
         };
     };
     responses: never;
@@ -1055,6 +1125,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthTokensResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "locations-list-provinces": {
+        parameters: {
+            query?: {
+                /** @description Từ khóa tìm nhanh tên Tỉnh/Thành phố (có dấu hoặc không dấu) */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvinceListResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "locations-list-wards": {
+        parameters: {
+            query?: {
+                /** @description Từ khóa tìm nhanh tên Phường/Xã (có dấu hoặc không dấu) */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Mã Tỉnh/Thành phố (VD: 30) */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WardListResponseBody"];
                 };
             };
             /** @description Error */

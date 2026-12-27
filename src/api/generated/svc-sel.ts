@@ -427,7 +427,7 @@ export interface components {
              */
             readonly $schema?: string;
             contactName: string;
-            district: string;
+            district?: string;
             line: string;
             phone: string;
             province: string;

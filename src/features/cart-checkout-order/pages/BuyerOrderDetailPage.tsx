@@ -31,6 +31,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime, formatDateTimeFull, formatVnd } from '@/lib/format'
+import { formatAddressLine } from '@/lib/vietnam-addresses'
 import { computeRefundBreakdown } from '@/lib/refund'
 import {
   apiBuyerCancelSellerOrder,
@@ -629,8 +630,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
               <p className="font-semibold text-foreground">{order.deliveryAddress.contactName}</p>
               <p className="font-mono text-xs text-muted-foreground">{order.deliveryAddress.phone}</p>
               <p className="text-muted-foreground">
-                {order.deliveryAddress.line}, {order.deliveryAddress.ward}, {order.deliveryAddress.district},{' '}
-                {order.deliveryAddress.province}
+                {formatAddressLine(order.deliveryAddress)}
               </p>
             </div>
           </DisclosurePanel>

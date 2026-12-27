@@ -1,34 +1,30 @@
-export type RawVietnamAddressTuple = [string, Array<[string, string[]]>]
+import { createApiClient } from '@/api/client'
+import { unwrap } from '@/api/errors'
+import type { SvcIdn } from '@/api/generated'
 
-export type VietnamWard = {
-  name: string
-  searchText: string
+export type ProvinceDTO = SvcIdn.components['schemas']['ProvinceDTO']
+export type WardDTO = SvcIdn.components['schemas']['WardDTO']
+
+export type LocationProvince = ProvinceDTO & {
   normalizedName: string
   canonicalKey: string
+  searchText: string
 }
 
-export type VietnamDistrict = {
-  name: string
-  searchText: string
+export type LocationWard = WardDTO & {
   normalizedName: string
   canonicalKey: string
-  wards: VietnamWard[]
-}
-
-export type VietnamProvince = {
-  name: string
   searchText: string
-  normalizedName: string
-  canonicalKey: string
-  districts: VietnamDistrict[]
 }
 
-export type VietnamAddressLoader = () => Promise<VietnamProvince[]>
+export type ProvincesLoader = () => Promise<LocationProvince[]>
+export type WardsLoader = (provinceCode: string) => Promise<LocationWard[]>
 
 const ADMIN_PREFIX_TOKENS: ReadonlyArray<readonly string[]> = [
   ['thanh', 'pho'],
   ['thi', 'xa'],
   ['thi', 'tran'],
+  ['dac', 'khu'],
   ['tp'],
   ['tinh'],
   ['quan'],
@@ -78,6 +74,8 @@ const PROVINCE_SEARCH_ALIASES: Record<string, readonly string[]> = {
   thuathienhue: ['thua thien hue', 'hue'],
 }
 
+const locationsClient = createApiClient<SvcIdn.paths>()
+
 /** Chuẩn hóa chuỗi tiếng Việt để tìm kiếm không phân biệt dấu, chữ hoa/thường và ký tự đặc biệt. */
 export function normalizeVietnameseSearch(raw: string): string {
   return raw
@@ -90,7 +88,7 @@ export function normalizeVietnameseSearch(raw: string): string {
     .trim()
 }
 
-/** Mở rộng tiền tố viết tắt phổ biến (VD: "tp thu duc" → "thanh pho thu duc"). */
+/** Mở rộng tiền tố viết tắt phổ biến (VD: "tp ho chi minh" → "thanh pho ho chi minh"). */
 export function expandAdminPrefix(normalized: string): string {
   for (const [pattern, replacement] of SHORTHAND_PREFIX_RULES) {
     if (pattern.test(normalized)) {
@@ -113,7 +111,7 @@ function stripLeadingAdminPrefix(normalized: string): string {
 
 /**
  * Khóa chuẩn hóa địa danh tương thích với `CanonicalLocationKey` ở `svc-shp/fallback.go`,
- * hỗ trợ đối chiếu dữ liệu địa chỉ cũ hoặc viết tắt (VD: "TP.HCM", "TP. Thủ Đức", "Thừa Thiên Huế").
+ * hỗ trợ đối chiếu dữ liệu địa chỉ cũ hoặc viết tắt (VD: "TP.HCM", "Hà Nội", "Thừa Thiên Huế").
  */
 export function canonicalLocationKey(raw: string): string {
   const normalized = normalizeVietnameseSearch(raw)
@@ -124,20 +122,21 @@ export function canonicalLocationKey(raw: string): string {
 }
 
 function buildSearchText(
-  normalizedName: string,
+  normalizedFullName: string,
   bareName: string,
   canonicalKey: string,
+  slug: string,
   extraAliases?: readonly string[],
 ): string {
   const parts = new Set<string>()
-  if (normalizedName) {
-    parts.add(normalizedName)
-    parts.add(normalizedName.replace(/\s+/g, ''))
-    if (normalizedName.startsWith('thanh pho ') && bareName) {
+  if (normalizedFullName) {
+    parts.add(normalizedFullName)
+    parts.add(normalizedFullName.replace(/\s+/g, ''))
+    if (normalizedFullName.startsWith('thanh pho ') && bareName) {
       parts.add(`tp ${bareName}`)
-    } else if (normalizedName.startsWith('thi xa ') && bareName) {
+    } else if (normalizedFullName.startsWith('thi xa ') && bareName) {
       parts.add(`tx ${bareName}`)
-    } else if (normalizedName.startsWith('thi tran ') && bareName) {
+    } else if (normalizedFullName.startsWith('thi tran ') && bareName) {
       parts.add(`tt ${bareName}`)
     }
   }
@@ -148,6 +147,9 @@ function buildSearchText(
   if (canonicalKey) {
     parts.add(canonicalKey)
   }
+  if (slug) {
+    parts.add(slug.replace(/-/g, ' ').toLowerCase())
+  }
   if (extraAliases) {
     for (const alias of extraAliases) {
       if (alias) parts.add(alias)
@@ -156,54 +158,52 @@ function buildSearchText(
   return Array.from(parts).join(' ')
 }
 
-export function parseVietnamAddressData(raw: RawVietnamAddressTuple[]): VietnamProvince[] {
-  return raw.map(([provinceName, rawDistricts]) => {
-    const pNorm = normalizeVietnameseSearch(provinceName)
-    const pBare = stripLeadingAdminPrefix(pNorm)
-    const pKey = canonicalLocationKey(provinceName)
-    const pAliases = PROVINCE_SEARCH_ALIASES[pKey]
+export function toLocationProvince(dto: ProvinceDTO): LocationProvince {
+  const normalizedName = normalizeVietnameseSearch(dto.fullName)
+  const bare = stripLeadingAdminPrefix(normalizedName)
+  const key = canonicalLocationKey(dto.fullName)
+  return {
+    ...dto,
+    normalizedName,
+    canonicalKey: key,
+    searchText: buildSearchText(normalizedName, bare, key, dto.slug, PROVINCE_SEARCH_ALIASES[key]),
+  }
+}
 
-    const districts: VietnamDistrict[] = rawDistricts.map(([districtName, rawWards]) => {
-      const dNorm = normalizeVietnameseSearch(districtName)
-      const dBare = stripLeadingAdminPrefix(dNorm)
-      const dKey = canonicalLocationKey(districtName)
+export function toLocationWard(dto: WardDTO): LocationWard {
+  const normalizedName = normalizeVietnameseSearch(dto.fullName)
+  const bare = stripLeadingAdminPrefix(normalizedName)
+  const key = canonicalLocationKey(dto.fullName)
+  return {
+    ...dto,
+    normalizedName,
+    canonicalKey: key,
+    searchText: buildSearchText(normalizedName, bare, key, dto.slug),
+  }
+}
 
-      const wards: VietnamWard[] = rawWards.map((wardName) => {
-        const wNorm = normalizeVietnameseSearch(wardName)
-        const wBare = stripLeadingAdminPrefix(wNorm)
-        const wKey = canonicalLocationKey(wardName)
-        return {
-          name: wardName,
-          normalizedName: wNorm,
-          canonicalKey: wKey,
-          searchText: buildSearchText(wNorm, wBare, wKey),
-        }
-      })
+/** Gọi API công khai `GET /v1/locations/provinces` (34 Tỉnh/Thành phố theo mô hình 2 cấp). */
+export async function apiListProvinces(): Promise<LocationProvince[]> {
+  const res = await unwrap(locationsClient.GET('/v1/locations/provinces'))
+  return (res.data ?? []).map(toLocationProvince)
+}
 
-      return {
-        name: districtName,
-        normalizedName: dNorm,
-        canonicalKey: dKey,
-        searchText: buildSearchText(dNorm, dBare, dKey),
-        wards,
-      }
-    })
-
-    return {
-      name: provinceName,
-      normalizedName: pNorm,
-      canonicalKey: pKey,
-      searchText: buildSearchText(pNorm, pBare, pKey, pAliases),
-      districts,
-    }
-  })
+/** Gọi API công khai `GET /v1/locations/provinces/{code}/wards`. */
+export async function apiListWardsByProvince(provinceCode: string): Promise<LocationWard[]> {
+  const res = await unwrap(
+    locationsClient.GET('/v1/locations/provinces/{code}/wards', {
+      params: { path: { code: provinceCode } },
+    }),
+  )
+  return (res.data ?? []).map(toLocationWard)
 }
 
 function matchRank(
-  item: { name: string; searchText: string; normalizedName?: string },
+  item: { name: string; fullName?: string; searchText: string; normalizedName?: string },
   nq: string,
 ): number {
-  const norm = item.normalizedName ?? normalizeVietnameseSearch(item.name)
+  const target = item.fullName ?? item.name
+  const norm = item.normalizedName ?? normalizeVietnameseSearch(target)
   const bare = stripLeadingAdminPrefix(norm)
   if (norm === nq || bare === nq) return 0
   if (norm.startsWith(nq) || bare.startsWith(nq)) return 1
@@ -213,7 +213,7 @@ function matchRank(
 
 /** Lọc và xếp hạng danh sách địa điểm theo từ khóa (hỗ trợ tiếng Việt có dấu và không dấu). */
 export function filterLocationOptions<
-  T extends { name: string; searchText: string; normalizedName?: string },
+  T extends { name: string; fullName?: string; searchText: string; normalizedName?: string },
 >(items: readonly T[], query: string): T[] {
   const nq = normalizeVietnameseSearch(query)
   if (!nq) return [...items]
@@ -233,16 +233,19 @@ export function filterLocationOptions<
 
 /**
  * Tìm đơn vị hành chính tương ứng với giá trị đã lưu (khi mở chế độ sửa).
- * Ưu tiên khớp chính xác → khớp tên đầy đủ đã mở rộng tiền tố → khớp khóa chuẩn hóa.
+ * Ưu tiên khớp chính xác `fullName`/`name` → khớp tên đầy đủ đã mở rộng tiền tố → khớp khóa chuẩn hóa.
  */
 export function findMatchedLocation<
-  T extends { name: string; normalizedName: string; canonicalKey: string },
+  T extends { name: string; fullName?: string; normalizedName: string; canonicalKey: string },
 >(items: readonly T[], rawValue: string): T | undefined {
   const trimmed = rawValue.trim()
   if (!trimmed) return undefined
 
-  const exact = items.find((item) => item.name === trimmed)
-  if (exact) return exact
+  const exactFull = items.find((item) => (item.fullName ?? item.name) === trimmed)
+  if (exactFull) return exactFull
+
+  const exactName = items.find((item) => item.name === trimmed)
+  if (exactName) return exactName
 
   const expanded = expandAdminPrefix(normalizeVietnameseSearch(trimmed))
   if (expanded) {
@@ -257,24 +260,15 @@ export function findMatchedLocation<
   return undefined
 }
 
-let cachedPromise: Promise<VietnamProvince[]> | null = null
-
-/** Nạp lười (lazy chunk) bộ dữ liệu địa giới hành chính Việt Nam; xóa cache nếu lỗi để hỗ trợ thử lại. */
-export function loadVietnamAddresses(customLoader?: VietnamAddressLoader): Promise<VietnamProvince[]> {
-  if (customLoader) {
-    return customLoader()
-  }
-  if (!cachedPromise) {
-    cachedPromise = import('@/data/vietnam-addresses.json')
-      .then((mod) => parseVietnamAddressData(mod.default as RawVietnamAddressTuple[]))
-      .catch((err: unknown) => {
-        cachedPromise = null
-        throw err
-      })
-  }
-  return cachedPromise
-}
-
-export function resetVietnamAddressCacheForTests(): void {
-  cachedPromise = null
+/** Ghép địa chỉ hiển thị gọn sạch, bỏ qua `district` rỗng đối với địa chỉ 2 cấp. */
+export function formatAddressLine(addr: {
+  line?: string | null
+  ward?: string | null
+  district?: string | null
+  province?: string | null
+}): string {
+  return [addr.line, addr.ward, addr.district, addr.province]
+    .map((part) => part?.trim())
+    .filter((part): part is string => Boolean(part))
+    .join(', ')
 }

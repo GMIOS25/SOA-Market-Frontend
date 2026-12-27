@@ -292,7 +292,7 @@ export interface components {
         };
         AddressSnapshot: {
             contactName: string;
-            district: string;
+            district?: string;
             line: string;
             phone: string;
             province: string;

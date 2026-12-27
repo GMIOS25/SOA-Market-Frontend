@@ -13,13 +13,16 @@
     "districtPlaceholder": "Chọn Quận/Huyện",
     "districtDisabledPlaceholder": "Chọn Tỉnh/Thành phố trước",
     "wardPlaceholder": "Chọn Phường/Xã",
-    "wardDisabledPlaceholder": "Chọn Quận/Huyện trước",
+    "wardDisabledPlaceholder": "Chọn Tỉnh/Thành phố trước",
     "searchPlaceholder": "Gõ để tìm nhanh (có dấu hoặc không dấu)...",
     "searchAriaLabel": "Tìm kiếm {{label}}",
     "clearSearch": "Xóa từ khóa tìm kiếm",
     "emptyResult": "Không tìm thấy kết quả phù hợp",
     "loading": "Đang tải danh sách...",
-    "loadError": "Không thể tải danh sách địa giới hành chính. Vui lòng thử lại.",
+    "loadingProvinces": "Đang tải danh sách Tỉnh/Thành phố...",
+    "loadingWards": "Đang tải danh sách Phường/Xã...",
+    "loadError": "Không thể tải danh sách Tỉnh/Thành phố. Vui lòng thử lại.",
+    "loadWardsError": "Không thể tải danh sách Phường/Xã. Vui lòng thử lại.",
     "retryLoad": "Thử tải lại danh sách"
   },
   "portal": {

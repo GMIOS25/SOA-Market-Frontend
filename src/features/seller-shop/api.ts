@@ -196,7 +196,7 @@ export function apiUpdatePickupAddress(body: PickupAddressRequestBody): Promise<
         phone: body.phone.trim(),
         line: body.line.trim(),
         ward: body.ward.trim(),
-        district: body.district.trim(),
+        district: (body.district ?? '').trim(),
         province: body.province.trim(),
       },
     }),

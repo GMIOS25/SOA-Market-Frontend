@@ -110,7 +110,6 @@ export function hasValidPickupAddress(addr?: PickupAddressDTO | null): boolean {
       addr.phone?.trim() &&
       addr.line?.trim() &&
       addr.ward?.trim() &&
-      addr.district?.trim() &&
       addr.province?.trim(),
   )
 }

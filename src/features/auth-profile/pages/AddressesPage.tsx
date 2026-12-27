@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import type { VietnamAddressLoader } from '@/lib/vietnam-addresses'
+import { formatAddressLine, type ProvincesLoader, type WardsLoader } from '@/lib/vietnam-addresses'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import {
   AuthApiError,
@@ -32,10 +32,11 @@ type AddressItem = SvcIdn.components['schemas']['AddressDTO']
 
 export type AddressesPageProps = {
   /** Cho phép truyền loader tùy chỉnh (phục vụ kiểm thử luồng tải lỗi / thử tải lại). */
-  addressLoader?: VietnamAddressLoader
+  provincesLoader?: ProvincesLoader
+  wardsLoader?: WardsLoader
 }
 
-export function AddressesPage({ addressLoader }: AddressesPageProps = {}) {
+export function AddressesPage({ provincesLoader, wardsLoader }: AddressesPageProps = {}) {
   const { t } = useTranslation()
   const session = useAuthSession()
   const queryClient = useQueryClient()
@@ -91,7 +92,7 @@ export function AddressesPage({ addressLoader }: AddressesPageProps = {}) {
       phone: addr.phone,
       line: addr.line,
       ward: addr.ward,
-      district: addr.district,
+      district: addr.district ?? '',
       province: addr.province,
       isDefault: addr.isDefault,
     })
@@ -153,7 +154,7 @@ export function AddressesPage({ addressLoader }: AddressesPageProps = {}) {
         phone: addr.phone,
         line: addr.line,
         ward: addr.ward,
-        district: addr.district,
+        district: addr.district ?? '',
         province: addr.province,
         isDefault: true,
       }),
@@ -164,23 +165,16 @@ export function AddressesPage({ addressLoader }: AddressesPageProps = {}) {
 
   function handleAddressChange(next: VietnamAddressValue) {
     const currentProvince = form.getValues('province')
-    const currentDistrict = form.getValues('district')
 
     if (next.province !== currentProvince) {
       form.setValue('province', next.province, { shouldDirty: true, shouldValidate: true })
-      form.setValue('district', next.district, { shouldDirty: true, shouldValidate: false })
+      form.setValue('district', next.district ?? '', { shouldDirty: true, shouldValidate: false })
       form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: false })
       form.clearErrors(['district', 'ward'])
       return
     }
 
-    if (next.district !== currentDistrict) {
-      form.setValue('district', next.district, { shouldDirty: true, shouldValidate: true })
-      form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: false })
-      form.clearErrors('ward')
-      return
-    }
-
+    form.setValue('district', next.district ?? '', { shouldDirty: true, shouldValidate: false })
     form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: true })
   }
 
@@ -247,7 +241,7 @@ export function AddressesPage({ addressLoader }: AddressesPageProps = {}) {
                   )}
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-foreground">
-                  {addr.line}, {addr.ward}, {addr.district}, {addr.province}
+                  {formatAddressLine(addr)}
                 </p>
               </div>
 
@@ -304,7 +298,7 @@ export function AddressesPage({ addressLoader }: AddressesPageProps = {}) {
               {editing ? 'Cập nhật địa chỉ' : 'Thêm địa chỉ giao hàng mới'}
             </DialogTitle>
             <DialogDescription>
-              Chọn Tỉnh/Thành phố, Quận/Huyện, Phường/Xã và địa chỉ chi tiết để giao hàng chính xác.
+              Chọn Tỉnh/Thành phố, Phường/Xã và địa chỉ chi tiết để giao hàng chính xác.
             </DialogDescription>
           </DialogHeader>
 
@@ -367,11 +361,11 @@ export function AddressesPage({ addressLoader }: AddressesPageProps = {}) {
               onChange={handleAddressChange}
               errors={{
                 province: errors.province?.message,
-                district: errors.district?.message,
                 ward: errors.ward?.message,
               }}
               disabled={saveMutation.isPending}
-              loader={addressLoader}
+              provincesLoader={provincesLoader}
+              wardsLoader={wardsLoader}
             />
 
             <div className="space-y-1">

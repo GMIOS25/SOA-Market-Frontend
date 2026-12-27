@@ -500,7 +500,7 @@ describe('T4-06: Checkout (/checkout) & <= 3 Screens Flow', () => {
     await waitFor(() => expect(quotedAddressIds.at(-1)).toBe(ADDR_2_ID))
   })
 
-  it('supports inline Add Address Modal on /checkout and recalculates per-shop shipping fees', async () => {
+  it('supports inline Add Address Modal on /checkout with cascading Vietnam selectboxes and recalculates per-shop shipping fees', async () => {
     const createdAddr = makeDefaultAddress({
       addressId: ADDR_2_ID,
       receiver: 'Trần Minh Anh',
@@ -508,12 +508,16 @@ describe('T4-06: Checkout (/checkout) & <= 3 Screens Flow', () => {
       line: '123 Lê Lợi',
       ward: 'Phường Bến Nghé',
       district: 'Quận 1',
-      province: 'TP. Hồ Chí Minh',
+      province: 'Thành phố Hồ Chí Minh',
       isDefault: true,
     })
 
     const addresses: AddressDTO[] = []
-    const summaryBodies: Array<{ addressId?: string; deliveryAddress: { contactName: string } }> = []
+    const createdBodies: Array<{ province: string; district: string; ward: string; line: string }> = []
+    const summaryBodies: Array<{
+      addressId?: string
+      deliveryAddress: { contactName: string; province: string; district: string; ward: string }
+    }> = []
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const req = input as Request
@@ -522,13 +526,20 @@ describe('T4-06: Checkout (/checkout) & <= 3 Screens Flow', () => {
         return jsonResponse({ data: [...addresses] })
       }
       if (path === '/v1/users/me/addresses' && req.method === 'POST') {
+        const body = (await req.clone().json()) as {
+          province: string
+          district: string
+          ward: string
+          line: string
+        }
+        createdBodies.push(body)
         addresses.push(createdAddr)
         return jsonResponse(createdAddr, 201)
       }
       if (path === '/v1/checkout/summary' && req.method === 'POST') {
         const body = (await req.clone().json()) as {
           addressId?: string
-          deliveryAddress: { contactName: string }
+          deliveryAddress: { contactName: string; province: string; district: string; ward: string }
         }
         summaryBodies.push(body)
         return jsonResponse(
@@ -537,9 +548,9 @@ describe('T4-06: Checkout (/checkout) & <= 3 Screens Flow', () => {
               contactName: body.deliveryAddress.contactName,
               phone: createdAddr.phone,
               line: createdAddr.line,
-              ward: createdAddr.ward,
-              district: createdAddr.district,
-              province: createdAddr.province,
+              ward: body.deliveryAddress.ward,
+              district: body.deliveryAddress.district,
+              province: body.deliveryAddress.province,
             },
           }),
         )
@@ -555,24 +566,59 @@ describe('T4-06: Checkout (/checkout) & <= 3 Screens Flow', () => {
     await user.click(screen.getByRole('button', { name: 'Thêm địa chỉ giao hàng' }))
 
     const dialog = await screen.findByRole('dialog')
+    const provinceBtn = within(dialog).getByRole('combobox', { name: 'Tỉnh/Thành phố' }) as HTMLButtonElement
+    const districtBtn = within(dialog).getByRole('combobox', { name: 'Quận/Huyện' }) as HTMLButtonElement
+    const wardBtn = within(dialog).getByRole('combobox', { name: 'Phường/Xã' }) as HTMLButtonElement
+
+    await waitFor(() => expect(provinceBtn.disabled).toBe(false))
+    expect(districtBtn.disabled).toBe(true)
+    expect(districtBtn.textContent).toContain('Chọn Tỉnh/Thành phố trước')
+    expect(wardBtn.disabled).toBe(true)
+    expect(wardBtn.textContent).toContain('Chọn Quận/Huyện trước')
+
     const receiverInput = within(dialog).getByLabelText('Người nhận')
     await user.clear(receiverInput)
     await user.type(receiverInput, 'Trần Minh Anh')
     const phoneInput = within(dialog).getByLabelText('Số điện thoại')
     await user.clear(phoneInput)
     await user.type(phoneInput, '0912345678')
+
+    // Search without diacritics -> select Province -> District -> Ward
+    await user.click(provinceBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Tỉnh/Thành phố' }), 'ho chi minh')
+    await user.click(within(dialog).getByRole('option', { name: 'Thành phố Hồ Chí Minh' }))
+
+    expect(districtBtn.disabled).toBe(false)
+    await user.click(districtBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Quận/Huyện' }), 'quan 1')
+    await user.click(within(dialog).getByRole('option', { name: 'Quận 1' }))
+
+    expect(wardBtn.disabled).toBe(false)
+    await user.click(wardBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Phường/Xã' }), 'ben nghe')
+    await user.click(within(dialog).getByRole('option', { name: 'Phường Bến Nghé' }))
+
     await user.type(within(dialog).getByLabelText('Số nhà, tên đường'), '123 Lê Lợi')
-    await user.type(within(dialog).getByLabelText('Phường/Xã'), 'Phường Bến Nghé')
-    await user.type(within(dialog).getByLabelText('Quận/Huyện'), 'Quận 1')
-    await user.type(within(dialog).getByLabelText('Tỉnh/Thành phố'), 'TP. Hồ Chí Minh')
 
     await user.click(within(dialog).getByRole('button', { name: 'Lưu & dùng địa chỉ này' }))
 
     await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(createdBodies).toHaveLength(1)
+      expect(createdBodies[0]).toMatchObject({
+        province: 'Thành phố Hồ Chí Minh',
+        district: 'Quận 1',
+        ward: 'Phường Bến Nghé',
+        line: '123 Lê Lợi',
+      })
       expect(summaryBodies).toHaveLength(1)
       expect(summaryBodies[0]?.addressId).toBe(ADDR_2_ID)
       expect(summaryBodies[0]?.deliveryAddress.contactName).toBe('Trần Minh Anh')
+      expect(summaryBodies[0]?.deliveryAddress.province).toBe('Thành phố Hồ Chí Minh')
     })
+
+    // Newly saved address is auto-selected on /checkout
+    expect(screen.getByText('Trần Minh Anh')).toBeTruthy()
 
     // Per-shop shipping fees rendered separately (including fallback "Phí ước tính" label)
     const pkg1 = await screen.findByRole('article', { name: /Thời Trang Tối Giản/ })
@@ -580,6 +626,93 @@ describe('T4-06: Checkout (/checkout) & <= 3 Screens Flow', () => {
     expect(within(pkg1).getByText('25.000 ₫')).toBeTruthy()
     expect(within(pkg2).getByText('32.000 ₫')).toBeTruthy()
     expect(within(pkg2).getByText(/Phí ước tính/)).toBeTruthy()
+  })
+
+  it('REQ-QOL-007: resets child selects on parent change, handles Escape inside dialog, and surfaces validation/422 errors', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const req = input as Request
+      const path = new URL(req.url, 'http://localhost').pathname
+      if (path === '/v1/users/me/addresses' && req.method === 'GET') {
+        return jsonResponse({ data: [] })
+      }
+      if (path === '/v1/users/me/addresses' && req.method === 'POST') {
+        return jsonResponse(
+          {
+            code: 'VALIDATION_ERROR',
+            message: 'Địa chỉ chưa hợp lệ.',
+            details: [{ field: 'district', reason: 'Quận/Huyện không được hỗ trợ' }],
+          },
+          422,
+        )
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Unhandled' }, 404)
+    })
+
+    const user = userEvent.setup()
+    renderFeature('/checkout')
+
+    await screen.findByText('Bạn chưa có địa chỉ giao hàng nào')
+    await user.click(screen.getByRole('button', { name: 'Thêm địa chỉ giao hàng' }))
+
+    const dialog = await screen.findByRole('dialog')
+    const provinceBtn = within(dialog).getByRole('combobox', { name: 'Tỉnh/Thành phố' }) as HTMLButtonElement
+    const districtBtn = within(dialog).getByRole('combobox', { name: 'Quận/Huyện' }) as HTMLButtonElement
+    const wardBtn = within(dialog).getByRole('combobox', { name: 'Phường/Xã' }) as HTMLButtonElement
+
+    // E1: submit empty admin fields -> keep modal open and show per-field errors
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu & dùng địa chỉ này' }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(within(dialog).getByText('Vui lòng chọn Tỉnh/Thành phố')).toBeTruthy()
+    expect(within(dialog).getByText('Vui lòng chọn Quận/Huyện')).toBeTruthy()
+    expect(within(dialog).getByText('Vui lòng chọn Phường/Xã')).toBeTruthy()
+    expect(provinceBtn.getAttribute('aria-invalid')).toBe('true')
+    expect(districtBtn.getAttribute('aria-invalid')).toBe('true')
+    expect(wardBtn.getAttribute('aria-invalid')).toBe('true')
+
+    await waitFor(() => expect(provinceBtn.disabled).toBe(false))
+
+    // Keyboard open + Escape closes dropdown ONLY, keeping modal open
+    provinceBtn.focus()
+    await user.keyboard('{Enter}')
+    expect(provinceBtn.getAttribute('aria-expanded')).toBe('true')
+    await user.keyboard('{Escape}')
+    expect(provinceBtn.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+
+    // Select full hierarchy via keyboard / click
+    await user.click(provinceBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Tỉnh/Thành phố' }), 'ho chi minh')
+    await user.keyboard('{Enter}')
+    expect(provinceBtn.textContent).toContain('Thành phố Hồ Chí Minh')
+
+    await user.click(districtBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Quận/Huyện' }), 'thu duc')
+    await user.click(within(dialog).getByRole('option', { name: 'Thành phố Thủ Đức' }))
+    await user.click(wardBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Phường/Xã' }), 'linh chieu')
+    await user.click(within(dialog).getByRole('option', { name: 'Phường Linh Chiểu' }))
+
+    // Change Province -> clears District & Ward and re-locks Ward
+    await user.click(provinceBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Tỉnh/Thành phố' }), 'ha noi')
+    await user.click(within(dialog).getByRole('option', { name: 'Thành phố Hà Nội' }))
+    expect(districtBtn.textContent).toContain('Chọn Quận/Huyện')
+    expect(wardBtn.disabled).toBe(true)
+    expect(wardBtn.textContent).toContain('Chọn Quận/Huyện trước')
+
+    // Complete Hanoi selection and submit to verify 422 details[].field mapping
+    await user.click(districtBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Quận/Huyện' }), 'cau giay')
+    await user.click(within(dialog).getByRole('option', { name: 'Quận Cầu Giấy' }))
+    await user.click(wardBtn)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tìm kiếm Phường/Xã' }), 'dich vong hau')
+    await user.click(within(dialog).getByRole('option', { name: 'Phường Dịch Vọng Hậu' }))
+    await user.type(within(dialog).getByLabelText('Số nhà, tên đường'), '88 Xuân Thủy')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu & dùng địa chỉ này' }))
+    expect(await within(dialog).findByText('Quận/Huyện không được hỗ trợ')).toBeTruthy()
+    expect(districtBtn.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
   it('sends stable Idempotency-Key across retry on 503 and changes key when payload changes', async () => {

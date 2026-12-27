@@ -5,6 +5,23 @@
     "show": "Hiện mật khẩu",
     "hide": "Ẩn mật khẩu"
   },
+  "vietnamAddress": {
+    "province": "Tỉnh/Thành phố",
+    "district": "Quận/Huyện",
+    "ward": "Phường/Xã",
+    "provincePlaceholder": "Chọn Tỉnh/Thành phố",
+    "districtPlaceholder": "Chọn Quận/Huyện",
+    "districtDisabledPlaceholder": "Chọn Tỉnh/Thành phố trước",
+    "wardPlaceholder": "Chọn Phường/Xã",
+    "wardDisabledPlaceholder": "Chọn Quận/Huyện trước",
+    "searchPlaceholder": "Gõ để tìm nhanh (có dấu hoặc không dấu)...",
+    "searchAriaLabel": "Tìm kiếm {{label}}",
+    "clearSearch": "Xóa từ khóa tìm kiếm",
+    "emptyResult": "Không tìm thấy kết quả phù hợp",
+    "loading": "Đang tải danh sách...",
+    "loadError": "Không thể tải danh sách địa giới hành chính. Vui lòng thử lại.",
+    "retryLoad": "Thử tải lại danh sách"
+  },
   "portal": {
     "buyer": "Cổng Người mua",
     "seller": "Kênh Người bán",

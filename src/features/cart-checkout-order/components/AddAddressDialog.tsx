@@ -2,10 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, TriangleAlert } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/errors'
-import { CopyableId } from '@/components/shared'
+import { CopyableId, VietnamAddressSelect, type VietnamAddressValue } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,7 +18,8 @@ import {
 import { Label } from '@/components/ui/label'
 import { addressSchema, type AddressFormValues } from '@/features/auth-profile/schemas'
 import { cn } from '@/lib/utils'
-import { apiCreateAddress, type AddressDTO } from '../api'
+import type { VietnamAddressLoader } from '@/lib/vietnam-addresses'
+import { apiCreateAddress, type AddressDTO, type AddressListResponse } from '../api'
 
 export type AddAddressDialogProps = {
   open: boolean
@@ -27,6 +28,8 @@ export type AddAddressDialogProps = {
   defaultPhone?: string
   defaultIsDefault?: boolean
   onCreated: (address: AddressDTO) => void
+  /** Cho phép truyền loader tùy chỉnh (phục vụ kiểm thử luồng tải lỗi / thử tải lại). */
+  addressLoader?: VietnamAddressLoader
 }
 
 const inputBaseClass =
@@ -42,6 +45,7 @@ export function AddAddressDialog({
   defaultPhone = '',
   defaultIsDefault = false,
   onCreated,
+  addressLoader,
 }: AddAddressDialogProps) {
   const { t } = useTranslation('checkout')
   const queryClient = useQueryClient()
@@ -59,6 +63,11 @@ export function AddAddressDialog({
       province: '',
       isDefault: defaultIsDefault,
     },
+  })
+
+  const [provinceValue, districtValue, wardValue] = useWatch({
+    control: form.control,
+    name: ['province', 'district', 'ward'],
   })
 
   useEffect(() => {
@@ -81,6 +90,17 @@ export function AddAddressDialog({
       setSubmitError(null)
     },
     onSuccess: (created) => {
+      queryClient.setQueryData<AddressListResponse>(['auth', 'addresses'], (prev) => {
+        const existing = prev?.data ?? []
+        const normalized = created.isDefault
+          ? existing.map((item) => ({ ...item, isDefault: false }))
+          : existing
+        const withoutDup = normalized.filter((item) => item.addressId !== created.addressId)
+        return {
+          ...prev,
+          data: [created, ...withoutDup],
+        }
+      })
       void queryClient.invalidateQueries({ queryKey: ['auth', 'addresses'] })
       setSubmitError(null)
       onOpenChange(false)
@@ -108,6 +128,28 @@ export function AddAddressDialog({
       setSubmitError(new Error(t('checkout.addressModal.errorFallback')))
     },
   })
+
+  function handleAddressChange(next: VietnamAddressValue) {
+    const currentProvince = form.getValues('province')
+    const currentDistrict = form.getValues('district')
+
+    if (next.province !== currentProvince) {
+      form.setValue('province', next.province, { shouldDirty: true, shouldValidate: true })
+      form.setValue('district', next.district, { shouldDirty: true, shouldValidate: false })
+      form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: false })
+      form.clearErrors(['district', 'ward'])
+      return
+    }
+
+    if (next.district !== currentDistrict) {
+      form.setValue('district', next.district, { shouldDirty: true, shouldValidate: true })
+      form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: false })
+      form.clearErrors('ward')
+      return
+    }
+
+    form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: true })
+  }
 
   const {
     register,
@@ -192,6 +234,28 @@ export function AddAddressDialog({
             </div>
           </div>
 
+          <VietnamAddressSelect
+            idPrefix={baseId}
+            value={{
+              province: provinceValue ?? '',
+              district: districtValue ?? '',
+              ward: wardValue ?? '',
+            }}
+            onChange={handleAddressChange}
+            errors={{
+              province: errors.province?.message,
+              district: errors.district?.message,
+              ward: errors.ward?.message,
+            }}
+            disabled={createMutation.isPending}
+            labels={{
+              province: t('checkout.addressModal.province'),
+              district: t('checkout.addressModal.district'),
+              ward: t('checkout.addressModal.ward'),
+            }}
+            loader={addressLoader}
+          />
+
           <div className="space-y-1">
             <Label htmlFor={`${baseId}-line`}>{t('checkout.addressModal.line')}</Label>
             <input
@@ -208,62 +272,6 @@ export function AddAddressDialog({
                 {errors.line.message}
               </p>
             )}
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <Label htmlFor={`${baseId}-ward`}>{t('checkout.addressModal.ward')}</Label>
-              <input
-                id={`${baseId}-ward`}
-                type="text"
-                placeholder={t('checkout.addressModal.wardPlaceholder')}
-                aria-invalid={Boolean(errors.ward)}
-                aria-describedby={errors.ward ? `${baseId}-ward-err` : undefined}
-                {...register('ward')}
-                className={inputBaseClass}
-              />
-              {errors.ward && (
-                <p id={`${baseId}-ward-err`} className="text-xs text-status-danger-foreground">
-                  {errors.ward.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor={`${baseId}-district`}>{t('checkout.addressModal.district')}</Label>
-              <input
-                id={`${baseId}-district`}
-                type="text"
-                placeholder={t('checkout.addressModal.districtPlaceholder')}
-                aria-invalid={Boolean(errors.district)}
-                aria-describedby={errors.district ? `${baseId}-district-err` : undefined}
-                {...register('district')}
-                className={inputBaseClass}
-              />
-              {errors.district && (
-                <p id={`${baseId}-district-err`} className="text-xs text-status-danger-foreground">
-                  {errors.district.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor={`${baseId}-province`}>{t('checkout.addressModal.province')}</Label>
-              <input
-                id={`${baseId}-province`}
-                type="text"
-                placeholder={t('checkout.addressModal.provincePlaceholder')}
-                aria-invalid={Boolean(errors.province)}
-                aria-describedby={errors.province ? `${baseId}-province-err` : undefined}
-                {...register('province')}
-                className={inputBaseClass}
-              />
-              {errors.province && (
-                <p id={`${baseId}-province-err`} className="text-xs text-status-danger-foreground">
-                  {errors.province.message}
-                </p>
-              )}
-            </div>
           </div>
 
           <label htmlFor={`${baseId}-default`} className="flex items-center gap-2 pt-1 text-sm">

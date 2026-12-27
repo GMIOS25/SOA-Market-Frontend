@@ -81,7 +81,7 @@ export function HomePage() {
     queryFn: apiListPublicCategories,
     staleTime: 5 * 60_000,
   })
-  const categories = categoriesQuery.data ?? []
+  const categories = (categoriesQuery.data ?? []).filter((category) => category.status === 'VISIBLE')
 
   return (
     <div className="space-y-10 sm:space-y-12">
@@ -98,10 +98,16 @@ export function HomePage() {
             <span className="sr-only">{t('home.categoriesLoading')}</span>
             <div
               aria-hidden="true"
-              className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5"
             >
               {Array.from({ length: 5 }, (_, index) => (
-                <Skeleton key={index} className="h-32 rounded-lg" />
+                <div key={index} className="soa-surface flex flex-col gap-3 p-3.5 sm:p-4">
+                  <Skeleton className="size-12 rounded-xl" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-4/5" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                </div>
               ))}
             </div>
           </div>

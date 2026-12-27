@@ -7,6 +7,7 @@ vi.mock('@/lib/env', () => ({
   env: { apiBaseUrl: 'http://api.test', demoMode: false, mediaBaseUrl: 'http://media.test/public-products' },
 }))
 
+import type { Category } from './api'
 import { CategoryFilterTree, CategoryShowcase } from './components/CategoryTree'
 import { ProductCard } from './components/ProductCard'
 import { RatingStars } from './components/RatingStars'
@@ -120,6 +121,96 @@ describe('categories', () => {
       '/products?categoryId=77777777-7777-4777-8777-777777777777',
       '/products?categoryId=88888888-8888-4888-8888-888888888888',
     ])
+  })
+
+  it('renders standardized decorative icons (48x48, aria-hidden) for visible root categories (REQ-QOL-005)', () => {
+    renderWithProviders(<CategoryShowcase categories={makeCategories()} />)
+    const fashionLink = screen.getByRole('link', { name: 'Thời trang' })
+    const electronicsLink = screen.getByRole('link', { name: 'Điện tử' })
+
+    for (const [link, expectedKey] of [
+      [fashionLink, 'fashion'],
+      [electronicsLink, 'electronics'],
+    ] as const) {
+      const badge = link.querySelector('[data-category-icon]')
+      expect(badge?.getAttribute('data-category-icon')).toBe(expectedKey)
+      expect(badge?.getAttribute('aria-hidden')).toBe('true')
+      expect(badge?.className).toContain('size-12')
+      const svg = badge?.querySelector('svg')
+      expect(svg).toBeTruthy()
+      expect(svg?.getAttribute('aria-hidden')).toBe('true')
+    }
+  })
+
+  it('supports fallback icon (E1), API icon override (A1), line-clamp-2 (E2), and hides HIDDEN categories', () => {
+    const customId = '99999999-9999-4999-8999-999999999999'
+    const apiIconId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    const longNameId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+    const hiddenRootId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+    const hiddenChildId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+    const longName = 'Danh mục tổng hợp hàng thủ công mỹ nghệ truyền thống đặc biệt rất dài'
+
+    const categories = [
+      {
+        categoryId: customId,
+        name: 'Nhóm hàng mới tạo',
+        level: 1,
+        status: 'VISIBLE',
+        sortOrder: 1,
+        children: [
+          {
+            categoryId: hiddenChildId,
+            name: 'Nhánh đang ẩn',
+            level: 2,
+            status: 'HIDDEN',
+            sortOrder: 1,
+            parentId: customId,
+            children: [],
+          },
+        ],
+      },
+      {
+        categoryId: apiIconId,
+        name: 'Thời trang',
+        icon: 'book-open',
+        level: 1,
+        status: 'VISIBLE',
+        sortOrder: 2,
+        children: [],
+      } as Category,
+      {
+        categoryId: longNameId,
+        name: longName,
+        level: 1,
+        status: 'VISIBLE',
+        sortOrder: 3,
+        children: [],
+      },
+      {
+        categoryId: hiddenRootId,
+        name: 'Danh mục đã ẩn',
+        level: 1,
+        status: 'HIDDEN',
+        sortOrder: 4,
+        children: [],
+      },
+    ]
+
+    renderWithProviders(<CategoryShowcase categories={categories} />)
+
+    const customLink = screen.getByRole('link', { name: 'Nhóm hàng mới tạo' })
+    expect(customLink.getAttribute('href')).toBe(`/products?categoryId=${customId}`)
+    expect(customLink.querySelector('[data-category-icon]')?.getAttribute('data-category-icon')).toBe('fallback')
+    expect(customLink.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
+
+    const apiIconLink = screen.getByRole('link', { name: 'Thời trang' })
+    expect(apiIconLink.querySelector('[data-category-icon]')?.getAttribute('data-category-icon')).toBe('books')
+
+    const longLink = screen.getByRole('link', { name: longName })
+    expect(longLink.querySelector('.line-clamp-2')?.textContent).toBe(longName)
+
+    expect(screen.queryByRole('link', { name: 'Danh mục đã ẩn' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Nhánh đang ẩn' })).toBeNull()
   })
 
   it('selects a root category and expands its children on demand', async () => {

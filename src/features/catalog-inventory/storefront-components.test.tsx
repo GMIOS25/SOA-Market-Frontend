@@ -82,7 +82,7 @@ describe('ProductCard', () => {
     expect(image?.getAttribute('alt')).toBe('')
   })
 
-  it('shows a single price, the out-of-stock label and a placeholder when there is no image', () => {
+  it('shows a single price, the out-of-stock label and a category default image when there is no image', () => {
     const { container } = renderWithProviders(
       <ul>
         <ProductCard
@@ -101,7 +101,22 @@ describe('ProductCard', () => {
     expect(screen.getByText('Hết hàng')).toBeTruthy()
     expect(screen.getByText('Chưa có đánh giá')).toBeTruthy()
     expect(screen.queryByText(/Đã bán/)).toBeNull()
-    expect(container.querySelector('img')).toBeNull()
+    const image = container.querySelector('img')
+    expect(image?.getAttribute('src')).toBe('/images/products/fashion.svg')
+    expect(image?.getAttribute('data-product-image-fallback')).toBe('fashion')
+  })
+
+  it('falls back to the category default image when the product image fails to load', () => {
+    const { container } = renderWithProviders(
+      <ul>
+        <ProductCard product={makeProductSummary()} />
+      </ul>,
+    )
+    const image = container.querySelector('img') as HTMLImageElement
+    expect(image.getAttribute('src')).toBe(`http://media.test/public-products/${FIRST_IMAGE_REF}`)
+    fireEvent.error(image)
+    expect(image.getAttribute('src')).toBe('/images/products/fashion.svg')
+    expect(image.getAttribute('data-product-image-fallback')).toBe('fashion')
   })
 })
 

@@ -87,7 +87,8 @@ function ProductView({ product, categories, isLoggedIn, canBuy, isOwner, checkin
 
   // D14: breadcrumb qua cây danh mục công khai; danh mục đang ẩn thì bỏ vế đó.
   const categoryPath = findCategoryPath(categories, product.categoryId)
-  // D12: `imageRef` là object key → ghép thành URL; thiếu thì gallery vẽ nền thay thế.
+  const categoryNames = [...categoryPath].reverse().map((node) => node.name)
+  // D12: `imageRef` là object key → ghép thành URL; thiếu hoặc lỗi thì gallery hiển thị ảnh mặc định theo loại.
   const imageUrls = (product.images ?? [])
     .map(productImageUrl)
     .filter((url): url is string => url !== undefined)
@@ -135,7 +136,7 @@ function ProductView({ product, categories, isLoggedIn, canBuy, isOwner, checkin
       <div className="soa-surface p-4 sm:p-6 lg:p-8">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <ProductGallery images={imageUrls} productName={product.name} />
+            <ProductGallery images={imageUrls} productName={product.name} categoryNames={categoryNames} />
           </div>
           <div className="min-w-0 space-y-6 lg:col-span-7">
             <header className="space-y-2.5 border-b border-border pb-4">

@@ -1,16 +1,18 @@
-import { Check, ImageOff } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ProductImage } from '@/components/shared'
 import { cn } from '@/lib/utils'
 
 export type ProductGalleryProps = {
-  /** URL ảnh đã ghép từ `imageRef`; rỗng = không có ảnh để hiển thị. */
+  /** URL ảnh đã ghép từ `imageRef`; rỗng = hiển thị ảnh mặc định theo loại sản phẩm. */
   images: string[]
   productName: string
+  categoryNames?: readonly (string | null | undefined)[]
 }
 
 /** Thư viện ảnh sản phẩm: ảnh lớn + hàng ảnh thu nhỏ (dùng bàn phím và trình đọc màn hình được). */
-export function ProductGallery({ images, productName }: ProductGalleryProps) {
+export function ProductGallery({ images, productName, categoryNames }: ProductGalleryProps) {
   const { t } = useTranslation('catalog')
   const [activeIndex, setActiveIndex] = useState(0)
   const safeIndex = Math.min(activeIndex, Math.max(images.length - 1, 0))
@@ -19,18 +21,13 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   return (
     <div className="space-y-3">
       <div className="aspect-square w-full overflow-hidden rounded-lg border border-border bg-muted/60">
-        {active ? (
-          <img
-            src={active}
-            alt={t('detail.imageAlt', { index: safeIndex + 1, name: productName })}
-            decoding="async"
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground">
-            <ImageOff aria-hidden="true" className="size-16" />
-          </div>
-        )}
+        <ProductImage
+          imageRef={active}
+          alt={t('detail.imageAlt', { index: safeIndex + 1, name: productName })}
+          categoryNames={categoryNames}
+          productName={productName}
+          decoding="async"
+        />
       </div>
       {images.length > 1 && (
         <ul className="flex flex-wrap gap-2">
@@ -49,7 +46,14 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                     selected ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-slate-400',
                   )}
                 >
-                  <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+                  <ProductImage
+                    imageRef={url}
+                    alt=""
+                    categoryNames={categoryNames}
+                    productName={productName}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   {/* Dấu kiểm để ảnh đang xem không chỉ khác nhau ở màu viền. */}
                   {selected && (
                     <span

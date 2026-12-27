@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-bags" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="bag-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-bags)"/>
+  <circle cx="200" cy="200" r="126" fill="#FFFFFF" fill-opacity="0.58"/>
+  <circle cx="296" cy="112" r="22" fill="#F59E0B" fill-opacity="0.18"/>
+  <ellipse cx="200" cy="306" rx="88" ry="12" fill="#B45309" fill-opacity="0.16"/>
+  <path d="M158 164 L158 134 C158 106 177 88 200 88 C223 88 242 106 242 134 L242 164" fill="none" stroke="#92400E" stroke-width="14" stroke-linecap="round"/>
+  <rect x="108" y="156" width="184" height="140" rx="22" fill="url(#bag-fill)"/>
+  <path d="M108 178 C108 166 118 156 130 156 L270 156 C282 156 292 166 292 178 L292 204 C264 226 136 226 108 204 Z" fill="#D97706"/>
+  <path d="M108 198 C138 220 262 220 292 198" fill="none" stroke="#FEF3C7" stroke-width="4" stroke-opacity="0.55"/>
+  <rect x="180" y="198" width="40" height="28" rx="8" fill="#FEF3C7"/>
+  <rect x="189" y="205" width="22" height="14" rx="4" fill="#92400E"/>
+  <circle cx="158" cy="166" r="8" fill="#FDE68A"/>
+  <circle cx="242" cy="166" r="8" fill="#FDE68A"/>
+  <path d="M126 232 L126 274" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-opacity="0.22"/>
+</svg>

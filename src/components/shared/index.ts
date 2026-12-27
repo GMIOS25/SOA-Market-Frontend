@@ -14,6 +14,8 @@ export { SyncTimestampBadge } from './sync-timestamp-badge'
 export type { SyncTimestampBadgeProps } from './sync-timestamp-badge'
 export { CopyableId } from './copyable-id'
 export type { CopyableIdProps } from './copyable-id'
+export { ProductImage } from './product-image'
+export type { ProductImageProps } from './product-image'
 export { VietnamAddressSelect } from './vietnam-address-select'
 export type {
   VietnamAddressErrors,

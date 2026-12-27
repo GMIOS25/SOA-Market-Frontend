@@ -2,11 +2,10 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, PackageCheck, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { ServiceFallbackBanner } from '@/components/shared'
+import { ProductImage, ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { productImageUrl } from '@/features/catalog-inventory/media'
 import { formatDateTime } from '@/lib/format'
 import {
   apiGetBuyerOrder,
@@ -156,9 +155,11 @@ function PackageReviewSection({
             <li key={item.orderItemId} className="flex flex-col gap-4 p-4">
               <div className="flex items-center gap-3">
                 <div className="size-14 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                  {productImageUrl(item.imageRef) && (
-                    <img src={productImageUrl(item.imageRef)} alt="" className="size-full object-cover" />
-                  )}
+                  <ProductImage
+                    imageRef={item.imageRef}
+                    alt=""
+                    productName={item.productName}
+                  />
                 </div>
                 <div className="min-w-0">
                   <Link to={`/products/${encodeURIComponent(item.productId)}`} className="line-clamp-2 font-medium hover:underline">

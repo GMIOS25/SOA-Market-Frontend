@@ -208,7 +208,8 @@ describe('ProductSearchBox (REQ-QOL-004)', () => {
     expect(first.textContent?.replace(/\s/g, ' ')).toContain(`${vndText(120_000)} – ${vndText(150_000)}`)
 
     const second = options[1]!
-    expect(second.querySelector('img')).toBeNull()
+    expect(second.querySelector('img')?.getAttribute('src')).toBe('/images/products/fashion.svg')
+    expect(second.querySelector('img')?.getAttribute('data-product-image-fallback')).toBe('fashion')
     expect(second.textContent?.replace(/\s/g, ' ')).toContain(vndText(199_000))
 
     expect(options[2]!.textContent).toContain('Xem tất cả kết quả cho "áo thun"')

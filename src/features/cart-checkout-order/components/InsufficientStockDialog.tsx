@@ -1,6 +1,6 @@
-import { AlertTriangle, ImageOff, PackageX } from 'lucide-react'
+import { AlertTriangle, PackageX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { CopyableId } from '@/components/shared'
+import { CopyableId, ProductImage } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -66,11 +66,11 @@ export function InsufficientStockDialog({
               {items.map((item) => (
                 <li key={item.key} className="flex items-start gap-3 p-3">
                   <div className="size-12 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                    {item.imageRef ? (
-                      <img src={item.imageRef} alt={item.productName} className="size-full object-cover" />
-                    ) : (
-                      <ImageOff aria-hidden="true" className="size-full p-3 text-muted-foreground" />
-                    )}
+                    <ProductImage
+                      imageRef={item.imageRef}
+                      alt={item.productName}
+                      productName={item.productName}
+                    />
                   </div>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="text-sm font-medium text-foreground">{item.productName}</p>

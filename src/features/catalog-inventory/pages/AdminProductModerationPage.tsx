@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, CircleCheck, PackageSearch, RotateCw, Search
 import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/errors'
-import { AuditReasonDialog, CopyableId } from '@/components/shared'
+import { AuditReasonDialog, CopyableId, ProductImage } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -18,8 +18,8 @@ import {
   type Product,
   type ProductSummary,
 } from '../api'
-import { productImageUrl } from '../media'
 import { findCategoryName } from '../management-helpers'
+import { resolveCategoryNamesFromTree } from '../use-category-names'
 
 type ModerationTab = 'queue' | 'active'
 
@@ -218,12 +218,17 @@ export function AdminProductModerationPage() {
 
           {!queueQuery.isPending && !queueQuery.isError && queueItems.length > 0 && (
             <ul className="flex flex-col gap-3">
-              {queueItems.map((item) => {
-                const imgSrc = productImageUrl(item.images?.[0])
-                return (
+              {queueItems.map((item) => (
                   <li key={item.productId} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 flex-1 gap-3">
-                      {imgSrc && <img src={imgSrc} alt={item.name} className="size-16 shrink-0 rounded-lg object-cover" />}
+                      <div className="size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
+                        <ProductImage
+                          imageRef={item.images?.[0]}
+                          alt={item.name}
+                          categoryNames={resolveCategoryNamesFromTree(categories, item.categoryId)}
+                          productName={item.name}
+                        />
+                      </div>
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-semibold text-foreground">{item.name}</h2>
@@ -288,8 +293,7 @@ export function AdminProductModerationPage() {
                       </Button>
                     </div>
                   </li>
-                )
-              })}
+              ))}
             </ul>
           )}
 
@@ -346,15 +350,25 @@ export function AdminProductModerationPage() {
             <ul className="flex flex-col gap-3">
               {activeItems.map((item) => (
                 <li key={item.productId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-foreground">{item.name}</span>
-                      <CopyableId value={item.productId} label="ID" />
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="size-12 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+                      <ProductImage
+                        imageRef={item.images?.[0]}
+                        alt={item.name}
+                        categoryNames={resolveCategoryNamesFromTree(categories, item.categoryId)}
+                        productName={item.name}
+                      />
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {findCategoryName(categories, item.categoryId)} ·{' '}
-                      <span className="font-medium text-foreground tabular-nums">{formatVnd(item.minPrice)}</span>
-                    </p>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-foreground">{item.name}</span>
+                        <CopyableId value={item.productId} label="ID" />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {findCategoryName(categories, item.categoryId)} ·{' '}
+                        <span className="font-medium text-foreground tabular-nums">{formatVnd(item.minPrice)}</span>
+                      </p>
+                    </div>
                   </div>
                   <Button
                     type="button"

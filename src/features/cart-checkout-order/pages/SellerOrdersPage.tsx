@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  ImageOff,
   RefreshCw,
   ShieldAlert,
   Store,
@@ -14,7 +13,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '@/api/errors'
-import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
+import { CopyableId, ProductImage, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Label } from '@/components/ui/label'
@@ -376,16 +375,12 @@ export function SellerOrdersPage() {
                         {summary.first ? (
                           <div className="flex items-start gap-2.5">
                             <div className="size-10 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                              {summary.first.imageRef ? (
-                                <img
-                                  src={summary.first.imageRef}
-                                  alt={summary.firstLabel}
-                                  loading="lazy"
-                                  className="size-full object-cover"
-                                />
-                              ) : (
-                                <ImageOff aria-hidden="true" className="size-full p-2.5 text-muted-foreground" />
-                              )}
+                              <ProductImage
+                                imageRef={summary.first.imageRef}
+                                alt={summary.firstLabel}
+                                productName={summary.firstLabel}
+                                loading="lazy"
+                              />
                             </div>
                             <div className="min-w-0 space-y-0.5">
                               <p className="line-clamp-1 font-medium text-foreground">{summary.firstLabel}</p>
@@ -514,16 +509,12 @@ export function SellerOrdersPage() {
                   {summary.first && (
                     <div className="flex items-start gap-2.5 border-t border-border pt-3">
                       <div className="size-12 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                        {summary.first.imageRef ? (
-                          <img
-                            src={summary.first.imageRef}
-                            alt={summary.firstLabel}
-                            loading="lazy"
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <ImageOff aria-hidden="true" className="size-full p-3 text-muted-foreground" />
-                        )}
+                        <ProductImage
+                          imageRef={summary.first.imageRef}
+                          alt={summary.firstLabel}
+                          productName={summary.firstLabel}
+                          loading="lazy"
+                        />
                       </div>
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <p className="line-clamp-2 text-sm font-medium">{summary.firstLabel}</p>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-laptops" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EEF2FF"/>
+      <stop offset="100%" stop-color="#E0E7FF"/>
+    </linearGradient>
+    <linearGradient id="screen-laptop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-laptops)"/>
+  <circle cx="200" cy="196" r="126" fill="#FFFFFF" fill-opacity="0.66"/>
+  <circle cx="98" cy="126" r="20" fill="#6366F1" fill-opacity="0.16"/>
+  <ellipse cx="200" cy="286" rx="124" ry="12" fill="#312E81" fill-opacity="0.14"/>
+  <rect x="92" y="116" width="216" height="136" rx="16" fill="#312E81"/>
+  <rect x="106" y="130" width="188" height="108" rx="8" fill="url(#screen-laptop)"/>
+  <path d="M106 238 L220 130 L294 130 L294 238 Z" fill="#FFFFFF" fill-opacity="0.1"/>
+  <rect x="128" y="152" width="76" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.72"/>
+  <rect x="128" y="174" width="118" height="9" rx="4.5" fill="#C7D2FE" fill-opacity="0.6"/>
+  <rect x="128" y="192" width="90" height="9" rx="4.5" fill="#C7D2FE" fill-opacity="0.45"/>
+  <circle cx="256" cy="166" r="18" fill="#818CF8" fill-opacity="0.5"/>
+  <path d="M68 252 L332 252 C332 268 320 278 304 278 L96 278 C80 278 68 268 68 252 Z" fill="#4338CA"/>
+  <rect x="166" y="252" width="68" height="10" rx="5" fill="#C7D2FE"/>
+</svg>

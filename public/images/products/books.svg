@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-books" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+    <linearGradient id="book-cover" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-books)"/>
+  <circle cx="200" cy="200" r="126" fill="#FFFFFF" fill-opacity="0.68"/>
+  <circle cx="298" cy="116" r="18" fill="#D97706" fill-opacity="0.16"/>
+  <ellipse cx="200" cy="300" rx="112" ry="12" fill="#B45309" fill-opacity="0.14"/>
+  <rect x="86" y="132" width="228" height="156" rx="18" fill="url(#book-cover)"/>
+  <path d="M102 142 C136 128 174 134 198 152 L198 272 C174 256 136 250 102 264 Z" fill="#FFFFFF"/>
+  <path d="M298 142 C264 128 226 134 202 152 L202 272 C226 256 264 250 298 264 Z" fill="#FFFBEB"/>
+  <rect x="196" y="150" width="8" height="124" fill="#D97706" fill-opacity="0.45"/>
+  <path d="M122 172 C142 166 164 168 182 176 M122 198 C142 192 164 194 182 202 M122 224 C142 218 164 220 182 228" fill="none" stroke="#F59E0B" stroke-width="6" stroke-linecap="round" stroke-opacity="0.55"/>
+  <path d="M218 176 C236 168 258 166 278 172 M218 202 C236 194 258 192 278 198 M218 228 C236 220 258 218 278 224" fill="none" stroke="#D97706" stroke-width="6" stroke-linecap="round" stroke-opacity="0.45"/>
+  <path d="M248 134 L268 134 L268 184 L258 174 L248 184 Z" fill="#B45309"/>
+  <g transform="rotate(-32 138 112)">
+    <rect x="116" y="96" width="66" height="18" rx="6" fill="#D97706"/>
+    <path d="M182 96 L198 105 L182 114 Z" fill="#FEF3C7"/>
+  </g>
+</svg>

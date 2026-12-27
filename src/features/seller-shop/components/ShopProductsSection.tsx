@@ -3,12 +3,12 @@ import { ChevronLeft, ChevronRight, Package, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ServiceFallbackBanner } from '@/components/shared'
+import { ProductImage, ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCachedCategoryNames } from '@/features/catalog-inventory/use-category-names'
 import { formatNumber, formatVnd } from '@/lib/format'
 import { apiListShopProducts, sellerShopKeys, type ProductSummary, type ShopProductSort } from '../api'
-import { resolveProductImageUrl } from '../file-utils'
 
 const PAGE_SIZE = 20
 const SORT_OPTIONS: ShopProductSort[] = ['newest', 'popular', 'price_asc', 'price_desc']
@@ -132,8 +132,7 @@ export function ShopProductsSection({ shopId }: ShopProductsSectionProps) {
 
 function ProductCard({ product }: { product: ProductSummary }) {
   const { t } = useTranslation('sellerShop')
-  const [imgFailed, setImgFailed] = useState(false)
-  const imageUrl = !imgFailed ? resolveProductImageUrl(product.images?.[0]) : null
+  const categoryNames = useCachedCategoryNames(product.categoryId)
 
   return (
     <Link
@@ -141,19 +140,13 @@ function ProductCard({ product }: { product: ProductSummary }) {
       className="group soa-surface soa-card-interactive flex flex-col overflow-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <div className="soa-zoom relative aspect-square w-full border-b border-border/60 bg-muted">
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={product.name}
-            loading="lazy"
-            onError={() => setImgFailed(true)}
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground">
-            <Package aria-hidden="true" className="size-8" />
-          </div>
-        )}
+        <ProductImage
+          imageRef={product.images?.[0]}
+          alt={product.name}
+          categoryNames={categoryNames}
+          productName={product.name}
+          loading="lazy"
+        />
         {!product.inStock && (
           <span className="absolute top-2.5 left-2.5 rounded-full bg-foreground/85 px-2.5 py-0.5 text-[11px] font-medium text-background">
             {t('publicShop.products.outOfStock')}

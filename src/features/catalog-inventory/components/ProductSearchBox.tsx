@@ -1,14 +1,15 @@
-import { Clock, ImageOff, Search, X } from 'lucide-react'
+import { Clock, Search, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { isAbortError } from '@/api/errors'
+import { ProductImage } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { apiSearchProducts, type ProductSummary } from '../api'
-import { productImageUrl } from '../media'
+import { resolveCategoryNamesFromTree, useCachedCategories } from '../use-category-names'
 import {
   addSearchHistory,
   clampSearchKeyword,
@@ -100,6 +101,7 @@ export function ProductSearchBox({ className }: { className?: string }) {
   const popupId = `${baseId}-popup`
   const containerRef = useRef<HTMLDivElement>(null)
   const history = useSearchHistory()
+  const categories = useCachedCategories()
 
   const currentQuery = clampSearchKeyword(params.get('q') ?? '')
   const routeSyncKey = `${location.pathname}\0${currentQuery}`
@@ -376,7 +378,7 @@ export function ProductSearchBox({ className }: { className?: string }) {
                 className="p-1.5"
               >
                 {suggestions.items.map((product, index) => {
-                  const imageUrl = productImageUrl(product.images?.[0])
+                  const categoryNames = resolveCategoryNamesFromTree(categories, product.categoryId)
                   const price =
                     product.minPrice === product.maxPrice
                       ? formatVnd(product.minPrice)
@@ -402,19 +404,14 @@ export function ProductSearchBox({ className }: { className?: string }) {
                       )}
                     >
                       <div className="size-11 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
-                        {imageUrl ? (
-                          <img
-                            src={imageUrl}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex size-full items-center justify-center text-muted-foreground">
-                            <ImageOff aria-hidden="true" className="size-4" />
-                          </div>
-                        )}
+                        <ProductImage
+                          imageRef={product.images?.[0]}
+                          alt=""
+                          categoryNames={categoryNames}
+                          productName={product.name}
+                          loading="lazy"
+                          decoding="async"
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="line-clamp-1 text-sm text-foreground">

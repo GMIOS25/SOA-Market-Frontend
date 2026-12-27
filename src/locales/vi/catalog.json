@@ -322,5 +322,15 @@
     "emptyQueue": "Không có sản phẩm nào đang chờ kiểm duyệt.",
     "emptyActive": "Không tìm thấy sản phẩm đang bán phù hợp.",
     "loadError": "Không thể tải danh sách kiểm duyệt sản phẩm."
+  },
+  "searchBox": {
+    "recentTitle": "Lịch sử tìm kiếm gần đây",
+    "clearAllHistory": "Xóa tất cả lịch sử",
+    "removeHistoryItem": "Xóa \"{{keyword}}\" khỏi lịch sử tìm kiếm",
+    "suggestionsTitle": "Gợi ý sản phẩm",
+    "suggestionsLoading": "Đang tải gợi ý sản phẩm...",
+    "suggestionsEmpty": "Không tìm thấy sản phẩm gợi ý cho \"{{q}}\"",
+    "suggestionsError": "Tạm thời không tải được gợi ý",
+    "viewAllResults": "Xem tất cả kết quả cho \"{{q}}\""
   }
 }

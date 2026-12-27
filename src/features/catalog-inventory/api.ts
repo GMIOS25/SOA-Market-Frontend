@@ -45,8 +45,11 @@ export const catalogKeys = {
 }
 
 /** `GET /v1/products` — tìm kiếm, lọc, sắp xếp sản phẩm đang bán (FR-PRD-006). */
-export function apiSearchProducts(params: SearchProductsParams): Promise<ProductSearchPage> {
-  return unwrap(prdClient.GET('/v1/products', { params: { query: params } }))
+export function apiSearchProducts(
+  params: SearchProductsParams,
+  options?: { signal?: AbortSignal },
+): Promise<ProductSearchPage> {
+  return unwrap(prdClient.GET('/v1/products', { params: { query: params }, signal: options?.signal }))
 }
 
 /** `GET /v1/products/{id}` — người mua chỉ nhận sản phẩm hiển thị được; chủ gian hàng xem được cả sản phẩm nháp/ẩn (FR-PRD-004). */

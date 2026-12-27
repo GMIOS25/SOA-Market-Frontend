@@ -102,6 +102,15 @@ export function networkError(): ApiError {
   return new ApiError({ status: 0, code: 'NETWORK_ERROR', message: FALLBACK_MESSAGES[0]! })
 }
 
+export function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name: unknown }).name === 'AbortError'
+  )
+}
+
 /**
  * Biến kết quả openapi-fetch thành Promise ném ApiError — dùng trong queryFn/mutationFn của TanStack Query.
  * @example useQuery({ queryKey: ['me'], queryFn: () => unwrap(idn.GET('/v1/users/me')) })
@@ -112,7 +121,8 @@ export async function unwrap<T>(
   let result: Awaited<typeof call>
   try {
     result = await call
-  } catch {
+  } catch (error) {
+    if (isAbortError(error)) throw error
     throw networkError()
   }
   if (!result.response.ok) throw toApiError(result.error, result.response)

@@ -1,14 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { LayoutDashboard, Search, ShoppingCart, Store } from 'lucide-react'
-import { useSyncExternalStore, type FormEvent } from 'react'
+import { LayoutDashboard, ShoppingCart, Store } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useNavigate, useSearchParams } from 'react-router'
+import { Link, Outlet } from 'react-router'
 import { Button } from '@/components/ui/button'
 import type { CartView } from '@/features/cart-checkout-order/api'
+import { ProductSearchBox } from '@/features/catalog-inventory'
 import { NotificationBell } from '@/features/notifications'
 import { hasAnyRole, hasRole, OPS_ROLES } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
-import { cn } from '@/lib/utils'
 import { BrandLogo, SkipToContent } from './shared'
 import { UserMenu } from './UserMenu'
 
@@ -18,50 +18,6 @@ function useCachedCartCount(): number {
     (listener) => queryClient.getQueryCache().subscribe(listener),
     () => queryClient.getQueryData<CartView>(['cart'])?.totalItemCount ?? 0,
     () => 0,
-  )
-}
-
-function SearchBox({ className }: { className?: string }) {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const currentQuery = params.get('q') ?? ''
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const q = String(new FormData(event.currentTarget).get('q') ?? '').trim()
-    navigate(q ? `/products?q=${encodeURIComponent(q)}` : '/products')
-  }
-
-  return (
-    <form
-      role="search"
-      onSubmit={handleSubmit}
-      className={cn(
-        'flex h-10 w-full items-center overflow-hidden rounded-md border border-input bg-background/70 transition-[border-color,box-shadow,background-color] duration-120 hover:border-slate-400 focus-within:border-primary focus-within:bg-card focus-within:ring-2 focus-within:ring-ring/25',
-        className,
-      )}
-    >
-      <label htmlFor="header-search" className="sr-only">
-        {t('header.searchLabel')}
-      </label>
-      <input
-        key={currentQuery}
-        id="header-search"
-        name="q"
-        type="search"
-        defaultValue={currentQuery}
-        placeholder={t('header.searchPlaceholder')}
-        className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-      />
-      <Button
-        type="submit"
-        className="h-full rounded-none border-l border-primary/20 px-4 shadow-none"
-        aria-label={t('header.searchSubmit')}
-      >
-        <Search aria-hidden="true" />
-      </Button>
-    </form>
   )
 }
 
@@ -79,7 +35,7 @@ export function BuyerLayout() {
       <header className="sticky top-0 z-40 border-b border-border bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:px-6">
           <BrandLogo to="/" />
-          <SearchBox className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
+          <ProductSearchBox className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
           <nav aria-label={t('header.mainNav')} className="ml-auto flex items-center gap-1.5">
             <Link
               to="/products"

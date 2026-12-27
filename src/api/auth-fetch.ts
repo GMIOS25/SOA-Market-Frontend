@@ -47,7 +47,7 @@ function prepare(request: Request, accessToken: string | null): Request {
   const headers = new Headers(request.headers)
   if (!headers.has('X-Correlation-Id')) headers.set('X-Correlation-Id', createIdempotencyKey())
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
-  return new Request(request, { headers })
+  return new Request(request, { headers, signal: request.signal })
 }
 
 async function withCrossTabLock<T>(task: () => Promise<T>): Promise<T> {

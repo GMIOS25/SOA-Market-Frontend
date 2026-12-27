@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,7 +11,7 @@ import { CategoryFilterTree, CategoryShowcase } from './components/CategoryTree'
 import { ProductCard } from './components/ProductCard'
 import { RatingStars } from './components/RatingStars'
 import { SearchFilterPanel } from './components/SearchFilterPanel'
-import { DEFAULT_SEARCH } from './storefront-helpers'
+import { DEFAULT_SEARCH, PRICE_SLIDER_DEBOUNCE_MS, PRICE_SLIDER_MAX } from './storefront-helpers'
 import {
   CATEGORY_LEAF_ID,
   CATEGORY_ROOT_ID,
@@ -20,6 +20,7 @@ import {
   makeCategories,
   makeProductSummary,
 } from './test-fixtures'
+import { formatVnd } from '@/lib/format'
 import { renderWithProviders, vndText } from './test-utils'
 
 afterEach(cleanup)
@@ -36,6 +37,31 @@ function renderPanel(value: Partial<typeof DEFAULT_SEARCH> = {}) {
     />,
   )
   return { onChange, onApplied }
+}
+
+/** Giả lập kích thước thanh trượt 1000px để ánh xạ clientX (0..1000) sang giá (0..5.000.000). */
+function mockSliderRect(width = 1000) {
+  const sliderRoot = document.querySelector('[data-slot="slider"]') as HTMLElement
+  vi.spyOn(sliderRoot, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    right: width,
+    top: 0,
+    bottom: 20,
+    width,
+    height: 20,
+    toJSON: () => ({}),
+  })
+  return sliderRoot
+}
+
+function dragThumb(thumb: HTMLElement, fromX: number, moveXs: number[], endX = moveXs.at(-1) ?? fromX) {
+  fireEvent.pointerDown(thumb, { pointerId: 1, clientX: fromX, button: 0 })
+  for (const x of moveXs) {
+    fireEvent.pointerMove(thumb, { pointerId: 1, clientX: x })
+  }
+  fireEvent.pointerUp(thumb, { pointerId: 1, clientX: endX })
 }
 
 describe('ProductCard', () => {
@@ -160,5 +186,141 @@ describe('SearchFilterPanel', () => {
       inStock: false,
       page: 1,
     })
+  })
+
+  it('renders accessible dual-thumb price sliders with VND readout (REQ-QOL-003 AC5)', () => {
+    renderPanel()
+    const minThumb = screen.getByRole('slider', { name: 'Giá tối thiểu' })
+    const maxThumb = screen.getByRole('slider', { name: 'Giá tối đa' })
+    expect(minThumb.getAttribute('aria-valuemin')).toBe('0')
+    expect(minThumb.getAttribute('aria-valuemax')).toBe(String(PRICE_SLIDER_MAX))
+    expect(minThumb.getAttribute('aria-valuenow')).toBe('0')
+    expect(maxThumb.getAttribute('aria-valuemin')).toBe('0')
+    expect(maxThumb.getAttribute('aria-valuemax')).toBe(String(PRICE_SLIDER_MAX))
+    expect(maxThumb.getAttribute('aria-valuenow')).toBe(String(PRICE_SLIDER_MAX))
+    expect(screen.getByTestId('price-range-display').textContent).toBe(`${formatVnd(0)} – Không giới hạn`)
+  })
+
+  it('commits only once after releasing a continuous pointer drag (AC1, AC4, E1)', () => {
+    const { onChange, onApplied } = renderPanel()
+    mockSliderRect(1000)
+    const minThumb = screen.getByRole('slider', { name: 'Giá tối thiểu' })
+
+    fireEvent.pointerDown(minThumb, { pointerId: 1, clientX: 0, button: 0 })
+    fireEvent.pointerMove(minThumb, { pointerId: 1, clientX: 100 })
+    fireEvent.pointerMove(minThumb, { pointerId: 1, clientX: 200 })
+    expect(onChange).not.toHaveBeenCalled()
+    expect((screen.getByLabelText('Giá từ') as HTMLInputElement).value).toBe('1000000')
+    expect(screen.getByTestId('price-range-display').textContent).toBe(
+      `${formatVnd(1_000_000)} – Không giới hạn`,
+    )
+
+    fireEvent.pointerUp(minThumb, { pointerId: 1, clientX: 200 })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith({ minPrice: '1000000', maxPrice: '', page: 1 })
+    expect(onApplied).not.toHaveBeenCalled()
+  })
+
+  it('clamps min thumb at max thumb so dragging cannot invert the range (AC2)', () => {
+    const { onChange } = renderPanel({ minPrice: '500000', maxPrice: '1500000' })
+    mockSliderRect(1000)
+    const minThumb = screen.getByRole('slider', { name: 'Giá tối thiểu' })
+
+    dragThumb(minThumb, 100, [400, 600, 800])
+    expect(minThumb.getAttribute('aria-valuenow')).toBe('1500000')
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith({ minPrice: '1500000', maxPrice: '1500000', page: 1 })
+  })
+
+  it('treats upper thumb at ceiling as unbounded and labels both at ceiling with ≥ (A1, AC3)', () => {
+    const { onChange } = renderPanel({ minPrice: '500000', maxPrice: '2000000' })
+    mockSliderRect(1000)
+    const maxThumb = screen.getByRole('slider', { name: 'Giá tối đa' })
+
+    dragThumb(maxThumb, 400, [800, 1000])
+    expect(screen.getByTestId('price-range-display').textContent).toBe(
+      `${formatVnd(500_000)} – Không giới hạn`,
+    )
+    expect(onChange).toHaveBeenLastCalledWith({ minPrice: '500000', maxPrice: '', page: 1 })
+
+    const minThumb = screen.getByRole('slider', { name: 'Giá tối thiểu' })
+    dragThumb(minThumb, 100, [1000])
+    expect(screen.getByTestId('price-range-display').textContent).toBe(`≥ ${formatVnd(PRICE_SLIDER_MAX)}`)
+    expect(onChange).toHaveBeenLastCalledWith({
+      minPrice: String(PRICE_SLIDER_MAX),
+      maxPrice: '',
+      page: 1,
+    })
+  })
+
+  it('debounces rapid keyboard arrow presses by 300ms and preserves thumb focus (AC4, AC5)', () => {
+    vi.useFakeTimers()
+    try {
+      const { onChange } = renderPanel()
+      const minThumb = screen.getByRole('slider', { name: 'Giá tối thiểu' })
+      minThumb.focus()
+      expect(document.activeElement).toBe(minThumb)
+
+      fireEvent.keyDown(minThumb, { key: 'ArrowRight' })
+      fireEvent.keyDown(minThumb, { key: 'ArrowRight' })
+      fireEvent.keyDown(minThumb, { key: 'ArrowRight' })
+      expect(onChange).not.toHaveBeenCalled()
+      expect(minThumb.getAttribute('aria-valuenow')).toBe('150000')
+      expect(document.activeElement).toBe(minThumb)
+
+      act(() => {
+        vi.advanceTimersByTime(PRICE_SLIDER_DEBOUNCE_MS)
+      })
+      expect(onChange).toHaveBeenCalledTimes(1)
+      expect(onChange).toHaveBeenCalledWith({ minPrice: '150000', maxPrice: '', page: 1 })
+      expect(document.activeElement).toBe(minThumb)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('syncs slider thumbs when typing into numeric inputs (A3)', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await user.type(screen.getByLabelText('Giá từ'), '250000')
+    await user.type(screen.getByLabelText('Giá đến'), '1750000')
+    expect(screen.getByRole('slider', { name: 'Giá tối thiểu' }).getAttribute('aria-valuenow')).toBe(
+      '250000',
+    )
+    expect(screen.getByRole('slider', { name: 'Giá tối đa' }).getAttribute('aria-valuenow')).toBe(
+      '1750000',
+    )
+  })
+
+  it('resets slider thumbs and cancels pending keyboard debounce on clear all (A2)', () => {
+    vi.useFakeTimers()
+    try {
+      const { onChange } = renderPanel({ minPrice: '500000', maxPrice: '2000000' })
+      const minThumb = screen.getByRole('slider', { name: 'Giá tối thiểu' })
+      const maxThumb = screen.getByRole('slider', { name: 'Giá tối đa' })
+      minThumb.focus()
+      fireEvent.keyDown(minThumb, { key: 'ArrowRight' })
+      expect(minThumb.getAttribute('aria-valuenow')).toBe('550000')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Xóa tất cả bộ lọc' }))
+      expect(onChange).toHaveBeenCalledTimes(1)
+      expect(onChange).toHaveBeenLastCalledWith({
+        categoryId: '',
+        minPrice: '',
+        maxPrice: '',
+        minRating: '',
+        inStock: false,
+        page: 1,
+      })
+      expect(minThumb.getAttribute('aria-valuenow')).toBe('500000')
+      expect(maxThumb.getAttribute('aria-valuenow')).toBe('2000000')
+
+      act(() => {
+        vi.advanceTimersByTime(PRICE_SLIDER_DEBOUNCE_MS)
+      })
+      expect(onChange).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -4,6 +4,10 @@ import type { Category, ProductVariant, SearchProductsParams, SearchSort } from 
 export const SEARCH_PAGE_SIZE = 20
 export const HOME_SECTION_SIZE = 20
 export const SEARCH_QUERY_MAX_LENGTH = 100
+export const PRICE_SLIDER_MIN = 0
+export const PRICE_SLIDER_MAX = 5_000_000
+export const PRICE_SLIDER_STEP = 50_000
+export const PRICE_SLIDER_DEBOUNCE_MS = 300
 
 const SORTS: readonly SearchSort[] = ['newest', 'popular', 'price_asc', 'price_desc']
 const RATINGS = ['4', '3'] as const
@@ -39,6 +43,17 @@ export function digitsOnly(value: string): string {
   return value.replace(/\D/g, '')
 }
 
+/** Chuẩn hóa giá trên URL: loại giá âm (tránh biến "-50000" thành "50000"), giá 0 và số vượt giới hạn an toàn. */
+export function parseUrlPrice(raw: string | null): string {
+  if (!raw) return ''
+  const trimmed = raw.trim()
+  if (trimmed.startsWith('-')) return ''
+  const digits = digitsOnly(trimmed)
+  if (!digits) return ''
+  const value = Number(digits)
+  return Number.isSafeInteger(value) && value > 0 ? String(value) : ''
+}
+
 /** Đọc trạng thái tìm kiếm từ URL; giá trị lạ rơi về mặc định. */
 export function searchFromParams(params: URLSearchParams): SearchState {
   const sort = params.get('sort')
@@ -47,8 +62,8 @@ export function searchFromParams(params: URLSearchParams): SearchState {
   return {
     q: (params.get('q') ?? '').trim().slice(0, SEARCH_QUERY_MAX_LENGTH),
     categoryId: params.get('categoryId')?.trim() ?? '',
-    minPrice: digitsOnly(params.get('minPrice') ?? ''),
-    maxPrice: digitsOnly(params.get('maxPrice') ?? ''),
+    minPrice: parseUrlPrice(params.get('minPrice')),
+    maxPrice: parseUrlPrice(params.get('maxPrice')),
     minRating: RATINGS.find((value) => value === rating) ?? '',
     inStock: params.get('inStock') === 'true',
     sort: SORTS.find((value) => value === sort) ?? 'newest',
@@ -80,6 +95,45 @@ export function checkPriceRange(minPrice: string, maxPrice: string): PriceRangeC
     minPrice: min,
     maxPrice: max,
     inverted: min !== undefined && max !== undefined && min > max,
+  }
+}
+
+/** Chuyển chuỗi giá sang cặp vị trí cho thanh trượt; luôn bảo đảm `min ≤ max` trong `[PRICE_SLIDER_MIN, PRICE_SLIDER_MAX]`. */
+export function priceStringsToSlider(minPrice: string, maxPrice: string): [number, number] {
+  const { minPrice: parsedMin, maxPrice: parsedMax } = checkPriceRange(minPrice, maxPrice)
+  const rawMin =
+    parsedMin === undefined
+      ? PRICE_SLIDER_MIN
+      : Math.min(Math.max(parsedMin, PRICE_SLIDER_MIN), PRICE_SLIDER_MAX)
+  const rawMax =
+    parsedMax === undefined
+      ? PRICE_SLIDER_MAX
+      : Math.min(Math.max(parsedMax, PRICE_SLIDER_MIN), PRICE_SLIDER_MAX)
+  return rawMin <= rawMax ? [rawMin, rawMax] : [rawMax, rawMin]
+}
+
+/** Ràng buộc vị trí hai đầu trượt: `min ≤ max` và giữ đầu trên > 0 vì `maxPrice=0` nghĩa là không giới hạn trên. */
+export function clampSliderRange(values: readonly number[], currentHi: number): [number, number] {
+  const rawLo = values[0] ?? PRICE_SLIDER_MIN
+  const rawHi = values[1] ?? PRICE_SLIDER_MAX
+  const clampedHi = Math.min(Math.max(Math.round(rawHi), PRICE_SLIDER_MIN), PRICE_SLIDER_MAX)
+  const minAllowedHi =
+    currentHi > PRICE_SLIDER_MIN && currentHi < PRICE_SLIDER_STEP ? currentHi : PRICE_SLIDER_STEP
+  const safeHi = clampedHi <= PRICE_SLIDER_MIN ? minAllowedHi : clampedHi
+  const safeLo = Math.min(Math.max(Math.round(rawLo), PRICE_SLIDER_MIN), safeHi)
+  return [safeLo, safeHi]
+}
+
+/** Chuyển vị trí hai đầu trượt sang chuỗi URL; chạm trần tối đa thì bỏ `maxPrice` (không giới hạn trên). */
+export function sliderToPriceStrings(values: readonly [number, number]): {
+  minPrice: string
+  maxPrice: string
+} {
+  const lo = Math.min(Math.max(Math.round(values[0]), PRICE_SLIDER_MIN), PRICE_SLIDER_MAX)
+  const hi = Math.min(Math.max(Math.round(values[1]), lo), PRICE_SLIDER_MAX)
+  return {
+    minPrice: lo > PRICE_SLIDER_MIN ? String(lo) : '',
+    maxPrice: hi >= PRICE_SLIDER_MAX || hi <= PRICE_SLIDER_MIN ? '' : String(hi),
   }
 }
 

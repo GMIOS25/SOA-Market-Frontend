@@ -10,7 +10,7 @@ import {
   Store,
   XCircle,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/errors'
@@ -23,6 +23,14 @@ import {
   SlaCountdownPill,
 } from '@/components/shared'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -75,6 +83,9 @@ function SellerOrderDetailSkeleton() {
   )
 }
 
+const MAX_SHIPMENT_POLLS = 6
+const SHIPMENT_POLL_INTERVAL_MS = 2500
+
 export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProps) {
   const { t } = useTranslation('sellerOrders')
   const { id: sellerOrderId = '' } = useParams()
@@ -84,8 +95,12 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
   const [pickup422Error, setPickup422Error] = useState<ApiError | null>(null)
   const [actionError, setActionError] = useState<ApiError | Error | null>(null)
   const [actionSuccess, setActionSuccess] = useState<string | null>(null)
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [reasonDialogMode, setReasonDialogMode] = useState<'reject' | 'cancel' | null>(null)
   const [labelPreview, setLabelPreview] = useState<ShipmentLabelResult | null>(null)
+  const [pollExhausted, setPollExhausted] = useState(false)
+  const pollCountRef = useRef(0)
+  const [confirmedSincePoll, setConfirmedSincePoll] = useState(false)
 
   const shopQuery = useQuery({
     queryKey: ['seller', 'shop'],
@@ -122,13 +137,25 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       detail?.status !== 'PENDING_PAYMENT' &&
       detail?.status !== 'AWAITING_CONFIRMATION',
     retry: false,
-    refetchInterval: ({ state }) =>
-      state.status === 'error'
-        ? false
-        : state.data?.some((item) => item.status === 'PENDING_CREATION') ||
-            (detail?.status === 'CONFIRMED' && state.data?.length === 0)
-          ? 2000
-          : false,
+    refetchInterval: ({ state }) => {
+      if (state.status === 'error') return false
+      const list = state.data ?? []
+      const active = pickActiveForwardShipment(list)
+      const hasTracking = Boolean(active?.trackingCode || detail?.trackingCode)
+      if (hasTracking || active?.status === 'CREATE_FAILED') return false
+      const pending =
+        active?.status === 'PENDING_CREATION' || (detail?.status === 'CONFIRMED' && list.length === 0)
+      if (hasTracking || active?.status === 'CREATE_FAILED' || !pending) {
+        pollCountRef.current = 0
+        return false
+      }
+      if (pollCountRef.current >= MAX_SHIPMENT_POLLS) {
+        setPollExhausted(true)
+        return false
+      }
+      pollCountRef.current += 1
+      return SHIPMENT_POLL_INTERVAL_MS
+    },
   })
 
   const shipmentsData = shipmentsQuery.data
@@ -136,6 +163,20 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
     () => pickActiveForwardShipment(shipmentsData ?? []),
     [shipmentsData],
   )
+
+  const resolvedTrackingCode = shipment?.trackingCode || detail?.trackingCode || ''
+  const awaitingWaybill =
+    detail?.status === 'CONFIRMED' &&
+    !resolvedTrackingCode &&
+    shipment?.status !== 'CREATE_FAILED' &&
+    (shipment?.status === 'PENDING_CREATION' || (shipmentsData?.length ?? 0) === 0)
+  const showPollExhausted = pollExhausted && awaitingWaybill
+  const effectiveSuccess =
+    confirmedSincePoll && resolvedTrackingCode
+      ? t('detail.feedback.waybillReady', { code: resolvedTrackingCode })
+      : showPollExhausted
+        ? null
+        : actionSuccess
 
   const trackingQuery = useQuery({
     queryKey: ['shipments', 'tracking', shipment?.shipmentId],
@@ -161,10 +202,18 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       setActionSuccess(null)
     },
     onSuccess: () => {
+      setConfirmDialogOpen(false)
+      pollCountRef.current = 0
+      setPollExhausted(false)
+      setConfirmedSincePoll(true)
       setActionSuccess(t('detail.feedback.confirmSuccess'))
       invalidateOrderAndShipments()
     },
     onError: (err) => {
+      setConfirmDialogOpen(false)
+      if (err instanceof ApiError && err.status === 409) {
+        invalidateOrderAndShipments()
+      }
       if (isPickupAddressMissingError(err, 'shipment_action')) {
         setPickup422Error(err)
         return
@@ -376,13 +425,39 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
             onDismissError={() => setPickup422Error(null)}
           />
 
-          {actionSuccess && (
+          {effectiveSuccess && (
             <div
               role="status"
               className="flex items-start gap-2.5 rounded-lg border border-status-success-border bg-status-success p-4 text-sm text-status-success-foreground"
             >
               <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              <p className="font-medium">{actionSuccess}</p>
+              <p className="font-medium">{effectiveSuccess}</p>
+            </div>
+          )}
+
+          {showPollExhausted && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-warning-border bg-status-warning p-4 text-sm text-status-warning-foreground"
+            >
+              <p className="flex items-start gap-2 font-medium">
+                <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>{t('detail.feedback.waybillPollExhausted')}</span>
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={shipmentsQuery.isFetching}
+                onClick={() => {
+                  pollCountRef.current = 0
+                  setPollExhausted(false)
+                  void shipmentsQuery.refetch()
+                }}
+              >
+                <RefreshCw aria-hidden="true" className={shipmentsQuery.isFetching ? 'animate-spin' : undefined} />
+                {t('shipment.refresh')}
+              </Button>
             </div>
           )}
 
@@ -458,7 +533,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
                           <Button
                             type="button"
                             disabled={isMutating}
-                            onClick={() => confirmMutation.mutate()}
+                            onClick={() => setConfirmDialogOpen(true)}
                             className="w-full"
                           >
                             {confirmMutation.isPending && (
@@ -610,6 +685,55 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
               <SellerOrderHistoryTimeline history={detail.history ?? []} />
             </div>
           </div>
+
+          <Dialog open={confirmDialogOpen} onOpenChange={(next) => { if (!confirmMutation.isPending) setConfirmDialogOpen(next) }}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>
+                  {t('detail.confirmDialog.title', { code: detail.sellerOrderCode })}
+                </DialogTitle>
+                <DialogDescription>
+                  {t('detail.confirmDialog.description')}
+                </DialogDescription>
+              </DialogHeader>
+              <dl className="space-y-2 rounded-md border border-border bg-background/70 p-3 text-sm tabular-nums">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{t('detail.confirmDialog.packageCode')}</dt>
+                  <dd className="font-mono font-medium">{detail.sellerOrderCode}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{t('detail.confirmDialog.itemCount')}</dt>
+                  <dd className="font-medium">
+                    {(detail.items ?? []).reduce((sum, item) => sum + item.quantity, 0)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+                  <dt className="font-medium">{t('detail.confirmDialog.totalAmount')}</dt>
+                  <dd className="font-bold text-price">{formatVnd(detail.totalAmount)}</dd>
+                </div>
+              </dl>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={confirmMutation.isPending}
+                  onClick={() => setConfirmDialogOpen(false)}
+                >
+                  {t('detail.confirmDialog.cancel')}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={confirmMutation.isPending}
+                  onClick={() => confirmMutation.mutate()}
+                >
+                  {confirmMutation.isPending && <Loader2 aria-hidden="true" className="animate-spin" />}
+                  {confirmMutation.isPending
+                    ? t('detail.actions.confirmingButton')
+                    : t('detail.confirmDialog.confirm')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
           <AuditReasonDialog
             open={reasonDialogMode !== null}

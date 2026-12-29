@@ -272,6 +272,12 @@ describe('T4-08: Seller Order List (/seller/orders)', () => {
     await waitFor(() => {
       expect(listCalls.some((url) => url.includes('status=AWAITING_CONFIRMATION'))).toBe(true)
     })
+
+    await user.type(screen.getByPlaceholderText(/Tìm mã gói SO-/), 'LY4H8N')
+    await user.click(screen.getByRole('button', { name: 'Tìm' }))
+    await waitFor(() => {
+      expect(listCalls.some((url) => url.includes('q=LY4H8N'))).toBe(true)
+    })
     expect(fetchSpy).toHaveBeenCalled()
   })
 })
@@ -405,9 +411,19 @@ describe('T4-08: Seller Order Detail (/seller/orders/:id)', () => {
     const confirmBtn = await screen.findByRole('button', { name: 'Xác nhận đơn hàng' })
     await user.click(confirmBtn)
 
+    // Dialog must open first without calling confirm API (REQ-QOL-014 AC1).
+    const dialog = await screen.findByRole('dialog')
+    expect(confirmedCalled).toBe(false)
+    await user.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(confirmedCalled).toBe(false)
+
+    await user.click(confirmBtn)
+    const confirmDialog = await screen.findByRole('dialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Đồng ý xác nhận' }))
+
     await waitFor(() => expect(confirmedCalled).toBe(true))
-    expect(await screen.findByText(/Đã xác nhận đơn hàng/)).toBeTruthy()
-    expect(await screen.findByText('GHN-TRACK-8899')).toBeTruthy()
+    expect((await screen.findAllByText(/GHN-TRACK-8899/)).length).toBeGreaterThanOrEqual(1)
   })
 
   it('displays HTTP 422 alert with link to /seller/shop when pickup address is missing', async () => {
@@ -438,6 +454,8 @@ describe('T4-08: Seller Order Detail (/seller/orders/:id)', () => {
 
     const confirmBtn = await screen.findByRole('button', { name: 'Xác nhận đơn hàng' })
     await user.click(confirmBtn)
+    const confirmDialog = await screen.findByRole('dialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Đồng ý xác nhận' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('HTTP 422')

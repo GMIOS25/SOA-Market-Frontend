@@ -1234,6 +1234,8 @@ export interface operations {
                 shopId?: string;
                 /** @description Lọc trạng thái SellerOrder */
                 status?: string;
+                /** @description Tìm theo mã gói SO-..., mã vận đơn, mã đơn ORD-..., tên hoặc SĐT người mua */
+                q?: string;
                 /** @description Thời điểm tạo từ (RFC3339) */
                 from?: string;
                 /** @description Thời điểm tạo đến (RFC3339) */

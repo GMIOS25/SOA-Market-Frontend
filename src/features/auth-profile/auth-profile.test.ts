@@ -154,12 +154,13 @@ describe('API error parser and SSR component rendering', () => {
     expect(parsed.details).toHaveLength(1)
   })
 
-  it('renders RegisterPage with unchecked consent and disabled submit by default', () => {
+  it('renders RegisterPage with unchecked consent, clickable submit, and NĐ 13/2023/NĐ-CP hint (REQ-QOL-011)', () => {
     clearAuthSession()
     const html = renderWithProviders(createElement(RegisterPage), ['/register'])
     expect(html).toContain('Nghị định 13/2023/NĐ-CP')
     expect(html).not.toContain('id="reg-consent" checked')
-    expect(html).toContain('disabled=""')
+    expect(html).not.toContain('disabled=""')
+    expect(html).toContain('Bắt buộc tích chọn để hoàn tất đăng ký')
   })
 
   it('renders LoginPage lockout banner after ACCOUNT_LOCKED revocation', () => {

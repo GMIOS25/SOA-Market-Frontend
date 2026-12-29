@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -20,7 +20,6 @@ export function RegisterPage() {
 
   const {
     register,
-    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
@@ -35,8 +34,6 @@ export function RegisterPage() {
       privacyConsented: false,
     },
   })
-
-  const privacyConsented = useWatch({ control, name: 'privacyConsented' })
 
   const onSubmit = async (values: RegisterFormValues) => {
     setBannerError(null)
@@ -211,14 +208,20 @@ export function RegisterPage() {
               <input
                 id="reg-consent"
                 type="checkbox"
+                aria-invalid={Boolean(errors.privacyConsented)}
+                aria-describedby={errors.privacyConsented ? 'reg-consent-err' : 'reg-consent-hint'}
                 {...register('privacyConsented')}
                 className="mt-0.5 size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span>{t('authProfile.register.consentLabel')}</span>
             </label>
-            {errors.privacyConsented && (
-              <p className="mt-1.5 text-xs text-status-danger-foreground">
+            {errors.privacyConsented ? (
+              <p id="reg-consent-err" role="alert" className="mt-1.5 text-xs font-medium text-status-danger-foreground">
                 {errors.privacyConsented.message}
+              </p>
+            ) : (
+              <p id="reg-consent-hint" className="mt-1.5 text-[11px] text-muted-foreground">
+                {t('authProfile.register.consentHint')}
               </p>
             )}
           </div>
@@ -227,7 +230,7 @@ export function RegisterPage() {
             type="submit"
             variant="cta"
             size="cta"
-            disabled={!privacyConsented || isSubmitting}
+            disabled={isSubmitting}
             className="w-full"
           >
             {isSubmitting ? t('authProfile.register.submitting') : t('authProfile.register.submit')}

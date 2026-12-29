@@ -8,6 +8,7 @@ import { ApiError } from '@/api/errors'
 import { CopyableId } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Toast } from '@/components/ui/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   apiGetCheckoutSummary,
@@ -33,7 +34,6 @@ import {
   type VariantPicker as VariantPickerModel,
   type VariantSelection,
 } from '../storefront-helpers'
-import { focusLinkClass } from './StorefrontState'
 import { VariantPicker } from './VariantPicker'
 
 class BuyNowCheckError extends Error {
@@ -135,6 +135,8 @@ export function PurchasePanel({
     String(initialDraftQuantity(variants, picker, initialDraft)),
   )
   const [feedback, setFeedback] = useState<PurchaseFeedback>(null)
+  const [toastOpen, setToastOpen] = useState(false)
+  const [toastQty, setToastQty] = useState(0)
 
   useEffect(() => {
     if (isLoggedIn && initialDraft) clearBuyNowDraft(product.productId)
@@ -164,6 +166,8 @@ export function PurchasePanel({
       // Cùng query key với CartPage → trang giỏ thấy ngay món vừa thêm.
       queryClient.setQueryData(CART_QUERY_KEY, cart)
       setFeedback({ kind: 'added', quantity: variables.quantity })
+      setToastQty(variables.quantity)
+      setToastOpen(true)
     },
     onError: (error) => {
       if (!(error instanceof ApiError)) {
@@ -547,19 +551,6 @@ export function PurchasePanel({
         )}
       </div>
 
-      {feedback?.kind === 'added' && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-2 rounded-md border border-status-success-border bg-status-success px-3 py-2 text-sm text-status-success-foreground"
-        >
-          <Check aria-hidden="true" className="size-4 shrink-0" />
-          <span>{t('detail.added', { count: feedback.quantity })}</span>
-          <Link to="/cart" className={cn('font-medium underline underline-offset-4', focusLinkClass)}>
-            {t('detail.viewCart')}
-          </Link>
-        </div>
-      )}
-
       {feedback?.kind === 'error' && (
         <div
           role="alert"
@@ -577,6 +568,25 @@ export function PurchasePanel({
           )}
         </div>
       )}
+
+      <Toast
+        open={toastOpen}
+        onOpenChange={setToastOpen}
+        variant="success"
+        duration={4000}
+        icon={<Check aria-hidden="true" className="size-4" />}
+        title={t('detail.addedToastTitle', { name: product.name, count: toastQty })}
+        description={t('detail.added', { count: toastQty })}
+        action={
+          <Link
+            to="/cart"
+            onClick={() => setToastOpen(false)}
+            className="inline-flex text-xs font-semibold underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            {t('detail.viewCart')}
+          </Link>
+        }
+      />
     </div>
   )
 }

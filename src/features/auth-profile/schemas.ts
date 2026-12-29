@@ -26,7 +26,7 @@ export const registerSchema = z
     password: passwordSchema,
     confirmPassword: z.string().min(1, 'Vui lòng nhập lại mật khẩu'),
     privacyConsented: z.boolean().refine((val) => val === true, {
-      message: 'Bạn bắt buộc phải đồng ý xử lý dữ liệu cá nhân theo NĐ 13/2023',
+      message: 'Vui lòng đồng ý với Chính sách bảo vệ dữ liệu cá nhân (NĐ 13/2023/NĐ-CP) để tiếp tục.',
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {

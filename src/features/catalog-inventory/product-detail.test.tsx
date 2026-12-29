@@ -707,4 +707,71 @@ describe('ProductDetailPage Buy Now (REQ-QOL-006)', () => {
     expect(addButton().disabled).toBe(true)
     expect(screen.getByText('Tài khoản hiện tại không có quyền mua hàng (cần vai trò Người mua).')).toBeTruthy()
   })
+
+  it('supports gallery lightbox keyboard nav, shop origin, floating add-to-cart toast, and guest stepper (REQ-QOL-011)', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = requestOf(input, init)
+      const { pathname } = req.url
+      if (pathname === '/v1/categories') return jsonResponse({ data: makeCategories() })
+      if (pathname === `/v1/products/${PRODUCT_ID}` && req.method === 'GET') {
+        return jsonResponse(
+          makeProduct({
+            images: [`products/${SHOP_ID}/img-1.png`, `products/${SHOP_ID}/img-2.png`],
+          }),
+        )
+      }
+      if (pathname === `/v1/shops/${SHOP_ID}`) {
+        return jsonResponse({
+          shopId: SHOP_ID,
+          name: 'SOA Basics Store',
+          pickupProvince: 'TP. Hồ Chí Minh',
+          ratingAvg: 4.9,
+          ratingCount: 5,
+          createdAt: '2026-01-01T00:00:00Z',
+        })
+      }
+      if (pathname === `/v1/products/${PRODUCT_ID}/reviews`) {
+        return jsonResponse({ data: [], pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 0 } })
+      }
+      if (pathname === '/v1/cart/items' && req.method === 'POST') {
+        return jsonResponse(makeCartView(2))
+      }
+      return errorResponse(404, 'NOT_FOUND', 'Not found')
+    })
+
+    // Guest: can interact with variant + stepper before clicking CTA.
+    const guestView = renderAt(PRODUCT_PATH, route)
+    const productHeading = await screen.findByRole('heading', { level: 1 })
+    expect(await screen.findByText(/Gửi từ: TP\. Hồ Chí Minh/)).toBeTruthy()
+
+    await user.selectOptions(screen.getByLabelText('Màu'), 'Đen')
+    const incBtn = screen.getByRole('button', { name: 'Tăng số lượng' })
+    expect((incBtn as HTMLButtonElement).disabled).toBe(false)
+    await user.click(incBtn)
+    expect((screen.getByLabelText('Số lượng') as HTMLInputElement).value).toBe('2')
+
+    // Gallery lightbox open, ArrowRight / ArrowLeft, Escape close.
+    await user.click(screen.getByRole('button', { name: new RegExp(`Phóng to ảnh sản phẩm ${productHeading.textContent}`) }))
+    expect(await screen.findByText('Ảnh 1 / 2')).toBeTruthy()
+    await user.keyboard('{ArrowRight}')
+    expect(await screen.findByText('Ảnh 2 / 2')).toBeTruthy()
+    await user.keyboard('{ArrowLeft}')
+    expect(await screen.findByText('Ảnh 1 / 2')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    guestView.unmount()
+
+    // Logged-in buyer: floating toast appears on addToCart success with View Cart link.
+    loginAs(['BUYER'])
+    renderAt(PRODUCT_PATH, route)
+    await screen.findByRole('heading', { level: 1 })
+    await user.selectOptions(screen.getByLabelText('Màu'), 'Đen')
+    await user.click(addButton())
+
+    const toastTitle = await screen.findByText(/Đã thêm 1 × .* vào giỏ hàng/)
+    expect(toastTitle).toBeTruthy()
+    const viewCartLinks = screen.getAllByRole('link', { name: 'Xem giỏ hàng' })
+    expect(viewCartLinks.some((link) => link.getAttribute('href') === '/cart')).toBe(true)
+  })
 })

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { PackageSearch, Store } from 'lucide-react'
+import { MapPin, PackageSearch, Store } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -168,6 +168,16 @@ function ProductView({ product, categories, isLoggedIn, canBuy, isOwner, checkin
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">{t('detail.shopLabel')}</p>
                   <p className="truncate font-semibold text-foreground">{shopName}</p>
+                  {shopQuery.data?.pickupProvince && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+                      <span>
+                        {t('detail.shipFrom', { province: shopQuery.data.pickupProvince })}
+                        {' · '}
+                        {t('detail.shipFeeNote')}
+                      </span>
+                    </p>
+                  )}
                 </div>
               </div>
               <Button asChild variant="outline" size="sm">

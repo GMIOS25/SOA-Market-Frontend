@@ -445,6 +445,8 @@ export interface components {
             description?: string;
             logoUrl?: string;
             name: string;
+            /** @description Tỉnh/Thành phố kho lấy hàng mặc định (nếu đã cấu hình, REQ-QOL-011) */
+            pickupProvince?: string;
             policy?: string;
             /** Format: double */
             ratingAvg: number;

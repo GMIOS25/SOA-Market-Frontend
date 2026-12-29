@@ -122,7 +122,9 @@ describe('NotificationBell (FR-NTF-002)', () => {
     renderWithProviders(<NotificationBell />)
 
     await openBell(user)
-    const first = await screen.findByRole('menuitem', { name: 'Đơn hàng ord-1 đã được giao Chưa đọc' })
+    const first = await screen.findByRole('menuitem', { name: /Đơn hàng ord-1 đã được giao.*Chưa đọc$/ })
+    expect(first.textContent).toContain('Gói hàng 1 đã đến tay người nhận.')
+    expect(first.textContent).toContain('20/11 09:05')
     expect(screen.getAllByRole('menuitem', { name: /(Chưa đọc|Đã đọc)$/ })).toHaveLength(QUICK_VIEW_COUNT)
     expect(listGets(calls).some((call) => call.url.search === `?page=1&pageSize=${QUICK_VIEW_COUNT}`)).toBe(true)
 

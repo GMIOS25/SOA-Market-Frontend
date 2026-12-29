@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { CheckCheck, Inbox, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { ServiceFallbackBanner } from '@/components/shared'
+import { AccountNav, ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
@@ -49,30 +49,33 @@ export function NotificationsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('title')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {unreadQuery.isSuccess && (
-            <p className="text-sm text-muted-foreground tabular-nums">{t('unreadCount', { count: unread })}</p>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={unread === 0 || actions.readingAll}
-            onClick={actions.markAllRead}
-          >
-            {actions.readingAll ? (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            ) : (
-              <CheckCheck aria-hidden="true" />
+      <header className="flex flex-col gap-3 border-b border-border pb-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('title')}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            {unreadQuery.isSuccess && (
+              <p className="text-sm text-muted-foreground tabular-nums">{t('unreadCount', { count: unread })}</p>
             )}
-            {t('markAllRead')}
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={unread === 0 || actions.readingAll}
+              onClick={actions.markAllRead}
+            >
+              {actions.readingAll ? (
+                <Loader2 aria-hidden="true" className="animate-spin" />
+              ) : (
+                <CheckCheck aria-hidden="true" />
+              )}
+              {t('markAllRead')}
+            </Button>
+          </div>
         </div>
+        <AccountNav className="self-start max-w-full" />
       </header>
 
       {actions.error && <NotificationActionError error={actions.error} onDismiss={actions.clearError} />}

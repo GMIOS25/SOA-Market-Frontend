@@ -2,27 +2,23 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import {
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   CreditCard,
-  MapPin,
   Package,
   RefreshCw,
   Search,
   ShoppingBag,
-  User,
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
-import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
+import { AccountNav, CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime, formatVnd } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import {
   apiGetPublicShop,
   apiListOrders,
@@ -54,13 +50,6 @@ function buildPageNumbers(current: number, totalPages: number): (number | 'ellip
   if (end < totalPages - 1) pages.push('ellipsis')
   pages.push(totalPages)
   return pages
-}
-
-function navPillClass(active: boolean) {
-  return cn(
-    'inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-    active ? 'border-primary bg-primary-soft text-primary' : 'border-input bg-card text-foreground hover:bg-muted',
-  )
 }
 
 function OrdersListSkeleton() {
@@ -243,26 +232,13 @@ export function BuyerOrdersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 border-b border-border pb-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t('list.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('list.subtitle')}</p>
         </div>
 
-        <nav aria-label={t('nav.ariaLabel')} className="flex flex-wrap items-center gap-2">
-          <Link to="/account/profile" className={navPillClass(false)}>
-            <User className="size-4" aria-hidden="true" />
-            <span>{t('nav.profile')}</span>
-          </Link>
-          <Link to="/account/addresses" className={navPillClass(false)}>
-            <MapPin className="size-4" aria-hidden="true" />
-            <span>{t('nav.addresses')}</span>
-          </Link>
-          <Link to="/account/orders" aria-current="page" className={navPillClass(true)}>
-            <ClipboardList className="size-4" aria-hidden="true" />
-            <span>{t('nav.orders')}</span>
-          </Link>
-        </nav>
+        <AccountNav className="self-start max-w-full" />
       </header>
 
       <OrderFilterBar

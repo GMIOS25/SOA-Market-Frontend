@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, PackageCheck, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { ProductImage, ServiceFallbackBanner } from '@/components/shared'
+import { AccountNav, ProductImage, ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -31,9 +31,12 @@ export function MyReviewsPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <header className="border-b border-border pb-4">
-        <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('mine.title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('mine.subtitle')}</p>
+      <header className="flex flex-col gap-3 border-b border-border pb-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('mine.title')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('mine.subtitle')}</p>
+        </div>
+        <AccountNav className="self-start max-w-full" />
       </header>
       {orderId ? (
         <OrderItemsToReview

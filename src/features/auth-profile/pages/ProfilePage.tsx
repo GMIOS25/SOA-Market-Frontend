@@ -198,7 +198,7 @@ export function ProfilePage() {
                         key={r}
                         className="rounded-full border border-status-info-border bg-status-info px-2 py-0.5 font-medium text-status-info-foreground"
                       >
-                        {r}
+                        {t(`roles.${r}`, { defaultValue: r })}
                       </span>
                     ))}
                   </div>
@@ -333,7 +333,7 @@ export function ProfilePage() {
           <div className="soa-surface p-5 sm:p-6">
             <h2 className="text-base font-semibold text-foreground">Quản lý phiên đăng nhập</h2>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Thu hồi toàn bộ Refresh Token đang hoạt động trên mọi trình duyệt và thiết bị khác.
+              Đăng xuất toàn bộ phiên đang hoạt động trên mọi trình duyệt và thiết bị khác.
             </p>
             <Button
               type="button"

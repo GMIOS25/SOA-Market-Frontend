@@ -192,7 +192,7 @@ export function BuyerComplaintsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">{t('buyerList.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('buyerList.subtitle')}</p>
@@ -206,7 +206,7 @@ export function BuyerComplaintsPage() {
             {t('buyerList.createButton')}
           </Button>
         </div>
-      </header>
+      </div>
 
       <ComplaintFilterBar
         status={status}
@@ -328,7 +328,7 @@ export function BuyerComplaintsPage() {
                 data-testid={`buyer-complaint-card-${cpl.complaintId}`}
                 className="overflow-hidden rounded-lg border border-border bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-sm"
               >
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3 sm:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <CopyableId
                       value={cpl.complaintCode}
@@ -358,7 +358,7 @@ export function BuyerComplaintsPage() {
                     )}
                     <StatusBadge status={cpl.status} />
                   </div>
-                </header>
+                </div>
 
                 <div className="space-y-2 px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

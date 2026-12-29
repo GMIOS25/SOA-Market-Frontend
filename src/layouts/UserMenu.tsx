@@ -40,7 +40,6 @@ export function UserMenu({ user, variant }: UserMenuProps) {
   const isCS = hasRole(user, 'CS')
   const isSeller = hasRole(user, 'SELLER')
   const isBuyer = hasRole(user, 'BUYER')
-  const isPureCS = isCS && !isBuyer && !isSeller
   const initials = user?.fullName
     ?.trim()
     .split(/\s+/)
@@ -83,7 +82,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
             {t('account.profile')}
           </Link>
         </DropdownMenuItem>
-        {variant === 'buyer' && !isPureCS && (
+        {variant === 'buyer' && isBuyer && (
           <>
             <DropdownMenuItem asChild>
               <Link to="/account/addresses">
@@ -109,15 +108,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
                 {t('account.complaints')}
               </Link>
             </DropdownMenuItem>
-            {isSeller && (
-              <DropdownMenuItem asChild>
-                <Link to="/seller">
-                  <Store aria-hidden="true" />
-                  {t('portal.toSeller')}
-                </Link>
-              </DropdownMenuItem>
-            )}
-            {!isSeller && isBuyer && (
+            {!isSeller && (
               <DropdownMenuItem asChild>
                 <Link to="/seller-onboarding">
                   <Store aria-hidden="true" />
@@ -126,6 +117,14 @@ export function UserMenu({ user, variant }: UserMenuProps) {
               </DropdownMenuItem>
             )}
           </>
+        )}
+        {variant === 'buyer' && isSeller && (
+          <DropdownMenuItem asChild>
+            <Link to="/seller">
+              <Store aria-hidden="true" />
+              {t('portal.toSeller')}
+            </Link>
+          </DropdownMenuItem>
         )}
         {isCS && (
           <DropdownMenuItem asChild>

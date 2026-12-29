@@ -10,7 +10,7 @@ import {
   Store,
   XCircle,
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/errors'
@@ -67,6 +67,9 @@ export type SellerOrderDetailPageProps = {
   onOpenLabel?: (url: string) => void
 }
 
+/** Thông báo sau một thao tác: `confirm` thì câu chữ đổi theo tiến độ tạo vận đơn, còn lại là câu cố định. */
+type ActionSuccess = { kind: 'confirm' } | { message: string }
+
 function SellerOrderDetailSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
@@ -86,6 +89,17 @@ function SellerOrderDetailSkeleton() {
 const MAX_SHIPMENT_POLLS = 6
 const SHIPMENT_POLL_INTERVAL_MS = 2500
 
+function isPendingWaybill(
+  list: SellerShipmentView[] | undefined,
+  status: string | undefined,
+  orderTrackingCode: string | null | undefined,
+): boolean {
+  const active = pickActiveForwardShipment(list ?? [])
+  const hasTracking = Boolean(active?.trackingCode || orderTrackingCode)
+  if (hasTracking || active?.status === 'CREATE_FAILED') return false
+  return active?.status === 'PENDING_CREATION' || (status === 'CONFIRMED' && (list?.length ?? 0) === 0)
+}
+
 export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProps) {
   const { t } = useTranslation('sellerOrders')
   const { id: sellerOrderId = '' } = useParams()
@@ -94,13 +108,15 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
 
   const [pickup422Error, setPickup422Error] = useState<ApiError | null>(null)
   const [actionError, setActionError] = useState<ApiError | Error | null>(null)
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null)
+  const [actionSuccess, setActionSuccess] = useState<ActionSuccess | null>(null)
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [reasonDialogMode, setReasonDialogMode] = useState<'reject' | 'cancel' | null>(null)
   const [labelPreview, setLabelPreview] = useState<ShipmentLabelResult | null>(null)
-  const [pollExhausted, setPollExhausted] = useState(false)
-  const pollCountRef = useRef(0)
-  const [confirmedSincePoll, setConfirmedSincePoll] = useState(false)
+  const [pollBaseline, setPollBaseline] = useState<{ orderId: string; count: number }>({
+    orderId: sellerOrderId,
+    count: 0,
+  })
+  const baselineCount = pollBaseline.orderId === sellerOrderId ? pollBaseline.count : 0
 
   const shopQuery = useQuery({
     queryKey: ['seller', 'shop'],
@@ -138,22 +154,10 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       detail?.status !== 'AWAITING_CONFIRMATION',
     retry: false,
     refetchInterval: ({ state }) => {
-      if (state.status === 'error') return false
-      const list = state.data ?? []
-      const active = pickActiveForwardShipment(list)
-      const hasTracking = Boolean(active?.trackingCode || detail?.trackingCode)
-      if (hasTracking || active?.status === 'CREATE_FAILED') return false
-      const pending =
-        active?.status === 'PENDING_CREATION' || (detail?.status === 'CONFIRMED' && list.length === 0)
-      if (hasTracking || active?.status === 'CREATE_FAILED' || !pending) {
-        pollCountRef.current = 0
-        return false
-      }
-      if (pollCountRef.current >= MAX_SHIPMENT_POLLS) {
-        setPollExhausted(true)
-        return false
-      }
-      pollCountRef.current += 1
+      if (state.status !== 'success') return false
+      if (!isPendingWaybill(state.data, detail?.status, detail?.trackingCode)) return false
+      const pollsDone = Math.max(0, state.dataUpdateCount - baselineCount)
+      if (pollsDone >= MAX_SHIPMENT_POLLS) return false
       return SHIPMENT_POLL_INTERVAL_MS
     },
   })
@@ -165,18 +169,14 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
   )
 
   const resolvedTrackingCode = shipment?.trackingCode || detail?.trackingCode || ''
+  // Đọc isFetching vô điều kiện để component luôn render lại khi poll nền kết thúc (kể cả khi dữ liệu giữ nguyên []).
+  const shipmentsFetching = shipmentsQuery.isFetching
+  const getShipmentsUpdateCount = () =>
+    queryClient.getQueryState(['seller-orders', 'shipments', sellerOrderId])?.dataUpdateCount ?? 0
   const awaitingWaybill =
-    detail?.status === 'CONFIRMED' &&
-    !resolvedTrackingCode &&
-    shipment?.status !== 'CREATE_FAILED' &&
-    (shipment?.status === 'PENDING_CREATION' || (shipmentsData?.length ?? 0) === 0)
-  const showPollExhausted = pollExhausted && awaitingWaybill
-  const effectiveSuccess =
-    confirmedSincePoll && resolvedTrackingCode
-      ? t('detail.feedback.waybillReady', { code: resolvedTrackingCode })
-      : showPollExhausted
-        ? null
-        : actionSuccess
+    shipmentsQuery.isSuccess && isPendingWaybill(shipmentsData, detail?.status, detail?.trackingCode)
+  const pollsDone = Math.max(0, getShipmentsUpdateCount() - baselineCount)
+  const showPollExhausted = awaitingWaybill && pollsDone >= MAX_SHIPMENT_POLLS
 
   const trackingQuery = useQuery({
     queryKey: ['shipments', 'tracking', shipment?.shipmentId],
@@ -203,10 +203,8 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
     },
     onSuccess: () => {
       setConfirmDialogOpen(false)
-      pollCountRef.current = 0
-      setPollExhausted(false)
-      setConfirmedSincePoll(true)
-      setActionSuccess(t('detail.feedback.confirmSuccess'))
+      setPollBaseline({ orderId: sellerOrderId, count: getShipmentsUpdateCount() })
+      setActionSuccess({ kind: 'confirm' })
       invalidateOrderAndShipments()
     },
     onError: (err) => {
@@ -230,7 +228,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       setActionSuccess(null)
     },
     onSuccess: () => {
-      setActionSuccess(t('detail.feedback.rejectSuccess'))
+      setActionSuccess({ message: t('detail.feedback.rejectSuccess') })
       invalidateOrderAndShipments()
     },
   })
@@ -243,7 +241,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       setActionSuccess(null)
     },
     onSuccess: () => {
-      setActionSuccess(t('detail.feedback.cancelSuccess'))
+      setActionSuccess({ message: t('detail.feedback.cancelSuccess') })
       invalidateOrderAndShipments()
     },
     onError: (err) => {
@@ -285,7 +283,8 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       queryClient.setQueryData<SellerShipmentView[]>(['seller-orders', 'shipments', sellerOrderId], (shipments) =>
         shipments?.map((item) => item.shipmentId === updated.shipmentId ? updated : item),
       )
-      setActionSuccess(t('detail.feedback.retryShipmentSuccess'))
+      setPollBaseline({ orderId: sellerOrderId, count: getShipmentsUpdateCount() })
+      setActionSuccess({ message: t('detail.feedback.retryShipmentSuccess') })
       invalidateOrderAndShipments()
     },
     onError: (err) => {
@@ -318,9 +317,19 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
     cancelMutation.isPending ||
     retryShipmentMutation.isPending
 
+  const effectiveSuccess = showPollExhausted
+    ? null
+    : !actionSuccess
+      ? null
+      : 'kind' in actionSuccess
+        ? resolvedTrackingCode
+          ? t('detail.feedback.confirmSuccessShipmentReady')
+          : t('detail.feedback.confirmSuccess')
+        : actionSuccess.message
+
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <Link
             to="/seller/orders"
@@ -387,7 +396,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
             </Button>
           )}
         </div>
-      </header>
+      </div>
 
       {isForbiddenShop ? (
         <section
@@ -448,14 +457,13 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={shipmentsQuery.isFetching}
+                disabled={shipmentsFetching}
                 onClick={() => {
-                  pollCountRef.current = 0
-                  setPollExhausted(false)
+                  setPollBaseline({ orderId: sellerOrderId, count: getShipmentsUpdateCount() })
                   void shipmentsQuery.refetch()
                 }}
               >
-                <RefreshCw aria-hidden="true" className={shipmentsQuery.isFetching ? 'animate-spin' : undefined} />
+                <RefreshCw aria-hidden="true" className={shipmentsFetching ? 'animate-spin' : undefined} />
                 {t('shipment.refresh')}
               </Button>
             </div>
@@ -649,7 +657,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
                     key={item.orderItemId}
                     name={item.productName}
                     variantLabel={item.variantLabel}
-                    imageUrl={item.imageRef}
+                    imageRef={item.imageRef}
                     quantity={item.quantity}
                     unitPrice={item.unitPrice}
                     end={

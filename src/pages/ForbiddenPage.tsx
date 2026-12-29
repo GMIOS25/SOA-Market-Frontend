@@ -4,14 +4,21 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { homePathFor } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
+import { useInsideLayoutMain } from '@/layouts/layout-context'
 
 /** 403 — truy cập route sai vai trò (03-App-Flow §2 Route Guard). */
 export function ForbiddenPage() {
   const { t } = useTranslation()
   const { user } = useAuthSession()
+  const insideLayoutMain = useInsideLayoutMain()
+  // Đứng một mình (guard chặn trước layout) thì tự mở `<main>`; nằm trong layout thì không lồng `<main>`.
+  const Frame = insideLayoutMain ? 'div' : 'main'
 
   return (
-    <main id="main" className="mx-auto flex min-h-[60dvh] max-w-md items-center justify-center p-6">
+    <Frame
+      {...(insideLayoutMain ? {} : { id: 'main' })}
+      className="mx-auto flex min-h-[60dvh] max-w-md items-center justify-center p-6"
+    >
       <section className="soa-surface flex w-full flex-col items-center gap-3 p-8 text-center">
         <span
           aria-hidden="true"
@@ -28,6 +35,6 @@ export function ForbiddenPage() {
           <Link to={homePathFor(user)}>{t('error.backToPortal')}</Link>
         </Button>
       </section>
-    </main>
+    </Frame>
   )
 }

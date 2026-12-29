@@ -18,7 +18,7 @@ import { ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { formatNumber, formatVnd } from '@/lib/format'
+import { formatDecimal, formatNumber, formatVnd } from '@/lib/format'
 import { adminReportsKeys, defaultReportDateRange, formatPercent, getSellerPerformance } from './api'
 import { DailyTrendChart, DateRangeFilter, KpiCard } from './components'
 
@@ -43,7 +43,7 @@ export function SellerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">
@@ -61,7 +61,7 @@ export function SellerDashboardPage() {
           />
           <DateRangeFilter from={range.from} to={range.to} onChange={setRange} />
         </div>
-      </header>
+      </div>
 
       {isNotFound ? (
         <section className="soa-surface flex flex-col items-center justify-center gap-3 border-dashed p-10 text-center">
@@ -138,7 +138,7 @@ export function SellerDashboardPage() {
             />
             <KpiCard
               label={t('seller.kpis.rating')}
-              value={(summary?.ratingAvg ?? 0).toFixed(2)}
+              value={formatDecimal(summary?.ratingAvg ?? 0, 2)}
               tone="success"
               icon={<Star aria-hidden="true" className="size-4" />}
             />

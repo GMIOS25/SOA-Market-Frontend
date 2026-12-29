@@ -9,6 +9,7 @@ vi.mock('@/lib/env', () => ({
   env: {
     apiBaseUrl: 'http://api.test',
     demoMode: false,
+    mediaBaseUrl: 'http://media.test/public-products',
   },
 }))
 
@@ -426,6 +427,115 @@ describe('T4-08: Seller Order Detail (/seller/orders/:id)', () => {
     expect((await screen.findAllByText(/GHN-TRACK-8899/)).length).toBeGreaterThanOrEqual(1)
   })
 
+  it('stops saying the shipment is being created once its tracking code is loaded (BUG-016)', async () => {
+    const user = userEvent.setup()
+    let currentDetail = makeOrderDetail({ status: 'AWAITING_CONFIRMATION' })
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = requestOf(input, init)
+      if (req.url.endsWith('/v1/seller/shop')) return jsonResponse(makeShop())
+      if (req.url.endsWith(`/v1/seller-orders/${SO_1_ID}`) && req.method === 'GET') return jsonResponse(currentDetail)
+      if (req.url.endsWith(`/v1/seller-orders/${SO_1_ID}/confirm`) && req.method === 'POST') {
+        currentDetail = makeOrderDetail({ status: 'CONFIRMED', availableActions: ['CANCEL'] })
+        return jsonResponse({
+          sellerOrderId: SO_1_ID,
+          sellerOrderCode: currentDetail.sellerOrderCode,
+          orderId: ORDER_ID,
+          orderStatus: 'PAID',
+          status: 'CONFIRMED',
+          version: 2,
+          hasOpenComplaint: false,
+          availableActions: ['CANCEL'],
+          updatedAt: '2026-11-24T02:00:00Z',
+        })
+      }
+      if (req.url.includes(`/v1/shipments?sellerOrderId=${SO_1_ID}`) && req.method === 'GET') {
+        return jsonResponse({ shipments: [makeShipment({ trackingCode: 'LY4H8N' })] })
+      }
+      if (new URL(req.url).pathname === `/v1/shipments/${SHIPMENT_1_ID}/tracking`) return jsonResponse({ events: [] })
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Not found' }, 404)
+    })
+
+    renderSellerRoute(`/seller/orders/${SO_1_ID}`)
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận đơn hàng' }))
+    const confirmDialog = await screen.findByRole('dialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Đồng ý xác nhận' }))
+
+    expect(await screen.findByText('LY4H8N')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText(/đang khởi tạo vận đơn/i)).toBeNull())
+    expect(screen.getByText('Đã xác nhận đơn hàng. Vận đơn đã được tạo.')).toBeTruthy()
+  })
+
+  it('stops polling for waybill after MAX_SHIPMENT_POLLS (6) and resumes on manual refresh', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let shipmentFetches = 0
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = requestOf(input, init)
+      if (req.url.endsWith('/v1/seller/shop')) return jsonResponse(makeShop())
+      if (req.url.endsWith(`/v1/seller-orders/${SO_1_ID}`) && req.method === 'GET') {
+        return jsonResponse(makeOrderDetail({ status: 'CONFIRMED', availableActions: ['CANCEL'] }))
+      }
+      if (req.url.includes(`/v1/shipments?sellerOrderId=${SO_1_ID}`) && req.method === 'GET') {
+        shipmentFetches += 1
+        return jsonResponse({ shipments: [] })
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Not found' }, 404)
+    })
+
+    renderSellerRoute(`/seller/orders/${SO_1_ID}`)
+    expect(await screen.findByText('SO-20261124-001')).toBeTruthy()
+
+    // Wait for initial fetch + 5 interval polls (6 total).
+    for (let i = 0; i < 6; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_600)
+      })
+    }
+
+    expect(shipmentFetches).toBe(6)
+    expect(
+      screen.getByText('Đơn vị vận chuyển chưa phản hồi mã vận đơn. Bạn có thể bấm tải lại để kiểm tra sau ít phút.'),
+    ).toBeTruthy()
+
+    // Further time must not trigger additional background polls.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000)
+    })
+    expect(shipmentFetches).toBe(6)
+
+    // Manual refresh resets baseline and triggers a fresh fetch.
+    const exhaustedBanner = screen
+      .getByText('Đơn vị vận chuyển chưa phản hồi mã vận đơn. Bạn có thể bấm tải lại để kiểm tra sau ít phút.')
+      .closest('[role="status"]') as HTMLElement
+    const refreshBtn = within(exhaustedBanner).getByRole('button', { name: 'Tải lại vận đơn' })
+    await act(async () => {
+      refreshBtn.click()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(shipmentFetches).toBeGreaterThanOrEqual(7))
+  })
+
+  it('shows a ready notice instead of "creating shipment" when the order already carries a tracking code (BUG-016)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = requestOf(input, init)
+      if (req.url.endsWith('/v1/seller/shop')) return jsonResponse(makeShop())
+      if (req.url.endsWith(`/v1/seller-orders/${SO_1_ID}`) && req.method === 'GET') {
+        return jsonResponse(makeOrderDetail({ status: 'CONFIRMED', carrier: 'GHN', trackingCode: 'LY4H8N' }))
+      }
+      if (req.url.includes(`/v1/shipments?sellerOrderId=${SO_1_ID}`) && req.method === 'GET') {
+        return jsonResponse({ shipments: [] })
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Not found' }, 404)
+    })
+
+    renderSellerRoute(`/seller/orders/${SO_1_ID}`)
+
+    expect(await screen.findByText('Vận đơn đã được tạo')).toBeTruthy()
+    expect(screen.getByText('LY4H8N')).toBeTruthy()
+    expect(screen.queryByText(/đang khởi tạo vận đơn/i)).toBeNull()
+  })
+
   it('displays HTTP 422 alert with link to /seller/shop when pickup address is missing', async () => {
     const user = userEvent.setup()
 
@@ -705,7 +815,7 @@ describe('T4-08: Seller Order Detail (/seller/orders/:id)', () => {
 
     renderSellerRoute(`/seller/orders/${SO_1_ID}`)
 
-    expect(await screen.findByText('Tạo vận đơn thất bại (CREATE_FAILED)')).toBeTruthy()
+    expect(await screen.findByText('Tạo vận đơn thất bại')).toBeTruthy()
     expect(screen.getByText('Địa chỉ lấy hàng không hợp lệ hoặc ĐVVC timeout.')).toBeTruthy()
 
     const retryButtons = screen.getAllByRole('button', { name: 'Tạo lại vận đơn' })

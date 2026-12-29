@@ -66,7 +66,7 @@ export function ShopPackageCard({
       aria-labelledby={titleId}
       className={cn('soa-surface overflow-hidden', className)}
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/80 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/80 px-4 py-3 sm:px-5">
         {headerStart}
         <span
           aria-hidden="true"
@@ -92,7 +92,7 @@ export function ShopPackageCard({
           {code && <CopyableId value={code.value} display={code.display} label={t('package.code')} />}
           {sla}
         </div>
-      </header>
+      </div>
 
       {notice && <div className="border-b border-border px-4 py-3 sm:px-5">{notice}</div>}
 
@@ -120,7 +120,10 @@ export type ShopPackageItemProps = {
   name: string
   /** Nhãn biến thể, VD "Màu Đen / Size M". */
   variantLabel?: string
-  imageUrl?: string
+  /** `imageRef` của sản phẩm như API trả về (object key hoặc URL). */
+  imageRef?: string | null
+  /** Alias cũ tương thích ngược cho `imageRef`. */
+  imageUrl?: string | null
   categoryNames?: readonly (string | null | undefined)[]
   quantity: number
   /** Đơn giá VND (đơn hàng: `unitPrice` đã chụp). */
@@ -141,6 +144,7 @@ export type ShopPackageItemProps = {
 export function ShopPackageItem({
   name,
   variantLabel,
+  imageRef,
   imageUrl,
   categoryNames,
   quantity,
@@ -153,13 +157,14 @@ export function ShopPackageItem({
   dimmed = false,
 }: ShopPackageItemProps) {
   const { t } = useTranslation('shared')
+  const resolvedRef = imageRef ?? imageUrl
 
   return (
     <li className={cn('flex items-start gap-3.5 px-4 py-3.5 transition-colors duration-120 hover:bg-background/40 sm:px-5', dimmed && 'opacity-60')}>
       {start}
       <div className="soa-zoom size-14 shrink-0 rounded-md border border-border bg-muted sm:size-16">
         <ProductImage
-          imageRef={imageUrl}
+          imageRef={resolvedRef}
           alt={name}
           categoryNames={categoryNames}
           productName={name}

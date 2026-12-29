@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@/lib/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -34,6 +34,7 @@ function mount(search = `?orderId=${orderId}`) {
     <QueryClientProvider client={query}>
       <MemoryRouter initialEntries={[`/checkout/result${search}`]}>
         <TooltipProvider><CheckoutResultPage /></TooltipProvider>
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -78,6 +79,19 @@ describe('Checkout payment result', () => {
     mount(signedSearch)
     await waitFor(() => expect(confirmVnPayReturn).toHaveBeenCalledWith(signedSearch, expect.any(AbortSignal)))
     expect(await screen.findByRole('heading', { name: 'Thanh toán thành công' })).toBeTruthy()
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(`/checkout/result?orderId=${orderId}`),
+    )
+  })
+
+  it('strips the gateway callback parameters even when the return cannot be confirmed (BUG-017)', async () => {
+    vi.mocked(confirmVnPayReturn).mockRejectedValue(new Error('SVC-PAY unavailable'))
+    vi.mocked(apiGetOrder).mockResolvedValue(order())
+    mount(`?orderId=${orderId}&vnp_TxnRef=abc123&vnp_ResponseCode=00&vnp_SecureHash=deadbeef`)
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(`/checkout/result?orderId=${orderId}`),
+    )
+    expect(await screen.findByText('SO-01')).toBeTruthy()
   })
 
   it('displays formatted VNPay bank/card, Continue Shopping link, and visible copy confirmation (REQ-QOL-012)', async () => {
@@ -101,4 +115,48 @@ describe('Checkout payment result', () => {
     expect((await screen.findAllByText('Đã sao chép')).length).toBeGreaterThanOrEqual(1)
     expect(writeText).toHaveBeenCalledWith('ORD-20261124-01')
   })
+
+  it('persists VNPay display metadata via effect once instead of writing sessionStorage on every 1s tick', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    sessionStorage.clear()
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
+    vi.mocked(confirmVnPayReturn).mockResolvedValue({ RspCode: '00', Message: 'Confirm success' })
+    vi.mocked(apiGetOrder).mockResolvedValue(
+      order({ status: 'PENDING_PAYMENT', payment: { paymentId, status: 'PENDING', gateway: 'VNPAY' } as BuyerOrderDetailView['payment'] }),
+    )
+
+    mount(`?orderId=${orderId}&vnp_TxnRef=abc123&vnp_BankCode=NCB&vnp_CardType=ATM&vnp_SecureHash=deadbeef`)
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(`/checkout/result?orderId=${orderId}`),
+    )
+
+    const initialMetaWrites = setItemSpy.mock.calls.filter(([k]) => String(k).startsWith('soa-vnpay-meta:')).length
+    expect(initialMetaWrites).toBeLessThanOrEqual(1)
+
+    await vi.advanceTimersByTimeAsync(5_000)
+
+    const afterTicksMetaWrites = setItemSpy.mock.calls.filter(([k]) => String(k).startsWith('soa-vnpay-meta:')).length
+    expect(afterTicksMetaWrites).toBe(initialMetaWrites)
+    vi.useRealTimers()
+  })
+
+  it.each(['null', '123', '[]', '{bad-json'])(
+    'does not crash when stored VNPay metadata is corrupted (%s)',
+    async (corrupted) => {
+      sessionStorage.setItem(`soa-vnpay-meta:${orderId}`, corrupted)
+      vi.mocked(apiGetOrder).mockResolvedValue(
+        order({ status: 'PAID', payment: { paymentId, status: 'SUCCEEDED', gateway: 'VNPAY' } as BuyerOrderDetailView['payment'] }),
+      )
+      mount()
+      expect(await screen.findByRole('heading', { name: 'Thanh toán thành công' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /Chi tiết giao dịch/ }))
+      expect(await screen.findByText('VNPay')).toBeTruthy()
+      sessionStorage.removeItem(`soa-vnpay-meta:${orderId}`)
+    },
+  )
 })
+
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname + location.search}</output>
+}

@@ -1,7 +1,9 @@
 /**
  * Chuẩn hóa lỗi API theo Huma Error Model của backend (pkg/middleware/huma_error.go, 02-TRD §5.1):
- * { code, message, details: [{ field, reason }], correlationId }.
+ * { code, message, details: [{ field, reason }], correlationId }. Thông điệp kiểm tra dữ liệu được dịch sang tiếng Việt.
  */
+import { describeFieldReason } from './validation-messages'
+
 export type ApiFieldError = { field: string; reason: string }
 
 type ApiErrorBody = {
@@ -24,6 +26,9 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   429: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
 }
 const FALLBACK_SERVER_ERROR = 'Hệ thống đang bận. Vui lòng thử lại sau giây lát.'
+
+/** Thông điệp chung chung của trình kiểm tra dữ liệu (422); chi tiết nằm ở từng trường trong `details`. */
+const GENERIC_VALIDATION_MESSAGES = new Set(['validation failed', 'validation error', 'unprocessable entity'])
 
 export class ApiError extends Error {
   readonly status: number
@@ -63,10 +68,12 @@ export class ApiError extends Error {
 
 function parseDetails(value: unknown): ApiFieldError[] {
   if (!Array.isArray(value)) return []
-  return value.filter(
-    (item): item is ApiFieldError =>
-      typeof item === 'object' && item !== null && typeof item.field === 'string' && typeof item.reason === 'string',
-  )
+  return value
+    .filter(
+      (item): item is ApiFieldError =>
+        typeof item === 'object' && item !== null && typeof item.field === 'string' && typeof item.reason === 'string',
+    )
+    .map((item) => ({ field: item.field, reason: describeFieldReason(item.reason) }))
 }
 
 function parseRetryAfter(response: Response): number | undefined {
@@ -82,13 +89,14 @@ function parseRetryAfter(response: Response): number | undefined {
 export function toApiError(body: unknown, response: Response): ApiError {
   const parsed = (typeof body === 'object' && body !== null ? body : {}) as ApiErrorBody
   const status = response.status
+  const ownMessage =
+    typeof parsed.message === 'string' &&
+    parsed.message &&
+    !(status === 422 && GENERIC_VALIDATION_MESSAGES.has(parsed.message.trim().toLowerCase()))
   return new ApiError({
     status,
     code: typeof parsed.code === 'string' ? parsed.code : `HTTP_${status}`,
-    message:
-      typeof parsed.message === 'string' && parsed.message
-        ? parsed.message
-        : (FALLBACK_MESSAGES[status] ?? FALLBACK_SERVER_ERROR),
+    message: ownMessage ? parsed.message as string : (FALLBACK_MESSAGES[status] ?? FALLBACK_SERVER_ERROR),
     details: parseDetails(parsed.details),
     correlationId:
       typeof parsed.correlationId === 'string'

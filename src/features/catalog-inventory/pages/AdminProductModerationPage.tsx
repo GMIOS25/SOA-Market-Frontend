@@ -202,10 +202,10 @@ export function AdminProductModerationPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="space-y-1 border-b border-border pb-4">
+      <div className="space-y-1 border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-tight">{t('adminModeration.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('adminModeration.subtitle')}</p>
-      </header>
+      </div>
 
       {notice && (
         <div

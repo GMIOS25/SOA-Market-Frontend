@@ -36,7 +36,7 @@ export function CopyableId({ value, display, label, className }: CopyableIdProps
   return (
     <span
       className={cn(
-        'inline-flex max-w-full items-center gap-1 rounded-md border border-border/80 bg-muted/60 pr-0.5 pl-2 align-middle',
+        'inline-flex min-w-0 max-w-full items-center gap-1 rounded-md border border-border/80 bg-muted/60 pr-0.5 pl-2 align-middle',
         className,
       )}
     >

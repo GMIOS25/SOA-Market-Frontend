@@ -31,7 +31,7 @@ export function ProductCard({ product, categories, className }: ProductCardProps
         <div className="soa-zoom relative aspect-square w-full border-b border-border/60 bg-muted">
           <ProductImage
             imageRef={product.images?.[0]}
-            alt=""
+            alt={product.name}
             categoryNames={categoryNames}
             productName={product.name}
             loading="lazy"

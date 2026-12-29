@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { productImageUrl, resolveDefaultProductImage } from '@/lib/product-media'
+import { productImageUrl } from '@/lib/media'
+import { resolveDefaultProductImage } from '@/lib/product-media'
 import { cn } from '@/lib/utils'
 
 export type ProductImageProps = {
@@ -8,13 +9,15 @@ export type ProductImageProps = {
   categoryNames?: readonly (string | null | undefined)[]
   productName?: string | null
   className?: string
+  /** Kept optional for backwards compatibility; fallback uses category SVG. */
+  iconClassName?: string
   loading?: 'lazy' | 'eager'
   decoding?: 'async' | 'sync' | 'auto'
 }
 
 /**
  * Hiển thị ảnh sản phẩm với fallback tự động sang ảnh mặc định theo danh mục / loại sản phẩm
- * khi thiếu `imageRef`, chưa cấu hình nguồn ảnh hoặc tải ảnh bị lỗi.
+ * khi thiếu `imageRef`, chưa cấu hình nguồn ảnh, URL không an toàn hoặc tải ảnh bị lỗi.
  */
 export function ProductImage({
   imageRef,
@@ -22,11 +25,14 @@ export function ProductImage({
   categoryNames,
   productName,
   className,
-  loading,
-  decoding,
+  loading = 'lazy',
+  decoding = 'async',
 }: ProductImageProps) {
   const resolvedSrc = productImageUrl(imageRef)
-  const fallback = resolveDefaultProductImage({ categoryNames, productName })
+  const fallback = resolveDefaultProductImage({
+    categoryNames,
+    productName: productName ?? (alt || undefined),
+  })
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const isUsingFallback = !resolvedSrc || failedSrc === resolvedSrc
 

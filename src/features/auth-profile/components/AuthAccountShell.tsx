@@ -21,13 +21,13 @@ export function AuthAccountShell({ children, title, subtitle }: AuthAccountShell
   return (
     <>
       {(title || subtitle) && (
-        <header className="mb-6 flex flex-col gap-3 border-b border-border pb-4">
+        <div className="mb-6 flex flex-col gap-3 border-b border-border pb-4">
           <div>
             {title && <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{title}</h1>}
             {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
           </div>
           {showAccountNav && <AccountNav className="self-start max-w-full" />}
-        </header>
+        </div>
       )}
 
       {children}

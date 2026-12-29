@@ -11,7 +11,7 @@ import {
 import { cn } from '@/lib/utils'
 
 export type ProductGalleryProps = {
-  /** URL ảnh đã ghép từ `imageRef`; rỗng = hiển thị ảnh mặc định theo loại sản phẩm. */
+  /** Danh sách `imageRef` gốc (object key hoặc URL); rỗng = hiển thị ảnh mặc định theo loại sản phẩm. */
   images: string[]
   productName: string
   categoryNames?: readonly (string | null | undefined)[]
@@ -20,11 +20,21 @@ export type ProductGalleryProps = {
 /** Thư viện ảnh sản phẩm: ảnh lớn có lightbox phóng to + hàng ảnh thu nhỏ (dùng bàn phím và trình đọc màn hình được). */
 export function ProductGallery({ images, productName, categoryNames }: ProductGalleryProps) {
   const { t } = useTranslation('catalog')
-  const [activeIndex, setActiveIndex] = useState(0)
+  const imagesKey = images.join('\0')
+  const [selection, setSelection] = useState<{ key: string; index: number }>({ key: imagesKey, index: 0 })
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const activeIndex = selection.key === imagesKey ? selection.index : 0
   const safeIndex = Math.min(activeIndex, Math.max(images.length - 1, 0))
   const active = images[safeIndex]
   const canNavigate = images.length > 1
+
+  function setActiveIndex(updater: number | ((prev: number) => number)) {
+    setSelection((prev) => {
+      const current = prev.key === imagesKey ? prev.index : 0
+      const next = typeof updater === 'function' ? updater(current) : updater
+      return { key: imagesKey, index: next }
+    })
+  }
 
   function goPrev() {
     if (!canNavigate) return
@@ -48,7 +58,8 @@ export function ProductGallery({ images, productName, categoryNames }: ProductGa
   }
 
   return (
-    <div className="space-y-3">
+    // Một cột (dưới 1000px) thì giới hạn lại để ảnh vuông không chiếm cả màn hình đầu tiên.
+    <div className="mx-auto w-full max-w-[520px] space-y-3 lg:max-w-none">
       <button
         type="button"
         onClick={() => setLightboxOpen(true)}

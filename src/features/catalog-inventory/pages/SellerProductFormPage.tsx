@@ -24,6 +24,7 @@ import {
   type VariantInput,
 } from '../api'
 import { textFieldClass } from '../components/form-field'
+import { validateProductForm } from '../product-form-validation'
 import {
   flattenLeafCategories,
   MAX_PRODUCT_IMAGES,
@@ -172,6 +173,14 @@ function ProductFormEditor({ productId, initialProduct, categories, leafCategori
     event.preventDefault()
     setFieldErrors({})
     setSubmitError(null)
+
+    // Chặn bằng thông điệp tiếng Việt trước khi gửi; request rỗng sẽ chỉ nhận về lỗi kiểm tra 422 của server.
+    const clientErrors = validateProductForm({ name, categoryId, variants })
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors)
+      setSubmitError({ message: t('productForm.validationSummary') })
+      return
+    }
 
     const body: ProductBody = {
       name: name.trim(),
@@ -625,12 +634,12 @@ export function SellerProductFormPage() {
         {isEdit && productQuery.data && <StatusBadge status={productQuery.data.status} />}
       </div>
 
-      <header className="space-y-1 border-b border-border pb-4">
+      <div className="space-y-1 border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-tight">
           {isEdit ? t('productForm.editTitle') : t('productForm.createTitle')}
         </h1>
         <p className="text-sm text-muted-foreground">{t('productForm.subtitle')}</p>
-      </header>
+      </div>
 
       <ProductFormEditor
         key={editorKey}

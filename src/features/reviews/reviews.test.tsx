@@ -592,6 +592,27 @@ describe('SellerReviewsPage — /seller/reviews (FR-REV-003)', () => {
     await u.click(within(dialog).getByRole('button', { name: 'Gửi phản hồi' }))
     expect(await within(dialog).findByText('Phản hồi chứa liên kết ngoài.')).toBeTruthy()
   })
+
+  it.each(['99', '-1', '3.5'])(
+    'ignores invalid stars query param (%s) and exposes pagination button aria-labels',
+    async (badStars) => {
+      inventory()
+      const seenQueries: string[] = []
+      on('GET', '/v1/seller/reviews', (req) => {
+        seenQueries.push(new URL(req.url).search)
+        return json({
+          data: [{ orderItemId: ITEM_A, status: 'PUBLISHED', ...makeReview() }],
+          pagination: { page: 1, pageSize: 10, totalItems: 25, totalPages: 3 },
+        })
+      })
+      renderAt(`/seller/reviews?stars=${badStars}`, '/seller/reviews', <SellerReviewsPage />)
+
+      expect(await screen.findByText('Áo mặc mát, đúng mô tả.')).toBeTruthy()
+      expect(seenQueries.every((qs) => !qs.includes('stars='))).toBe(true)
+      expect(screen.getByRole('button', { name: 'Trang trước' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Trang sau' })).toBeTruthy()
+    },
+  )
 })
 
 describe('AdminReviewModerationPage — /admin/moderation/reviews (FR-REV-005)', () => {

@@ -19,6 +19,7 @@ import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime, formatVnd } from '@/lib/format'
+import { useNow } from '@/lib/use-now'
 import {
   apiGetPublicShop,
   apiListOrders,
@@ -30,6 +31,7 @@ import { OrderFilterBar } from '../components/OrderFilterBar'
 import {
   isOrderStatusFilter,
   isOrderTimePreset,
+  isPaymentExpired,
   toDateRangeQuery,
   type OrderStatusFilter,
   type OrderTimePreset,
@@ -84,6 +86,7 @@ function getOrderSellerIds(orders: readonly BuyerOrderSummaryView[]): string[] {
  */
 export function BuyerOrdersPage() {
   const { t } = useTranslation('orders')
+  const now = useNow()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const rawStatus = searchParams.get('status')
@@ -232,14 +235,14 @@ export function BuyerOrdersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4">
+      <div className="flex flex-col gap-3 border-b border-border pb-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t('list.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('list.subtitle')}</p>
         </div>
 
         <AccountNav className="self-start max-w-full" />
-      </header>
+      </div>
 
       <OrderFilterBar
         status={status}
@@ -368,7 +371,7 @@ export function BuyerOrdersPage() {
                 data-testid={`order-card-${order.orderId}`}
                 className="soa-surface soa-card-interactive overflow-hidden"
               >
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/80 px-4 py-3 sm:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/80 px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <CopyableId
                       value={order.orderCode}
@@ -395,7 +398,7 @@ export function BuyerOrdersPage() {
                     )}
                     <StatusBadge status={order.status} />
                   </div>
-                </header>
+                </div>
 
                 <ul className="divide-y divide-border px-4 sm:px-5">
                   {packageRows.slice(0, PACKAGE_PREVIEW_COUNT)}
@@ -418,14 +421,19 @@ export function BuyerOrdersPage() {
                   </p>
 
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    {order.status === 'PENDING_PAYMENT' && (
-                      <Button asChild variant="cta" size="sm">
-                        <Link to={`/checkout/result?orderId=${encodeURIComponent(order.orderId)}`}>
-                          <CreditCard aria-hidden="true" />
-                          {t('list.payNow')}
-                        </Link>
-                      </Button>
-                    )}
+                    {order.status === 'PENDING_PAYMENT' &&
+                      (isPaymentExpired(order, now) ? (
+                        <Button type="button" variant="cta" size="sm" disabled>
+                          {t('list.paymentExpired')}
+                        </Button>
+                      ) : (
+                        <Button asChild variant="cta" size="sm">
+                          <Link to={`/checkout/result?orderId=${encodeURIComponent(order.orderId)}`}>
+                            <CreditCard aria-hidden="true" />
+                            {t('list.payNow')}
+                          </Link>
+                        </Button>
+                      ))}
                     <Button asChild variant="outline" size="sm">
                       <Link to={`/account/orders/${order.orderId}`}>{t('list.viewDetail')}</Link>
                     </Button>

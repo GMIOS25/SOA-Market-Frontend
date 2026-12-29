@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +9,8 @@ vi.mock('@/lib/env', () => ({
 }))
 
 import { clearAuthSession, setAuthSession } from '@/lib/auth/session'
+import { env } from '@/lib/env'
+import { ProductGallery } from './components/ProductGallery'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import {
   BLACK_M_ID,
@@ -773,5 +775,42 @@ describe('ProductDetailPage Buy Now (REQ-QOL-006)', () => {
     expect(toastTitle).toBeTruthy()
     const viewCartLinks = screen.getAllByRole('link', { name: 'Xem giỏ hàng' })
     expect(viewCartLinks.some((link) => link.getAttribute('href') === '/cart')).toBe(true)
+  })
+
+  it('resolves root-relative VITE_MEDIA_BASE_URL once without duplicating the /public-products prefix', async () => {
+    const mockedEnv = env as unknown as { mediaBaseUrl: string }
+    const previousBase = mockedEnv.mediaBaseUrl
+    mockedEnv.mediaBaseUrl = '/public-products'
+    try {
+      mockBackend({
+        product: makeProduct({
+          images: [`products/${SHOP_ID}/img-1.png`, `/public-products/products/${SHOP_ID}/img-2.png`],
+        }),
+      })
+      renderAt(PRODUCT_PATH, route)
+      expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy()
+      const imgs = Array.from(document.querySelectorAll('img')).map((img) => img.getAttribute('src') ?? '')
+      expect(imgs.some((src) => src === `/public-products/products/${SHOP_ID}/img-1.png`)).toBe(true)
+      expect(imgs.some((src) => src === `/public-products/products/${SHOP_ID}/img-2.png`)).toBe(true)
+      expect(imgs.some((src) => src.includes('/public-products/public-products/'))).toBe(false)
+    } finally {
+      mockedEnv.mediaBaseUrl = previousBase
+    }
+  })
+
+  it('resets ProductGallery activeIndex to 0 when switching to another product image list', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <ProductGallery images={['products/s1/a1.png', 'products/s1/a2.png']} productName="Sản phẩm A" />,
+    )
+    const thumbs = screen.getAllByRole('button', { name: /Xem ảnh/ })
+    await user.click(thumbs[1]!)
+    expect(thumbs[1]!.getAttribute('aria-pressed')).toBe('true')
+
+    // Re-render gallery directly with a different product's image list.
+    rerender(<ProductGallery images={['products/s2/b1.png', 'products/s2/b2.png']} productName="Sản phẩm B" />)
+    const nextThumbs = screen.getAllByRole('button', { name: /Xem ảnh/ })
+    expect(nextThumbs[0]!.getAttribute('aria-pressed')).toBe('true')
+    expect(nextThumbs[1]!.getAttribute('aria-pressed')).toBe('false')
   })
 })

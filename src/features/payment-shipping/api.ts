@@ -208,11 +208,22 @@ export function canManuallyConfirmRefund(refund: Refund): boolean {
  * Đọc tổng hợp ngoại lệ từ SVC-RPT (T1-10) nếu đã sẵn sàng.
  * Khi SVC-RPT chưa triển khai hoặc đang gián đoạn (404/502/503/504), component hiển thị ServiceFallbackBanner cục bộ.
  */
-export async function listRptExceptions(signal?: AbortSignal): Promise<RptExceptionsResponse> {
+export async function listRptExceptions(
+  queryOrSignal?: { page?: number; pageSize?: number } | AbortSignal,
+  maybeSignal?: AbortSignal,
+): Promise<RptExceptionsResponse> {
+  const isAbortSignal = (value: unknown): value is AbortSignal =>
+    typeof AbortSignal !== 'undefined' && value instanceof AbortSignal
+  const query = isAbortSignal(queryOrSignal) ? undefined : queryOrSignal
+  const signal = isAbortSignal(queryOrSignal) ? queryOrSignal : maybeSignal
   const base = env.apiBaseUrl.replace(/\/$/, '')
+  const search = new URLSearchParams()
+  if (query?.page !== undefined) search.set('page', String(query.page))
+  if (query?.pageSize !== undefined) search.set('pageSize', String(query.pageSize))
+  const qs = search.toString()
   let response: Response
   try {
-    response = await authFetch(new Request(`${base}/v1/admin/exceptions`, { method: 'GET', signal }))
+    response = await authFetch(new Request(`${base}/v1/admin/exceptions${qs ? `?${qs}` : ''}`, { method: 'GET', signal }))
   } catch {
     throw networkError()
   }

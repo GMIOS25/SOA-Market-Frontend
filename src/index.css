@@ -76,6 +76,10 @@
   /* Be Vietnam Pro: tối ưu dấu thanh tiếng Việt; JetBrains Mono: mã Order/SellerOrder/trackingCode/eventId/SHA-256. */
   --font-sans: 'Be Vietnam Pro', Inter, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Màn hình desktop bắt đầu từ 1000px thay vì 1024px mặc định: cửa sổ 1024px trừ thanh cuộn dọc (~15px)
+     và laptop 1280px ở tỉ lệ co 125% đều rơi vào 1000–1023px mà vẫn là máy tính để bàn. */
+  --breakpoint-lg: 62.5rem;
 }
 
 @theme inline {
@@ -344,6 +348,35 @@
     display: none;
   }
 
+  /* Bảng rộng hơn vùng nhìn: phủ dần mép còn nội dung bị khuất để báo hiệu có thể cuộn ngang. */
+  .soa-table-scroll {
+    overflow-x: auto;
+  }
+
+  .soa-table-scroll[data-scroll-end] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  .soa-table-scroll[data-scroll-start] {
+    mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+  }
+
+  .soa-table-scroll[data-scroll-start][data-scroll-end] {
+    mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  /* Ô cuối ghim phải (cột "Thao tác") để nút không bị đẩy ra khỏi vùng nhìn khi bảng tràn ngang. */
+  .soa-sticky-col {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+  }
+
+  /* Nền đặc cho ô tiêu đề ghim: trùng `bg-muted/40` phủ trên nền thẻ, không lộ nội dung cuộn phía sau. */
+  .soa-th-muted {
+    background-color: color-mix(in oklab, var(--muted) 40%, var(--card));
+  }
+
   .soa-hero-enter {
     animation: soaHeroIn 560ms var(--ease-enter) both;
   }
@@ -355,6 +388,21 @@
   .soa-hero-enter-delay-2 {
     animation: soaHeroIn 560ms var(--ease-enter) 160ms both;
   }
+}
+
+/*
+ * `<select>` một lựa chọn: tắt trình vẽ mũi tên riêng của trình duyệt (trên Windows nó rớt xuống dòng dưới
+ * khi ô có chiều cao cố định) và vẽ mũi tên bằng ảnh nền. Nằm ngoài @layer để ghi đè `px-*` của từng ô chọn.
+ * Màu mũi tên trùng `--muted-foreground`.
+ */
+select:not([size]):not([multiple]) {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23475569' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 1rem;
+  white-space: nowrap;
 }
 
 @media (hover: hover) and (pointer: fine) {

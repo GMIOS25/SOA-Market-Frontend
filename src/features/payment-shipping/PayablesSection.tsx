@@ -6,6 +6,7 @@ import { CopyableId, ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { TableScroll } from '@/components/ui/table-scroll'
 import { apiAdminListShops, sellerShopKeys } from '@/features/seller-shop/api'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -182,18 +183,18 @@ export function PayablesSection() {
           <p className="py-6 text-center text-sm text-muted-foreground">{t('exceptions.payables.shopTotalsEmpty')}</p>
         ) : (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+            <TableScroll
+              label={t('exceptions.payables.shopTotalsTitle')}
+              className="hidden rounded-lg border border-border md:block"
+            >
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-4 py-2.5">{t('exceptions.payables.shopId')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.entriesCount')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.summary.gross')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.summary.refunded')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.summary.fee')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.summary.eligible')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.summary.onHold')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right" />
+                    <th scope="col" className="px-2.5 py-2.5">{t('exceptions.payables.shopId')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('exceptions.payables.summary.gross')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('exceptions.payables.summary.fee')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('exceptions.payables.summary.eligible')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('exceptions.payables.cols.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -202,34 +203,41 @@ export function PayablesSection() {
                     const shopName = resolveShopName(shop.shopId)
                     return (
                       <tr key={shop.shopId} className={cn('hover:bg-muted/30', active && 'bg-primary-soft/50')}>
-                        <td className="px-4 py-2.5">
+                        <td className="px-2.5 py-2.5 align-top">
                           <div className="space-y-0.5">
                             {shopName && <p className="font-medium text-foreground">{shopName}</p>}
                             <CopyableId
                               value={shop.shopId}
-                              display={shop.shopId.slice(0, 8) + '…'}
                               label={shopName ?? t('exceptions.payables.shopId')}
+                              className="max-w-36"
                             />
                           </div>
+                          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                            {t('exceptions.payables.entriesShort', { count: formatNumber(shop.entriesCount) })}
+                          </p>
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(shop.entriesCount)}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">{formatVnd(shop.totalGrossAmount)}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">{formatVnd(shop.totalRefundedAmount)}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">{formatVnd(shop.totalPlatformFee)}</td>
-                        <td className="px-4 py-2.5 text-right font-medium text-status-success-foreground tabular-nums">
-                          {formatVnd(shop.eligibleNetPayable)}
+                        <td className="px-2.5 py-2.5 align-top text-right whitespace-nowrap tabular-nums">
+                          <p>{formatVnd(shop.totalGrossAmount)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {t('exceptions.payables.refundedShort')}: {formatVnd(shop.totalRefundedAmount)}
+                          </p>
                         </td>
-                        <td className="px-4 py-2.5 text-right font-medium text-status-warning-foreground tabular-nums">
-                          {formatVnd(shop.onHoldNetAmount)}
+                        <td className="px-2.5 py-2.5 text-right align-top whitespace-nowrap tabular-nums">{formatVnd(shop.totalPlatformFee)}</td>
+                        <td className="px-2.5 py-2.5 align-top text-right whitespace-nowrap tabular-nums">
+                          <p className="font-medium text-status-success-foreground">{formatVnd(shop.eligibleNetPayable)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {t('exceptions.payables.onHoldShort')}: {formatVnd(shop.onHoldNetAmount)}
+                          </p>
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className="px-2.5 py-2.5 text-right align-top">
                           <Button
                             type="button"
                             size="xs"
                             variant={active ? 'secondary' : 'outline'}
+                            className="whitespace-nowrap"
                             onClick={() => (active ? clearShopFilter() : selectShop(shop.shopId))}
                           >
-                            {active ? t('exceptions.payables.clearShopFilter') : t('exceptions.payables.filterByShop')}
+                            {active ? t('exceptions.payables.clearShopFilter') : t('exceptions.payables.filterByShopShort')}
                           </Button>
                         </td>
                       </tr>
@@ -237,7 +245,7 @@ export function PayablesSection() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
 
             <div className="space-y-3 md:hidden">
               {shopTotals.map((shop) => {
@@ -365,55 +373,63 @@ export function PayablesSection() {
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+            <TableScroll
+              label={t('exceptions.payables.ledgerTitle')}
+              className="hidden rounded-lg border border-border md:block"
+            >
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-4 py-2.5">{t('exceptions.payables.sellerOrderId')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('exceptions.payables.shopId')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.itemsAmount')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.summary.refunded')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.summary.fee')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.payables.netAmount')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('exceptions.payables.condition')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('exceptions.refunds.updatedAt')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('exceptions.payables.packageCol')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('exceptions.payables.itemsAmount')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('exceptions.payables.summary.fee')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('exceptions.payables.netAmount')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('exceptions.payables.condition')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {entries.map((entry) => (
                     <tr key={entry.entryId} className="hover:bg-muted/30">
-                      <td className="px-4 py-2.5">
-                        <CopyableId value={entry.sellerOrderId} label={t('exceptions.payables.sellerOrderId')} />
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <div className="space-y-0.5">
+                      <td className="px-2.5 py-2.5 align-top">
+                        <div className="flex flex-col items-start gap-1">
+                          <CopyableId
+                            value={entry.sellerOrderId}
+                            label={t('exceptions.payables.sellerOrderId')}
+                            className="max-w-36"
+                          />
                           {resolveShopName(entry.shopId) && (
-                            <p className="font-medium text-foreground">{resolveShopName(entry.shopId)}</p>
+                            <p className="text-xs font-medium text-foreground">{resolveShopName(entry.shopId)}</p>
                           )}
                           <CopyableId
                             value={entry.shopId}
-                            display={entry.shopId.slice(0, 8) + '…'}
                             label={resolveShopName(entry.shopId) ?? t('exceptions.payables.shopId')}
+                            className="max-w-36"
                           />
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums">
+                      <td className="px-2.5 py-2.5 align-top text-right whitespace-nowrap tabular-nums">
                         <p>{formatVnd(entry.itemsAmount)}</p>
-                        <p className="text-xs text-muted-foreground">{formatVnd(entry.grossAmount)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t('exceptions.payables.grossShort')}: {formatVnd(entry.grossAmount)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {t('exceptions.payables.refundedShort')}: {formatVnd(entry.refundedAmount)}
+                        </p>
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums">{formatVnd(entry.refundedAmount)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums">
+                      <td className="px-2.5 py-2.5 align-top text-right whitespace-nowrap tabular-nums">
                         <p>{formatVnd(entry.platformFee)}</p>
                         <p className="text-xs text-muted-foreground">
                           {t('exceptions.payables.feeRate', { rate: Math.round(entry.platformFeeRate * 100) })}
                         </p>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
+                      <td className="px-2.5 py-2.5 text-right align-top font-semibold whitespace-nowrap tabular-nums">
                         {formatVnd(entry.netAmount)}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-2.5 py-2.5 align-top">
                         <div className="flex flex-col gap-1">
-                          <StatusBadge status={entry.status} />
+                          <span className="self-start">
+                            <StatusBadge status={entry.status} />
+                          </span>
                           <span className="text-xs text-muted-foreground">
                             {entry.openComplaintsCount > 0
                               ? t('exceptions.payables.openComplaints', { count: entry.openComplaintsCount })
@@ -421,16 +437,16 @@ export function PayablesSection() {
                                 ? t('exceptions.payables.completed')
                                 : t('exceptions.payables.notCompleted')}
                           </span>
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {t('exceptions.payables.eligibleAt')}: {formatDateTime(entry.eligibleAt ?? entry.updatedAt)}
+                          </span>
                         </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-muted-foreground tabular-nums">
-                        {formatDateTime(entry.eligibleAt ?? entry.updatedAt)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
 
             <div className="space-y-3 md:hidden">
               {entries.map((entry) => (

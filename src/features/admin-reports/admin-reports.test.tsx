@@ -147,7 +147,7 @@ describe('admin-reports feature pages (T1-11)', () => {
       new ApiError({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'SVC-RPT offline' }),
     )
     mountUi(<AdminDashboardPage />)
-    expect(await screen.findByText(/Dịch vụ tổng hợp báo cáo SVC-RPT hiện tạm gián đoạn/)).toBeTruthy()
+    expect(await screen.findByText(/Dịch vụ tổng hợp báo cáo hiện tạm gián đoạn/)).toBeTruthy()
   })
 
   it('AdminOrdersPage & AdminTransactionsPage render enriched names, open order detail sheet, and validate UUID inputs', async () => {
@@ -350,10 +350,10 @@ describe('admin-reports feature pages (T1-11)', () => {
     mountUi(<AdminAuditLogsPage />)
 
     expect((await screen.findAllByText('CONFIG_PARAM_UPDATED')).length).toBeGreaterThan(0)
-    expect(screen.getByText(/Chỉ đọc · Không cho phép sửa\/xóa/)).toBeTruthy()
+    expect(screen.getByText(/Chỉ đọc · Không thể sửa hoặc xóa/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^(Xóa|Sửa|Chỉnh sửa|Xóa bản ghi)$/i })).toBeNull()
 
-    const [diffBtn] = screen.getAllByRole('button', { name: 'Xem chi tiết thay đổi' })
+    const [diffBtn] = screen.getAllByRole('button', { name: 'Xem diff trạng thái' })
     fireEvent.click(diffBtn!)
     expect(await screen.findByRole('dialog')).toBeTruthy()
     expect(await screen.findByText('Trước thay đổi')).toBeTruthy()
@@ -484,5 +484,72 @@ describe('admin-reports feature pages (T1-11)', () => {
     )
     mountUi(<SellerDashboardPage />)
     expect(await screen.findByText('Chưa có dữ liệu báo cáo cho gian hàng của bạn')).toBeTruthy()
+  })
+
+  it('AdminOrdersPage exports combined rows across all matching pages when exporting CSV', async () => {
+    let capturedBlob: Blob | null = null
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob
+      return 'blob:orders-csv'
+    })
+    const revokeObjectURL = vi.fn()
+    const origCreate = URL.createObjectURL
+    const origRevoke = URL.revokeObjectURL
+    URL.createObjectURL = createObjectURL as unknown as typeof URL.createObjectURL
+    URL.revokeObjectURL = revokeObjectURL
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    const makeOrder = (code: string, id: string) => ({
+      orderId: id,
+      orderCode: code,
+      buyerId: '44444444-4444-4444-8444-444444444444',
+      buyerName: 'Nguyễn Văn An',
+      buyerEmail: 'buyer1@soa-market.local',
+      status: 'PAID',
+      grandTotal: 100_000,
+      sellerOrders: [],
+      statusChangedAt: '2026-11-28T02:00:00Z',
+      syncedAt: '2026-11-28T02:05:00Z',
+      createdAt: '2026-11-28T01:55:00Z',
+    })
+
+    vi.mocked(listAdminOrders).mockImplementation(async (filter) => {
+      if (filter.pageSize === 100 && filter.page === 1) {
+        return {
+          data: [makeOrder('ORD-P1', '11111111-1111-4111-8111-111111111101')],
+          pagination: { page: 1, pageSize: 100, totalItems: 2, totalPages: 2 },
+          syncedAt: '2026-11-28T02:05:00Z',
+        }
+      }
+      if (filter.pageSize === 100 && filter.page === 2) {
+        return {
+          data: [makeOrder('ORD-P2', '11111111-1111-4111-8111-111111111102')],
+          pagination: { page: 2, pageSize: 100, totalItems: 2, totalPages: 2 },
+          syncedAt: '2026-11-28T02:05:00Z',
+        }
+      }
+      return {
+        data: [makeOrder('ORD-P1', '11111111-1111-4111-8111-111111111101')],
+        pagination: { page: 1, pageSize: 20, totalItems: 2, totalPages: 1 },
+        syncedAt: '2026-11-28T02:05:00Z',
+      }
+    })
+
+    try {
+      mountUi(<AdminOrdersPage />)
+      expect((await screen.findAllByText('ORD-P1')).length).toBeGreaterThan(0)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Xuất CSV' }))
+      await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1))
+      expect(listAdminOrders).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 100 }))
+      expect(listAdminOrders).toHaveBeenCalledWith(expect.objectContaining({ page: 2, pageSize: 100 }))
+      const csvText = await (capturedBlob as unknown as Blob).text()
+      expect(csvText).toContain('ORD-P1')
+      expect(csvText).toContain('ORD-P2')
+    } finally {
+      clickSpy.mockRestore()
+      URL.createObjectURL = origCreate
+      URL.revokeObjectURL = origRevoke
+    }
   })
 })

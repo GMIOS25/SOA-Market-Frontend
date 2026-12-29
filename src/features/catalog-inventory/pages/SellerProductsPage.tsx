@@ -212,7 +212,7 @@ export function SellerProductsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">{t('sellerProducts.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('sellerProducts.subtitle')}</p>
@@ -223,7 +223,7 @@ export function SellerProductsPage() {
             {t('sellerProducts.createButton')}
           </Link>
         </Button>
-      </header>
+      </div>
 
       {notice && (
         <div

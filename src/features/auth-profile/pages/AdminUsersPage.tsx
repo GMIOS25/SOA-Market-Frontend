@@ -5,7 +5,8 @@ import { Download, Lock, Search, Shield, Unlock } from 'lucide-react'
 import type { SvcIdn } from '@/api/generated'
 import { AuditReasonDialog } from '@/components/shared'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { exportRowsToCsv } from '@/lib/csv-export'
+import { TableScroll } from '@/components/ui/table-scroll'
+import { exportPaginatedToCsv } from '@/lib/csv-export'
 import { formatDateTime } from '@/lib/format'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import {
@@ -44,6 +45,7 @@ export function AdminUsersPage() {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
   const [bulkNotice, setBulkNotice] = useState<string | null>(null)
+  const [exportingCsv, setExportingCsv] = useState(false)
   const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const usersQuery = useQuery({
@@ -104,6 +106,10 @@ export function AdminUsersPage() {
 
   const users = usersQuery.data?.data ?? []
   const pagination = usersQuery.data?.pagination
+  const roleLabel = (role: string) => t(`roles.${role}`, { defaultValue: role })
+  // Tài khoản chưa xác thực chưa có vai trò nào; tài khoản khác thiếu vai trò là dữ liệu bất thường.
+  const emptyRoleLabel = (user: AdminUser) =>
+    user.status === 'PENDING_VERIFICATION' ? 'Chưa xác minh' : '—'
   const selectableUsers = users.filter((u) => u.userId !== session.user?.userId && u.status !== 'ANONYMIZED')
   const selectedUsers = selectableUsers.filter((u) => selectedUserIds.includes(u.userId))
   const allSelected = selectableUsers.length > 0 && selectedUsers.length === selectableUsers.length
@@ -112,24 +118,38 @@ export function AdminUsersPage() {
     setSelectedUserIds((prev) => (prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]))
   }
 
-  function handleExportCsv() {
+  async function handleExportCsv() {
     setExportWarning(null)
-    const res = exportRowsToCsv({
-      filename: 'danh-sach-tai-khoan.csv',
-      totalCount: pagination?.totalItems,
-      columns: [
-        { header: 'User ID', value: (u) => u.userId },
-        { header: 'Họ tên', value: (u) => u.fullName },
-        { header: 'Email', value: (u) => u.email },
-        { header: 'SĐT', value: (u) => u.phone },
-        { header: 'Vai trò', value: (u) => (u.roles ?? []).join('; ') },
-        { header: 'Trạng thái', value: (u) => u.status },
-        { header: 'Ngày tạo', value: (u) => u.createdAt },
-      ],
-      rows: users,
-    })
-    if (res.status === 'too_large') {
-      setExportWarning(`Số lượng bản ghi vượt quá ${res.maxRows} dòng. Vui lòng thu hẹp bộ lọc trước khi xuất CSV.`)
+    setExportingCsv(true)
+    try {
+      const res = await exportPaginatedToCsv({
+        filename: 'danh-sach-tai-khoan.csv',
+        knownTotalCount: pagination?.totalItems,
+        fetchPage: (targetPage, targetPageSize) =>
+          apiAdminListUsers({
+            page: targetPage,
+            pageSize: targetPageSize,
+            q: queryText || undefined,
+            status: statusFilter || undefined,
+            role: roleFilter || undefined,
+          }),
+        columns: [
+          { header: 'User ID', value: (u) => u.userId },
+          { header: 'Họ tên', value: (u) => u.fullName },
+          { header: 'Email', value: (u) => u.email },
+          { header: 'SĐT', value: (u) => u.phone },
+          { header: 'Vai trò', value: (u) => (u.roles ?? []).join('; ') },
+          { header: 'Trạng thái', value: (u) => u.status },
+          { header: 'Ngày tạo', value: (u) => u.createdAt },
+        ],
+      })
+      if (res.status === 'too_large') {
+        setExportWarning(`Số lượng bản ghi vượt quá ${res.maxRows} dòng. Vui lòng thu hẹp bộ lọc trước khi xuất CSV.`)
+      }
+    } catch {
+      setExportWarning('Không thể tải đầy đủ dữ liệu để xuất CSV. Vui lòng thử lại.')
+    } finally {
+      setExportingCsv(false)
     }
   }
 
@@ -197,19 +217,19 @@ export function AdminUsersPage() {
             <option value="">Tất cả vai trò</option>
             {ALL_ROLES.map((r) => (
               <option key={r} value={r}>
-                {r}
+                {roleLabel(r)}
               </option>
             ))}
           </select>
 
           <button
             type="button"
-            disabled={users.length === 0}
-            onClick={handleExportCsv}
+            disabled={users.length === 0 || exportingCsv}
+            onClick={() => void handleExportCsv()}
             className="inline-flex h-10 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-40"
           >
             <Download className="size-4" aria-hidden="true" />
-            Xuất CSV
+            {exportingCsv ? 'Đang xuất CSV...' : 'Xuất CSV'}
           </button>
         </div>
       </div>
@@ -270,7 +290,7 @@ export function AdminUsersPage() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto rounded-lg border border-border bg-card md:block">
+          <TableScroll stickyEnd label="Danh sách tài khoản" className="hidden rounded-lg border border-border bg-card md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                 <tr>
@@ -285,16 +305,16 @@ export function AdminUsersPage() {
                       className="size-4 rounded border-input"
                     />
                   </th>
-                  <th className="px-4 py-3">Tài khoản</th>
-                  <th className="px-4 py-3">Vai trò</th>
-                  <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-4 py-3">Ngày tạo</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
+                  <th className="px-3 py-3">Tài khoản</th>
+                  <th className="px-3 py-3">Vai trò</th>
+                  <th className="px-3 py-3">Trạng thái</th>
+                  <th className="px-3 py-3">Ngày tạo</th>
+                  <th className="soa-sticky-col soa-th-muted px-3 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {users.map((u) => (
-                  <tr key={u.userId} className="hover:bg-muted/30">
+                  <tr key={u.userId} className="group hover:bg-muted/30">
                     <td className="px-3 py-3">
                       <input
                         type="checkbox"
@@ -305,36 +325,40 @@ export function AdminUsersPage() {
                         className="size-4 rounded border-input disabled:opacity-40"
                       />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <p className="font-medium text-foreground">{u.fullName}</p>
                       <p className="text-xs text-muted-foreground">
                         {u.email} • <span className="font-mono">{u.phone}</span>
                       </p>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {(u.roles ?? []).map((r) => (
-                          <span
-                            key={r}
-                            className="rounded-full border border-status-info-border bg-status-info px-2 py-0.5 text-xs font-medium text-status-info-foreground"
-                          >
-                            {r}
-                          </span>
-                        ))}
+                    <td className="px-3 py-3">
+                      <div className="flex max-w-56 flex-wrap gap-1">
+                        {(u.roles ?? []).length === 0 ? (
+                          <span className="text-xs text-muted-foreground">{emptyRoleLabel(u)}</span>
+                        ) : (
+                          (u.roles ?? []).map((r) => (
+                            <span
+                              key={r}
+                              className="whitespace-nowrap rounded-full border border-status-info-border bg-status-info px-2 py-0.5 text-xs font-medium text-status-info-foreground"
+                            >
+                              {roleLabel(r)}
+                            </span>
+                          ))
+                        )}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <StatusBadge status={u.status} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    <td className="px-3 py-3 text-xs whitespace-nowrap text-muted-foreground">
                       {formatDateTime(u.createdAt)}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="soa-sticky-col bg-card px-3 py-3 text-right group-hover:bg-muted/30">
+                      <div className="inline-flex flex-col items-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => openActionModal({ kind: 'roles', user: u })}
-                          className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium hover:bg-muted"
+                          className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium whitespace-nowrap hover:bg-muted"
                         >
                           <Shield className="size-3.5" aria-hidden="true" />
                           Phân quyền
@@ -365,7 +389,7 @@ export function AdminUsersPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
 
           {/* Mobile stacked cards (360px safe) */}
           <div className="space-y-3 md:hidden">
@@ -379,20 +403,24 @@ export function AdminUsersPage() {
                   <StatusBadge status={u.status} />
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {(u.roles ?? []).map((r) => (
-                    <span
-                      key={r}
-                      className="rounded-full border border-status-info-border bg-status-info px-2 py-0.5 text-xs font-medium text-status-info-foreground"
-                    >
-                      {r}
-                    </span>
-                  ))}
+                  {(u.roles ?? []).length === 0 ? (
+                    <span className="text-xs text-muted-foreground">{emptyRoleLabel(u)}</span>
+                  ) : (
+                    (u.roles ?? []).map((r) => (
+                      <span
+                        key={r}
+                        className="whitespace-nowrap rounded-full border border-status-info-border bg-status-info px-2 py-0.5 text-xs font-medium text-status-info-foreground"
+                      >
+                        {roleLabel(r)}
+                      </span>
+                    ))
+                  )}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
                   <button
                     type="button"
                     onClick={() => openActionModal({ kind: 'roles', user: u })}
-                    className="inline-flex h-9 items-center gap-1 rounded-md border border-input bg-card px-3 text-xs font-medium"
+                    className="inline-flex h-9 items-center gap-1 rounded-md border border-input bg-card px-3 text-xs font-medium whitespace-nowrap"
                   >
                     Phân quyền
                   </button>
@@ -465,7 +493,7 @@ export function AdminUsersPage() {
         }
         description={
           pendingAction?.kind === 'lock' || pendingAction?.kind === 'bulk-lock'
-            ? 'Access token hiện tại của người dùng sẽ bị thu hồi ngay lập tức qua NATS KV.'
+            ? 'Người dùng sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức và không thể đăng nhập cho đến khi được mở khóa.'
             : undefined
         }
         variant={pendingAction?.kind === 'lock' || pendingAction?.kind === 'bulk-lock' ? 'destructive' : 'default'}
@@ -482,7 +510,7 @@ export function AdminUsersPage() {
       >
         {pendingAction?.kind === 'roles' && (
           <fieldset>
-            <legend className="text-sm font-medium">Chọn danh sách vai trò RBAC</legend>
+            <legend className="text-sm font-medium">Chọn vai trò cho tài khoản</legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {ALL_ROLES.map((role) => (
                 <label
@@ -495,7 +523,7 @@ export function AdminUsersPage() {
                     onChange={() => toggleRole(role)}
                     className="size-4 rounded border-input"
                   />
-                  <span>{role}</span>
+                  <span>{roleLabel(role)}</span>
                 </label>
               ))}
             </div>

@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@/lib/dayjs'
+import { env } from '@/lib/env'
 import '@/lib/i18n'
 import { ApiError } from '@/api/errors'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuditReasonDialog } from './audit-reason-dialog'
 import { PartialRefundBreakdown } from './partial-refund-breakdown'
+import { ProductImage } from './product-image'
 import { ServiceFallbackBanner } from './service-fallback-banner'
 import { ShopPackageCard, ShopPackageItem, ShopPackageSummary } from './shop-package-card'
 import { SlaCountdownPill } from './sla-countdown-pill'
@@ -108,6 +110,42 @@ describe('ShopPackageCard', () => {
     expect(card.textContent).toContain(vnd('2 × 100.000 ₫'))
     expect(card.textContent).toContain(vnd('230.000 ₫'))
     expect(screen.getByRole('button', { name: 'Sao chép mã gói hàng' })).toBeTruthy()
+  })
+
+  it('resolves the item imageRef into a media URL instead of a route-relative src (BUG-002)', () => {
+    renderWithProviders(
+      <ShopPackageItem name="Bình giữ nhiệt" imageRef="products/s1/a.png" quantity={1} unitPrice={100_000} />,
+    )
+
+    const image = screen.getByRole('img', { name: 'Bình giữ nhiệt' })
+    expect(image.getAttribute('src')).toBe(`${env.mediaBaseUrl}/products/s1/a.png`)
+  })
+})
+
+describe('ProductImage', () => {
+  it('resolves the imageRef against the configured media base URL and keeps the product name as alt', () => {
+    renderWithProviders(<ProductImage imageRef="products/s1/a.png" alt="Bình giữ nhiệt" />)
+
+    expect(screen.getByRole('img', { name: 'Bình giữ nhiệt' }).getAttribute('src')).toBe(`${env.mediaBaseUrl}/products/s1/a.png`)
+  })
+
+  it('shows the category SVG fallback when there is no image or the image fails to load', () => {
+    const { rerender } = renderWithProviders(<ProductImage imageRef="products/s1/a.png" alt="Bình giữ nhiệt" />)
+    fireEvent.error(screen.getByRole('img', { name: 'Bình giữ nhiệt' }))
+    const fallbackOnError = screen.getByRole('img', { name: 'Bình giữ nhiệt' })
+    expect(fallbackOnError.getAttribute('src')).toBe('/images/products/home.svg')
+    expect(fallbackOnError.getAttribute('data-product-image-fallback')).toBe('home')
+
+    rerender(
+      <MemoryRouter>
+        <TooltipProvider>
+          <ProductImage imageRef={undefined} alt="Bình giữ nhiệt" />
+        </TooltipProvider>
+      </MemoryRouter>,
+    )
+    const fallbackWhenMissing = screen.getByRole('img', { name: 'Bình giữ nhiệt' })
+    expect(fallbackWhenMissing.getAttribute('src')).toBe('/images/products/home.svg')
+    expect(fallbackWhenMissing.getAttribute('data-product-image-fallback')).toBe('home')
   })
 })
 

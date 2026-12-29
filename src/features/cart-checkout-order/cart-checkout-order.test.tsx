@@ -9,6 +9,7 @@ vi.mock('@/lib/env', () => ({
   env: {
     apiBaseUrl: 'http://api.test',
     demoMode: false,
+    mediaBaseUrl: 'http://media.test/public-products',
   },
 }))
 
@@ -16,6 +17,7 @@ import '@/lib/dayjs'
 import '@/lib/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { clearAuthSession, setAuthSession } from '@/lib/auth/session'
+import { env } from '@/lib/env'
 import type {
   AddressDTO,
   CartView,
@@ -499,6 +501,43 @@ describe('T4-06: Checkout (/checkout) & <= 3 Screens Flow', () => {
     await user.click(changeAddress)
     await user.click(screen.getByRole('radio', { name: /Nguyễn Thanh Lan/ }))
     await waitFor(() => expect(quotedAddressIds.at(-1)).toBe(ADDR_2_ID))
+  })
+
+  it('offers VNPay only; the MockPayment gateway appears only in demo mode (BUG-005)', async () => {
+    const mockEnv = env as unknown as { demoMode: boolean }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const { pathname } = new URL((input as Request).url)
+      if (pathname === '/v1/users/me/addresses') return jsonResponse({ data: [makeDefaultAddress()] })
+      if (pathname === '/v1/checkout/summary') return jsonResponse(makeCheckoutSummary())
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Unhandled' }, 404)
+    })
+
+    const first = renderFeature('/checkout')
+    expect(await screen.findByRole('radio', { name: /VNPay Sandbox/ })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: /MockPayment/ })).toBeNull()
+    first.unmount()
+
+    mockEnv.demoMode = true
+    renderFeature('/checkout')
+    expect(await screen.findByRole('radio', { name: /MockPayment/ })).toBeTruthy()
+    mockEnv.demoMode = false
+  })
+
+  it('shows a skeleton instead of fake 0 ₫ amounts while the checkout summary is loading (BUG-021)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const { pathname } = new URL((input as Request).url)
+      if (pathname === '/v1/users/me/addresses') return jsonResponse({ data: [makeDefaultAddress()] })
+      if (pathname === '/v1/checkout/summary') return new Promise<Response>(() => {})
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Unhandled' }, 404)
+    })
+
+    renderFeature('/checkout')
+
+    // Địa chỉ đã tải → báo giá đang chạy: chỉ thấy khung xương, không có "(0)" hay số 0 ₫ giả.
+    expect((await screen.findAllByText('Đang tính phí vận chuyển và tổng thanh toán…')).length).toBeGreaterThan(0)
+    expect(screen.getByText('Gói hàng theo từng nhà bán')).toBeTruthy()
+    expect(screen.queryByText(/Gói hàng theo từng nhà bán \(\d+\)/)).toBeNull()
+    expect(screen.queryByText(/0\s₫/)).toBeNull()
   })
 
   it('supports inline Add Address Modal on /checkout with 2-tier backend locations API and recalculates per-shop shipping fees', async () => {

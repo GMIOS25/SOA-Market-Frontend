@@ -640,6 +640,62 @@ describe('T4-11: Buyer Complaints UI (/account/complaints & :id)', () => {
     expect(uploadedTargets.some((u) => u.includes(CPL_2_ID))).toBe(true)
   })
 
+  it('BUG-015: numbers steps continuously and locks details + submit until an eligible package is chosen', async () => {
+    const user = userEvent.setup()
+    let anyEligible = false
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const req = input instanceof Request ? input : new Request(input.toString())
+      const url = req.url
+      if (url.includes('/v1/complaints') && req.method === 'GET') {
+        return jsonResponse({ items: [], page: 1, limit: 10, total: 0, totalPages: 0 })
+      }
+      if (url.includes('/v1/orders?') || url.endsWith('/v1/orders')) {
+        const list = makeOrderList()
+        if (!anyEligible) {
+          for (const order of list.items ?? []) {
+            for (const sellerOrder of order.sellerOrders ?? []) sellerOrder.status = 'CANCELLED'
+          }
+        }
+        return jsonResponse(list)
+      }
+      if (url.includes(`/v1/orders/${ORDER_ID}`)) {
+        return jsonResponse(makeOrderDetail())
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Not found' }, 404)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderWithRouter(<BuyerComplaintsPage />, ['/account/complaints'], '/account/complaints')
+    await user.click(await screen.findByRole('button', { name: 'Tạo khiếu nại mới' }))
+    const dialog = await screen.findByRole('dialog')
+
+    // 0 đơn đủ điều kiện: bước chọn gói không hiển thị → bước chi tiết là bước 2 và bị khóa.
+    expect(await within(dialog).findByText('Bạn chưa có đơn hàng nào đủ điều kiện mở khiếu nại.')).toBeTruthy()
+    const lockedDetails = within(dialog).getByText('2. Thông tin khiếu nại & bằng chứng').closest('fieldset')
+    expect(lockedDetails?.disabled).toBe(true)
+    expect(within(dialog).queryByText('3. Thông tin khiếu nại & bằng chứng')).toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Gửi khiếu nại' }).hasAttribute('disabled')).toBe(true)
+    expect(fetchMock.mock.calls.every(([req]) => !(req instanceof Request) || req.method !== 'POST')).toBe(true)
+
+    // Có đơn đủ điều kiện: bước chi tiết là bước 3, chỉ mở khóa sau khi chọn gói hàng.
+    anyEligible = true
+    cleanup()
+    renderWithRouter(<BuyerComplaintsPage />, ['/account/complaints'], '/account/complaints')
+    await user.click(await screen.findByRole('button', { name: 'Tạo khiếu nại mới' }))
+    const dialog2 = await screen.findByRole('dialog')
+    await user.selectOptions(await within(dialog2).findByLabelText('1. Chọn đơn hàng'), ORDER_ID)
+
+    const checkboxes = await within(dialog2).findAllByRole('checkbox')
+    const details = within(dialog2).getByText('3. Thông tin khiếu nại & bằng chứng').closest('fieldset')
+    expect(details?.disabled).toBe(true)
+    expect(within(dialog2).getByRole('button', { name: 'Gửi khiếu nại' }).hasAttribute('disabled')).toBe(true)
+
+    await user.click(checkboxes[0]!)
+
+    expect(details?.disabled).toBe(false)
+    expect(within(dialog2).getByRole('button', { name: 'Gửi khiếu nại' }).hasAttribute('disabled')).toBe(false)
+  })
+
   it('supports buyer timeline, proposal accept, negotiation, evidence download, escalate, and withdraw', async () => {
     const user = userEvent.setup()
     let currentDetail = makeDetail({

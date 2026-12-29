@@ -6,7 +6,8 @@ import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/compone
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { exportRowsToCsv } from '@/lib/csv-export'
+import { TableScroll } from '@/components/ui/table-scroll'
+import { exportPaginatedToCsv } from '@/lib/csv-export'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { AdminOrderDetailSheet } from './AdminOrderDetailSheet'
 import { adminReportsKeys, listAdminOrders, UUID_RE, type AdminOrdersFilter } from './api'
@@ -34,6 +35,7 @@ export function AdminOrdersPage() {
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
+  const [exportingCsv, setExportingCsv] = useState(false)
   const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const rangeValid = !from || !to || from <= to
@@ -83,40 +85,61 @@ export function AdminOrdersPage() {
 
   const orders = ordersQuery.data?.data ?? []
 
-  function handleExportCsv() {
+  async function handleExportCsv() {
     setExportWarning(null)
-    const res = exportRowsToCsv({
-      filename: 'don-hang-toan-san.csv',
-      totalCount: ordersQuery.data?.pagination?.totalItems,
-      columns: [
-        { header: 'Mã đơn', value: (o) => o.orderCode },
-        { header: 'Order ID', value: (o) => o.orderId },
-        { header: 'Người mua', value: (o) => o.buyerName || o.buyerEmail || o.buyerId },
-        { header: 'Email người mua', value: (o) => o.buyerEmail ?? '' },
-        { header: 'Trạng thái', value: (o) => o.status },
-        { header: 'Tổng tiền (VND)', value: (o) => o.grandTotal },
-        { header: 'Gói hàng', value: (o) => (o.sellerOrders ?? []).map((s) => s.sellerOrderCode || s.sellerOrderId).join('; ') },
-        { header: 'Tạo lúc', value: (o) => o.createdAt },
-        { header: 'Thanh toán lúc', value: (o) => o.paidAt ?? '' },
-      ],
-      rows: orders,
-    })
-    if (res.status === 'too_large') {
-      setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+    setExportingCsv(true)
+    try {
+      const baseFilter: AdminOrdersFilter = {
+        status: status || undefined,
+        q: appliedQ || undefined,
+        ...(appliedUuid ? { [appliedUuid.field]: appliedUuid.value } : {}),
+        from: from || undefined,
+        to: to || undefined,
+      }
+      const res = await exportPaginatedToCsv({
+        filename: 'don-hang-toan-san.csv',
+        knownTotalCount: ordersQuery.data?.pagination?.totalItems,
+        fetchPage: (targetPage, targetPageSize) =>
+          listAdminOrders({ ...baseFilter, page: targetPage, pageSize: targetPageSize }),
+        columns: [
+          { header: 'Mã đơn', value: (o) => o.orderCode },
+          { header: 'Order ID', value: (o) => o.orderId },
+          { header: 'Người mua', value: (o) => o.buyerName || o.buyerEmail || o.buyerId },
+          { header: 'Email người mua', value: (o) => o.buyerEmail ?? '' },
+          { header: 'Trạng thái', value: (o) => o.status },
+          { header: 'Tổng tiền (VND)', value: (o) => o.grandTotal },
+          { header: 'Gói hàng', value: (o) => (o.sellerOrders ?? []).map((s) => s.sellerOrderCode || s.sellerOrderId).join('; ') },
+          { header: 'Tạo lúc', value: (o) => o.createdAt },
+          { header: 'Thanh toán lúc', value: (o) => o.paidAt ?? '' },
+        ],
+      })
+      if (res.status === 'too_large') {
+        setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+      }
+    } catch {
+      setExportWarning(t('common.exportError'))
+    } finally {
+      setExportingCsv(false)
     }
   }
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('orders.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('orders.subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="xs" variant="outline" disabled={orders.length === 0} onClick={handleExportCsv}>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={orders.length === 0 || exportingCsv}
+            onClick={() => void handleExportCsv()}
+          >
             <Download aria-hidden="true" className="size-3.5" />
-            {t('common.exportCsv')}
+            {exportingCsv ? t('common.exportingCsv') : t('common.exportCsv')}
           </Button>
           <SyncTimestampBadge
             syncedAt={ordersQuery.data?.syncedAt ?? null}
@@ -124,7 +147,7 @@ export function AdminOrdersPage() {
             isRefreshing={ordersQuery.isFetching}
           />
         </div>
-      </header>
+      </div>
       {exportWarning && (
         <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
           {exportWarning}
@@ -133,8 +156,8 @@ export function AdminOrdersPage() {
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmitFilters} className="space-y-3">
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
-            <div className="relative">
+          <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
+            <div className="relative flex">
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -166,7 +189,7 @@ export function AdminOrdersPage() {
               ))}
             </select>
 
-            <div className="flex gap-1.5">
+            <div className="flex flex-col gap-1.5 sm:flex-row">
               <select
                 aria-label={t('orders.filters.lookupType')}
                 value={lookupField}
@@ -198,7 +221,7 @@ export function AdminOrdersPage() {
                   setFrom(event.target.value)
                   setPage(1)
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-auto sm:min-w-36 sm:flex-1"
               />
               <input
                 type="date"
@@ -208,12 +231,12 @@ export function AdminOrdersPage() {
                   setTo(event.target.value)
                   setPage(1)
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-auto sm:min-w-36 sm:flex-1"
               />
-              <Button type="submit" size="sm" variant="default">
+              <Button type="submit" size="sm" variant="default" className="shrink-0">
                 {t('common.applyFilter')}
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={handleResetFilters}>
+              <Button type="button" size="sm" variant="ghost" className="shrink-0" onClick={handleResetFilters}>
                 <X aria-hidden="true" />
                 {t('common.clearFilter')}
               </Button>
@@ -244,16 +267,14 @@ export function AdminOrdersPage() {
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+            <TableScroll label={t('orders.title')} className="hidden rounded-lg border border-border md:block">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.order')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.buyer')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.status')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right">{t('orders.cols.grandTotal')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.sellerOrders')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('orders.cols.timestamps')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('orders.cols.order')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('orders.cols.status')}</th>
+                    <th scope="col" className="px-2.5 py-2.5 text-right">{t('orders.cols.grandTotal')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('orders.cols.sellerOrders')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -263,7 +284,7 @@ export function AdminOrdersPage() {
                       onClick={() => setSelectedOrderId(order.orderId)}
                       className="cursor-pointer hover:bg-muted/30"
                     >
-                      <td className="px-4 py-3 align-top" onClick={(event) => event.stopPropagation()}>
+                      <td className="px-2.5 py-3 align-top" onClick={(event) => event.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => setSelectedOrderId(order.orderId)}
@@ -271,61 +292,53 @@ export function AdminOrdersPage() {
                         >
                           {order.orderCode || t('common.none')}
                         </button>
-                        <div className="mt-0.5 flex items-center gap-2">
+                        <div className="mt-1 text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                          <p>{t('orders.createdAt', { time: formatDateTime(order.createdAt) })}</p>
+                          {order.paidAt && <p>{t('orders.paidAt', { time: formatDateTime(order.paidAt) })}</p>}
+                        </div>
+                        <div className="mt-1.5 flex flex-col items-start gap-1">
                           <CopyableId
                             value={order.orderId}
-                            display={order.orderId.slice(0, 8) + '…'}
                             label={order.orderCode || order.orderId}
+                            className="max-w-40"
                           />
+                          {order.buyerName || order.buyerEmail ? (
+                            <div className="space-y-0.5 text-xs">
+                              {order.buyerName && <p className="font-medium text-foreground">{order.buyerName}</p>}
+                              {order.buyerEmail && <p className="text-muted-foreground">{order.buyerEmail}</p>}
+                              <CopyableId value={order.buyerId} label={order.buyerEmail || t('orders.buyerLabel')} className="max-w-40" />
+                            </div>
+                          ) : (
+                            <CopyableId value={order.buyerId} label={t('orders.buyerLabel')} className="max-w-40" />
+                          )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 align-top" onClick={(event) => event.stopPropagation()}>
-                        {order.buyerName || order.buyerEmail ? (
-                          <div className="space-y-0.5">
-                            {order.buyerName && <p className="font-medium text-foreground">{order.buyerName}</p>}
-                            {order.buyerEmail && <p className="text-xs text-muted-foreground">{order.buyerEmail}</p>}
-                            <CopyableId
-                              value={order.buyerId}
-                              display={order.buyerId.slice(0, 8) + '…'}
-                              label={order.buyerEmail || order.buyerId}
-                            />
-                          </div>
-                        ) : (
-                          <CopyableId
-                            value={order.buyerId}
-                            display={order.buyerId.slice(0, 8) + '…'}
-                            label={order.buyerId}
-                          />
-                        )}
-                      </td>
-                      <td className="px-4 py-3 align-top">
+                      <td className="px-2.5 py-3 align-top">
                         <StatusBadge status={order.status} />
                       </td>
-                      <td className="px-4 py-3 text-right align-top font-semibold tabular-nums">
+                      <td className="px-2.5 py-3 text-right align-top font-semibold whitespace-nowrap tabular-nums">
                         {formatVnd(order.grandTotal)}
                       </td>
-                      <td className="px-4 py-3 align-top">
-                        <div className="flex flex-col gap-1.5">
+                      <td className="px-2.5 py-3 align-top">
+                        <div className="flex flex-wrap gap-1.5">
                           {(order.sellerOrders ?? []).map((so) => (
                             <span
                               key={so.sellerOrderId}
-                              className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
+                              className="inline-flex flex-col gap-0.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
                             >
-                              <span className="font-mono font-medium text-foreground">
-                                {so.sellerOrderCode || so.sellerOrderId.slice(0, 8)}
+                              <span className="inline-flex flex-wrap items-center gap-1.5">
+                                <span className="font-mono font-medium text-foreground">
+                                  {so.sellerOrderCode || so.sellerOrderId.slice(0, 8)}
+                                </span>
+                                {so.shopName && <span className="text-muted-foreground">· {so.shopName}</span>}
+                                {typeof so.totalAmount === 'number' && so.totalAmount > 0 && (
+                                  <span className="font-medium whitespace-nowrap tabular-nums">{formatVnd(so.totalAmount)}</span>
+                                )}
                               </span>
-                              {so.shopName && <span className="text-muted-foreground">· {so.shopName}</span>}
                               {so.status && <StatusBadge status={so.status} />}
-                              {typeof so.totalAmount === 'number' && so.totalAmount > 0 && (
-                                <span className="font-medium tabular-nums">{formatVnd(so.totalAmount)}</span>
-                              )}
                             </span>
                           ))}
                         </div>
-                      </td>
-                      <td className="px-4 py-3 align-top text-xs text-muted-foreground tabular-nums">
-                        <p>{t('orders.createdAt', { time: formatDateTime(order.createdAt) })}</p>
-                        {order.paidAt && <p>{t('orders.paidAt', { time: formatDateTime(order.paidAt) })}</p>}
                         <Button
                           type="button"
                           size="xs"
@@ -343,13 +356,13 @@ export function AdminOrdersPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
 
             <div className="space-y-3 md:hidden">
               {orders.map((order) => (
                 <article key={order.orderId} className="space-y-2 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => setSelectedOrderId(order.orderId)}
@@ -357,11 +370,7 @@ export function AdminOrdersPage() {
                       >
                         {order.orderCode || t('common.none')}
                       </button>
-                      <CopyableId
-                        value={order.orderId}
-                        display={order.orderId.slice(0, 8) + '…'}
-                        label={order.orderId}
-                      />
+                      <CopyableId value={order.orderId} label={order.orderId} />
                     </div>
                     <StatusBadge status={order.status} />
                   </div>

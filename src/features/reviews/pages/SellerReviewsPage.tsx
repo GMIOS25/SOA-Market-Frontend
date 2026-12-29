@@ -36,9 +36,11 @@ export function SellerReviewsPage() {
   const selectId = useId()
   const [params, setParams] = useSearchParams()
   const productId = params.get('productId') ?? ''
-  const stars = Number(params.get('stars') ?? 0) || 0
+  const rawStars = Number(params.get('stars'))
+  const stars = Number.isInteger(rawStars) && rawStars >= 1 && rawStars <= 5 ? rawStars : 0
   const unrepliedOnly = params.get('replied') === 'false'
-  const page = Math.max(1, Number(params.get('page') ?? 1) || 1)
+  const rawPage = Number(params.get('page'))
+  const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1
 
   const [replying, setReplying] = useState<SellerReviewDTO | null>(null)
   const [reporting, setReporting] = useState<SellerReviewDTO | null>(null)
@@ -98,10 +100,10 @@ export function SellerReviewsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="border-b border-border pb-4">
+      <div className="border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('seller.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('seller.subtitleAll')}</p>
-      </header>
+      </div>
 
       <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
         <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
@@ -273,6 +275,7 @@ export function SellerReviewsPage() {
             type="button"
             size="sm"
             variant="outline"
+            aria-label={t('list.prev')}
             disabled={page <= 1}
             onClick={() => patchParams({ page: page - 1 <= 1 ? null : String(page - 1) })}
           >
@@ -285,6 +288,7 @@ export function SellerReviewsPage() {
             type="button"
             size="sm"
             variant="outline"
+            aria-label={t('list.next')}
             disabled={page >= pagination.totalPages}
             onClick={() => patchParams({ page: String(page + 1) })}
           >

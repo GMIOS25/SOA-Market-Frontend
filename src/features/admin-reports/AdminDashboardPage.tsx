@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { exportRowsToCsv } from '@/lib/csv-export'
-import { formatNumber, formatVnd } from '@/lib/format'
+import { formatDecimal, formatNumber, formatVnd } from '@/lib/format'
 import {
   adminReportsKeys,
   defaultReportDateRange,
@@ -98,7 +98,7 @@ export function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('dashboard.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('dashboard.subtitle')}</p>
@@ -120,7 +120,7 @@ export function AdminDashboardPage() {
           </div>
           <DateRangeFilter from={range.from} to={range.to} onChange={setRange} />
         </div>
-      </header>
+      </div>
       {exportWarning && (
         <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
           {exportWarning}
@@ -340,7 +340,7 @@ export function AdminDashboardPage() {
                       <td className="px-4 py-3 text-right align-top tabular-nums">
                         <span className="inline-flex items-center gap-1 font-medium">
                           <Star aria-hidden="true" className="size-3.5 text-status-warning-foreground" />
-                          {seller.ratingAvg.toFixed(2)}
+                          {formatDecimal(seller.ratingAvg, 2)}
                         </span>
                       </td>
                       <td className="max-w-xs px-4 py-3 align-top">
@@ -396,7 +396,7 @@ export function AdminDashboardPage() {
                       {t('dashboard.sellers.cols.deliveryFailed')}: <strong className="text-foreground">{formatPercent(seller.deliveryFailedRate)}</strong>
                     </span>
                     <span>
-                      {t('dashboard.sellers.cols.rating')}: <strong className="text-foreground">{seller.ratingAvg.toFixed(2)}</strong>
+                      {t('dashboard.sellers.cols.rating')}: <strong className="text-foreground">{formatDecimal(seller.ratingAvg, 2)}</strong>
                     </span>
                   </div>
                   {seller.isAnomalous && (seller.anomalyReasons ?? []).length > 0 && (

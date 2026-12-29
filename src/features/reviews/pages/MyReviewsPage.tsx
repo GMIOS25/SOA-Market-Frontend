@@ -31,13 +31,13 @@ export function MyReviewsPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4">
+      <div className="flex flex-col gap-3 border-b border-border pb-4">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('mine.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('mine.subtitle')}</p>
         </div>
         <AccountNav className="self-start max-w-full" />
-      </header>
+      </div>
       {orderId ? (
         <OrderItemsToReview
           orderId={orderId}
@@ -137,7 +137,7 @@ function PackageReviewSection({
 
   return (
     <section aria-labelledby={headingId} className="soa-surface">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <h2 id={headingId} className="truncate font-semibold">
             {sellerOrder.shopName || t('mine.packageCode', { code: sellerOrder.sellerOrderCode })}
@@ -148,7 +148,7 @@ function PackageReviewSection({
           </p>
         </div>
         <StatusBadge status={sellerOrder.status} />
-      </header>
+      </div>
 
       {!reviewable ? (
         <p className="px-4 py-3 text-sm text-muted-foreground">{t('mine.notReviewable')}</p>
@@ -160,7 +160,7 @@ function PackageReviewSection({
                 <div className="size-14 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
                   <ProductImage
                     imageRef={item.imageRef}
-                    alt=""
+                    alt={item.productName}
                     productName={item.productName}
                   />
                 </div>

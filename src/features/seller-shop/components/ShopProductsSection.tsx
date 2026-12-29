@@ -1,16 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Package, Search, Star, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Package, Search, X } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { ProductImage, ServiceFallbackBanner } from '@/components/shared'
+import { ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { apiListPublicCategories, catalogKeys } from '@/features/catalog-inventory/api'
+import { ProductCard } from '@/features/catalog-inventory/components/ProductCard'
+import { ProductGrid, ProductGridSkeleton } from '@/features/catalog-inventory/components/ProductGrid'
 import { flattenLeafCategories } from '@/features/catalog-inventory/management-helpers'
-import { useCachedCategoryNames } from '@/features/catalog-inventory/use-category-names'
-import { formatNumber, formatVnd } from '@/lib/format'
-import { apiListShopProducts, sellerShopKeys, type ProductSummary, type ShopProductSort } from '../api'
+import { apiListShopProducts, sellerShopKeys, type ShopProductSort } from '../api'
 
 const PAGE_SIZE = 20
 const SORT_OPTIONS: ShopProductSort[] = ['newest', 'popular', 'price_asc', 'price_desc']
@@ -159,11 +157,7 @@ export function ShopProductsSection({ shopId }: ShopProductsSectionProps) {
       </div>
 
       {query.isPending && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-busy="true">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-64 w-full" />
-          ))}
-        </div>
+        <ProductGridSkeleton count={5} />
       )}
 
       {hasError && (
@@ -187,11 +181,11 @@ export function ShopProductsSection({ shopId }: ShopProductsSectionProps) {
       )}
 
       {products.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <ProductGrid>
           {products.map((product) => (
-            <ProductCard key={product.productId} product={product} />
+            <ProductCard key={product.productId} product={product} categories={categoriesQuery.data} />
           ))}
-        </div>
+        </ProductGrid>
       )}
 
       {pagination && pagination.totalPages > 1 && (
@@ -222,48 +216,5 @@ export function ShopProductsSection({ shopId }: ShopProductsSectionProps) {
         </nav>
       )}
     </section>
-  )
-}
-
-function ProductCard({ product }: { product: ProductSummary }) {
-  const { t } = useTranslation('sellerShop')
-  const categoryNames = useCachedCategoryNames(product.categoryId)
-
-  return (
-    <Link
-      to={`/products/${product.productId}`}
-      className="group soa-surface soa-card-interactive flex flex-col overflow-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <div className="soa-zoom relative aspect-square w-full border-b border-border/60 bg-muted">
-        <ProductImage
-          imageRef={product.images?.[0]}
-          alt={product.name}
-          categoryNames={categoryNames}
-          productName={product.name}
-          loading="lazy"
-        />
-        {!product.inStock && (
-          <span className="absolute top-2.5 left-2.5 rounded-full bg-foreground/85 px-2.5 py-0.5 text-[11px] font-medium text-background">
-            {t('publicShop.products.outOfStock')}
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-1 flex-col gap-2 p-3.5">
-        <h3 className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-foreground transition-colors group-hover:text-primary">{product.name}</h3>
-        <p className="mt-auto text-base font-bold text-foreground tabular-nums">
-          {product.maxPrice > product.minPrice
-            ? `${formatVnd(product.minPrice)} – ${formatVnd(product.maxPrice)}`
-            : formatVnd(product.minPrice)}
-        </p>
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-          <span className="inline-flex items-center gap-1">
-            <Star aria-hidden="true" className="size-3.5 fill-current text-amber-500" />
-            {product.ratingAvg.toFixed(1)} ({product.ratingCount})
-          </span>
-          <span>{t('publicShop.products.soldCount', { count: formatNumber(product.soldCount) })}</span>
-        </div>
-      </div>
-    </Link>
   )
 }

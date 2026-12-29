@@ -69,6 +69,34 @@ describe('ProductImage', () => {
     expect(img.getAttribute('src')).toBe('http://media.test/public-products/products/shop-1/fixed.jpg')
     expect(img.getAttribute('data-product-image-fallback')).toBeNull()
   })
+
+  it('rewrites internal MinIO URLs onto the configured media origin (BUG-001)', () => {
+    render(
+      <ProductImage
+        imageRef="http://localhost:9000/public-products/products/shop-1/a.png"
+        alt="Áo thun"
+        categoryNames={['Áo', 'Thời trang']}
+        productName="Áo thun cotton"
+      />,
+    )
+    const img = screen.getByRole('img', { name: 'Áo thun' })
+    expect(img.getAttribute('src')).toBe('http://media.test/public-products/products/shop-1/a.png')
+    expect(img.getAttribute('data-product-image-fallback')).toBeNull()
+  })
+
+  it('rejects unsafe data:image/svg+xml URIs and falls back to the safe category SVG', () => {
+    render(
+      <ProductImage
+        imageRef="data:image/svg+xml,<svg onload=alert(1)/>"
+        alt="Tai nghe"
+        categoryNames={['Tai nghe', 'Điện tử']}
+        productName="Tai nghe không dây"
+      />,
+    )
+    const img = screen.getByRole('img', { name: 'Tai nghe' })
+    expect(img.getAttribute('src')).toBe('/images/products/audio.svg')
+    expect(img.getAttribute('data-product-image-fallback')).toBe('audio')
+  })
 })
 
 describe('ShopPackageItem with ProductImage', () => {
@@ -78,7 +106,7 @@ describe('ShopPackageItem with ProductImage', () => {
         <ShopPackageCard shop={{ id: 's1', name: 'Shop Demo' }}>
           <ShopPackageItem
             name="Củ sạc nhanh GaN 65W"
-            imageUrl="products/shop-1/charger.jpg"
+            imageRef="products/shop-1/charger.jpg"
             quantity={1}
             unitPrice={350_000}
           />

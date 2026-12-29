@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRight, CheckCircle2, Clock, CreditCard, Package, RefreshCw, ShieldAlert } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
 import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
@@ -20,27 +21,36 @@ const VNPAY_META_KEY_PREFIX = 'soa-vnpay-meta:'
 
 type VnPayMeta = { bankCode?: string; cardType?: string }
 
-function readVnPayMeta(orderId: string, params: URLSearchParams): VnPayMeta {
-  const bankFromUrl = params.get('vnp_BankCode')?.trim() || ''
-  const cardFromUrl = params.get('vnp_CardType')?.trim() || ''
-  if (bankFromUrl || cardFromUrl) {
-    const meta: VnPayMeta = {
-      ...(bankFromUrl ? { bankCode: bankFromUrl } : {}),
-      ...(cardFromUrl ? { cardType: cardFromUrl } : {}),
-    }
-    try {
-      sessionStorage.setItem(`${VNPAY_META_KEY_PREFIX}${orderId}`, JSON.stringify(meta))
-    } catch {
-      // sessionStorage may be unavailable in restricted contexts.
-    }
-    return meta
-  }
+function parseStoredVnPayMeta(raw: string | null): VnPayMeta {
+  if (!raw) return {}
   try {
-    const raw = sessionStorage.getItem(`${VNPAY_META_KEY_PREFIX}${orderId}`)
-    if (!raw) return {}
-    return JSON.parse(raw) as VnPayMeta
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const record = parsed as Record<string, unknown>
+    const bankCode = typeof record.bankCode === 'string' ? record.bankCode.trim() : ''
+    const cardType = typeof record.cardType === 'string' ? record.cardType.trim() : ''
+    return {
+      ...(bankCode ? { bankCode } : {}),
+      ...(cardType ? { cardType } : {}),
+    }
   } catch {
     return {}
+  }
+}
+
+function readStoredVnPayMeta(orderId: string): VnPayMeta {
+  try {
+    return parseStoredVnPayMeta(sessionStorage.getItem(`${VNPAY_META_KEY_PREFIX}${orderId}`))
+  } catch {
+    return {}
+  }
+}
+
+function persistVnPayMeta(orderId: string, meta: VnPayMeta): void {
+  try {
+    sessionStorage.setItem(`${VNPAY_META_KEY_PREFIX}${orderId}`, JSON.stringify(meta))
+  } catch {
+    // sessionStorage may be unavailable in restricted contexts.
   }
 }
 
@@ -69,11 +79,36 @@ function resultState(order: BuyerOrderDetailView, expired: boolean) {
 export function CheckoutResultPage() {
   const { t } = useTranslation('paymentShipping')
   const location = useLocation()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const orderId = params.get('orderId') ?? ''
   const validOrder = ORDER_ID.test(orderId)
-  const vnpayMeta = validOrder ? readVnPayMeta(orderId, params) : {}
+  const bankFromUrl = validOrder ? (params.get('vnp_BankCode')?.trim() || '') : ''
+  const cardFromUrl = validOrder ? (params.get('vnp_CardType')?.trim() || '') : ''
+  const hasUrlMeta = Boolean(bankFromUrl || cardFromUrl)
+  const hasVnPayParams = Array.from(params.keys()).some((key) => key.startsWith('vnp_'))
   const hasSignedVnPayReturn = validOrder && Boolean(params.get('vnp_SecureHash')) && Boolean(params.get('vnp_TxnRef'))
+  const [capturedMeta] = useState<{ orderId: string; meta: VnPayMeta }>(() => ({
+    orderId,
+    meta: !validOrder
+      ? {}
+      : hasUrlMeta
+        ? {
+            ...(bankFromUrl ? { bankCode: bankFromUrl } : {}),
+            ...(cardFromUrl ? { cardType: cardFromUrl } : {}),
+          }
+        : readStoredVnPayMeta(orderId),
+  }))
+  const vnpayMeta: VnPayMeta = !validOrder
+    ? {}
+    : hasUrlMeta
+      ? {
+          ...(bankFromUrl ? { bankCode: bankFromUrl } : {}),
+          ...(cardFromUrl ? { cardType: cardFromUrl } : {}),
+        }
+      : capturedMeta.orderId === orderId
+        ? capturedMeta.meta
+        : readStoredVnPayMeta(orderId)
   const now = useNow()
   const vnpayReturnQuery = useQuery({
     queryKey: ['checkout', 'vnpay-return', orderId, location.search],
@@ -83,6 +118,22 @@ export function CheckoutResultPage() {
     gcTime: Infinity,
     retry: false,
   })
+
+  // Ghi thông tin hiển thị (bank/card) một lần qua effect trước khi gỡ tham số vnp_* khỏi thanh địa chỉ.
+  useEffect(() => {
+    if (!validOrder || !hasUrlMeta) return
+    persistVnPayMeta(orderId, {
+      ...(bankFromUrl ? { bankCode: bankFromUrl } : {}),
+      ...(cardFromUrl ? { cardType: cardFromUrl } : {}),
+    })
+  }, [validOrder, orderId, hasUrlMeta, bankFromUrl, cardFromUrl])
+
+  // Chữ ký và mã cửa hàng của cổng thanh toán không được ở lại trên thanh địa chỉ (history, ảnh chụp màn hình).
+  useEffect(() => {
+    if (!validOrder || !hasVnPayParams) return
+    if (hasSignedVnPayReturn && vnpayReturnQuery.isPending) return
+    navigate(`/checkout/result?orderId=${encodeURIComponent(orderId)}`, { replace: true })
+  }, [validOrder, hasVnPayParams, hasSignedVnPayReturn, vnpayReturnQuery.isPending, orderId, navigate])
   const query = useQuery({
     queryKey: ['checkout', 'result', orderId],
     queryFn: () => apiGetOrder(orderId),

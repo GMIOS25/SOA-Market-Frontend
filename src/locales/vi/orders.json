@@ -37,6 +37,7 @@
     "packageCode": "mã gói hàng",
     "viewDetail": "Xem chi tiết",
     "payNow": "Thanh toán ngay",
+    "paymentExpired": "Đã quá hạn thanh toán",
     "paymentCountdown": "Hạn thanh toán",
     "itemsTotal": "Tiền hàng",
     "shippingTotal": "Phí vận chuyển",
@@ -78,6 +79,7 @@
     "discount": "Giảm giá",
     "snapshotNotice": "Đơn giá và thông tin sản phẩm được lưu cố định tại thời điểm đặt hàng (snapshot bất biến).",
     "paymentCountdownLabel": "Thanh toán",
+    "paymentExpiredHint": "Đơn đã quá hạn thanh toán nên không thể thanh toán tiếp. Hệ thống sẽ tự động hủy đơn và giải phóng tồn kho — nhấn \"Làm mới đơn hàng\" để cập nhật trạng thái.",
     "confirmCountdownLabel": "Xác nhận",
     "completeCountdownLabel": "Tự động hoàn tất",
     "autoCompleteBanner": "Gói hàng đã được giao. Nếu bạn không mở khiếu nại, hệ thống sẽ tự động hoàn tất sau hạn {{deadline}}.",
@@ -87,9 +89,9 @@
     "cancelCauses": {
       "BUYER_CANCELLED": "Người mua tự hủy gói hàng",
       "SELLER_REJECTED": "Nhà bán từ chối gói hàng",
-      "SELLER_TIMEOUT": "Nhà bán quá hạn xác nhận (T_CONFIRM)",
+      "SELLER_TIMEOUT": "Nhà bán quá hạn xác nhận",
       "SELLER_CANCELLED": "Nhà bán hủy gói hàng trước khi lấy hàng",
-      "PAYMENT_EXPIRED": "Quá hạn thanh toán (T_PAY)"
+      "PAYMENT_EXPIRED": "Quá hạn thanh toán"
     },
     "actions": {
       "cancelPackage": "Hủy gói hàng này",
@@ -99,6 +101,7 @@
       "reviewPackage": "Đánh giá sản phẩm",
       "cannotCancelHint": "Gói hàng đã được xác nhận hoặc bàn giao vận chuyển nên không thể hủy trực tiếp. Nếu gặp sự cố hoặc quá hạn giao, vui lòng mở Khiếu nại.",
       "payNow": "Thanh toán ngay",
+      "paymentExpired": "Đã quá hạn thanh toán",
       "cancelSuccess": "Đã hủy gói hàng {{code}} thành công.",
       "receiptSuccess": "Đã xác nhận nhận hàng cho gói {{code}} thành công.",
       "conflictReload": "Tải lại đơn hàng",
@@ -116,7 +119,7 @@
       "notCreatedYet": "Vận đơn sẽ được tạo sau khi nhà bán xác nhận gói hàng.",
       "createFailedNotice": "Đơn vị vận chuyển chưa khởi tạo được vận đơn. Nhà bán đang xử lý tạo lại vận đơn.",
       "noEventsYet": "Đã tạo vận đơn, đang chờ đơn vị vận chuyển cập nhật hành trình.",
-      "degradedBanner": "Tạm thời không thể tải hành trình vận chuyển do dịch vụ vận chuyển (SVC-SHP) đang gián đoạn. Thông tin chi tiết đơn hàng vẫn được hiển thị đầy đủ.",
+      "degradedBanner": "Tạm thời không thể tải hành trình vận chuyển do dịch vụ vận chuyển đang gián đoạn. Thông tin chi tiết đơn hàng vẫn được hiển thị đầy đủ.",
       "paymentDegradedBanner": "Tạm thời không thể tải đầy đủ thông tin giao dịch từ dịch vụ thanh toán. Các thông tin đơn hàng vẫn hiển thị bình thường.",
       "expand": "Xem toàn bộ hành trình ({{count}})",
       "collapse": "Thu gọn hành trình"
@@ -132,6 +135,9 @@
       "shippingTotal": "Tổng phí vận chuyển",
       "grandTotal": "Tổng thanh toán",
       "historyTitle": "Lịch sử trạng thái đơn hàng",
+      "historyOrderScope": "Đơn tổng {{code}}",
+      "historyPackageScope": "Gói {{code}} · {{shop}}",
+      "historyPackageScopeUnknown": "Gói {{code}}",
       "historyEmpty": "Chưa có lịch sử cập nhật trạng thái."
     }
   },

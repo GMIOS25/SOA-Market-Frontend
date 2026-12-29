@@ -38,7 +38,22 @@
     "BUYER": "Người mua",
     "SELLER": "Nhà bán",
     "CS": "CSKH",
-    "ADMINISTRATOR": "Quản trị viên"
+    "ADMINISTRATOR": "Quản trị viên",
+    "SYSTEM": "Hệ thống"
+  },
+  "close": "Đóng",
+  "validation": {
+    "minLength": "Vui lòng nhập ít nhất {{min}} ký tự.",
+    "maxLength": "Không được vượt quá {{max}} ký tự.",
+    "min": "Giá trị phải từ {{min}} trở lên.",
+    "max": "Giá trị không được vượt quá {{max}}.",
+    "uuid": "Giá trị không hợp lệ, vui lòng chọn lại.",
+    "required": "Vui lòng nhập thông tin này.",
+    "oneOf": "Giá trị phải là một trong các lựa chọn có sẵn.",
+    "invalid": "Giá trị chưa hợp lệ."
+  },
+  "routeGuard": {
+    "pending": "Đang kiểm tra quyền truy cập…"
   },
   "header": {
     "searchLabel": "Tìm kiếm sản phẩm",

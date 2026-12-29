@@ -24,7 +24,8 @@ export function resolveInternalRedirect(target: string | null | undefined): stri
   if (!target.startsWith('/') || target.startsWith('//') || target.startsWith('/\\')) return null
   try {
     const parsed = new URL(target, INTERNAL_ORIGIN)
-    if (parsed.origin !== INTERNAL_ORIGIN || parsed.pathname === '/login') return null
+    const normalizedPathname = parsed.pathname.replace(/\/+$/, '').toLowerCase() || '/'
+    if (parsed.origin !== INTERNAL_ORIGIN || normalizedPathname === '/login') return null
   } catch {
     return null
   }

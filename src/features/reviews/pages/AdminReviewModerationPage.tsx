@@ -57,10 +57,10 @@ export function AdminReviewModerationPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="border-b border-border pb-4">
+      <div className="border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('admin.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('admin.subtitle')}</p>
-      </header>
+      </div>
 
       {notice && (
         <div

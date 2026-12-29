@@ -1,5 +1,3 @@
-import { env } from '@/lib/env'
-
 export type ProductImageCategoryKey =
   | 'fashion'
   | 'footwear'
@@ -475,20 +473,6 @@ function matchByKeywords(normalized: string): Exclude<ProductImageCategoryKey, '
     }
   }
   return null
-}
-
-/**
- * `imageRef` trong hợp đồng là object key (VD `products/<shopId>/<uuid>.jpg` trong bucket công khai
- * `public-products`), không phải URL. Bucket cho tải nặc danh nên chỉ cần ghép với nguồn ảnh công khai.
- * Trả về `undefined` khi không có ảnh hoặc chưa cấu hình nguồn ảnh để UI hiển thị ảnh mặc định theo loại.
- */
-export function productImageUrl(imageRef?: string | null): string | undefined {
-  const ref = imageRef?.trim()
-  if (!ref) return undefined
-  if (/^(https?:\/\/|data:|blob:|\/images\/)/i.test(ref)) return ref
-  const base = (env.mediaBaseUrl ?? '').replace(/\/+$/, '')
-  if (!base) return undefined
-  return `${base}/${ref.replace(/^\/+/, '')}`
 }
 
 /**

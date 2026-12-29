@@ -56,12 +56,12 @@ export function ShopStatusControls({ shop, onUpdated }: ShopStatusControlsProps)
       aria-labelledby="shop-status-heading"
       className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-xs"
     >
-      <header className="flex flex-col gap-1 border-b border-border pb-3">
+      <div className="flex flex-col gap-1 border-b border-border pb-3">
         <h2 id="shop-status-heading" className="text-lg font-semibold">
           {t('sellerShop.status.title')}
         </h2>
         <p className="text-sm text-muted-foreground">{t('sellerShop.status.description')}</p>
-      </header>
+      </div>
 
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div className="flex flex-col gap-1">

@@ -12,13 +12,13 @@ import { apiGetPublicShop, apiGetSellerShop, fallbackShopName } from '@/features
 import { hasRole } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
 import { formatNumber } from '@/lib/format'
+import { productImageUrl } from '@/lib/media'
 import { apiGetProduct, apiListPublicCategories, catalogKeys, type Category, type Product } from '../api'
 import { ProductGallery } from '../components/ProductGallery'
 import { ProductReviewsSection } from '../components/ProductReviewsSection'
 import { PurchasePanel } from '../components/PurchasePanel'
 import { RatingStars } from '../components/RatingStars'
 import { StorefrontMessage, focusLinkClass } from '../components/StorefrontState'
-import { productImageUrl } from '../media'
 import { activeVariants, categoryHref, findCategoryPath } from '../storefront-helpers'
 
 function ProductDetailSkeleton() {
@@ -29,7 +29,7 @@ function ProductDetailSkeleton() {
       <span className="sr-only">{t('detail.loading')}</span>
       <div aria-hidden="true" className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <Skeleton className="aspect-square w-full rounded-lg" />
+          <Skeleton className="mx-auto aspect-square w-full max-w-[520px] rounded-lg lg:max-w-none" />
         </div>
         <div className="space-y-4 lg:col-span-7">
           <Skeleton className="h-9 w-3/4" />
@@ -88,10 +88,8 @@ function ProductView({ product, categories, isLoggedIn, canBuy, isOwner, checkin
   // D14: breadcrumb qua cây danh mục công khai; danh mục đang ẩn thì bỏ vế đó.
   const categoryPath = findCategoryPath(categories, product.categoryId)
   const categoryNames = [...categoryPath].reverse().map((node) => node.name)
-  // D12: `imageRef` là object key → ghép thành URL; thiếu hoặc lỗi thì gallery hiển thị ảnh mặc định theo loại.
-  const imageUrls = (product.images ?? [])
-    .map(productImageUrl)
-    .filter((url): url is string => url !== undefined)
+  // D12: chỉ lọc `imageRef` hợp lệ, giữ nguyên raw ref để ProductImage resolve đúng 1 lần (tránh nhân đôi prefix).
+  const imageRefs = (product.images ?? []).filter((ref): ref is string => productImageUrl(ref) !== undefined)
   const weights = activeVariants(product.variants ?? []).map((variant) => variant.weightGram)
   const minWeight = weights.length > 0 ? Math.min(...weights) : 0
   const maxWeight = weights.length > 0 ? Math.max(...weights) : 0
@@ -136,16 +134,21 @@ function ProductView({ product, categories, isLoggedIn, canBuy, isOwner, checkin
       <div className="soa-surface p-4 sm:p-6 lg:p-8">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <ProductGallery images={imageUrls} productName={product.name} categoryNames={categoryNames} />
+            <ProductGallery
+              key={product.productId}
+              images={imageRefs}
+              productName={product.name}
+              categoryNames={categoryNames}
+            />
           </div>
           <div className="min-w-0 space-y-6 lg:col-span-7">
-            <header className="space-y-2.5 border-b border-border pb-4">
+            <div className="space-y-2.5 border-b border-border pb-4">
               {product.brand && (
                 <p className="text-xs font-semibold tracking-wide text-primary">{product.brand}</p>
               )}
               <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl">{product.name}</h1>
               <RatingStars average={product.ratingAvg} count={product.ratingCount} />
-            </header>
+            </div>
 
             <PurchasePanel
               key={product.productId}

@@ -192,7 +192,7 @@ export function AdminCategoriesPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">{t('adminCategories.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('adminCategories.subtitle')}</p>
@@ -201,7 +201,7 @@ export function AdminCategoriesPage() {
           <Plus aria-hidden="true" className="size-4" />
           {t('adminCategories.addRootButton')}
         </Button>
-      </header>
+      </div>
 
       {notice && (
         <div

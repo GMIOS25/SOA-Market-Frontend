@@ -489,6 +489,25 @@ describe('T4-12: CSKH SLA Queue (/admin/complaints/queue)', () => {
     expect(await screen.findByRole('table')).toBeTruthy()
   })
 
+  it('BUG-019: the empty message follows the active tab', async () => {
+    const u = userEvent.setup()
+    loginAs(['CS'])
+    const empty = () => jsonResponse({ items: [], total: 0, page: 1, limit: 20, totalPages: 0 })
+    on('GET', '/v1/cs/complaints/queue', empty)
+    on('GET', '/v1/complaints', empty)
+
+    renderComplaintsRoute('/admin/complaints/queue')
+
+    expect(await screen.findByText(/Hàng chờ SLA hiện đang trống/)).toBeTruthy()
+
+    await u.click(screen.getByRole('tab', { name: 'Tất cả khiếu nại' }))
+
+    expect(await screen.findByText(/Chưa có khiếu nại nào trên sàn/)).toBeTruthy()
+    expect(screen.queryByText(/Hàng chờ SLA hiện đang trống/)).toBeNull()
+    const tablist = screen.getByRole('tablist')
+    expect(tablist.scrollWidth > tablist.clientWidth).toBe(false)
+  })
+
   it('renders read-only complaints list for ADMINISTRATOR without calling CS queue endpoint', async () => {
     loginAs(['ADMINISTRATOR'], ADMIN_USER_ID)
     on('GET', '/v1/complaints', () =>
@@ -595,7 +614,7 @@ describe('T4-12: 3-Column Arbitration Workspace (/admin/complaints/:id)', () => 
     const dossierCol = await screen.findByRole('region', { name: 'Hồ sơ tổng hợp đa dịch vụ' })
     expect(within(dossierCol).getByText('Tai nghe Bluetooth ANC')).toBeTruthy()
     expect(
-      within(dossierCol).getByText(/Dịch vụ thanh toán \(SVC-PAY\) tạm thời gián đoạn/),
+      within(dossierCol).getByText(/Dịch vụ thanh toán tạm thời gián đoạn/),
     ).toBeTruthy()
 
     payDown = false

@@ -6,7 +6,8 @@ import { CopyableId } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatDecimal } from '@/lib/format'
+import { shopLogoUrl } from '@/lib/media'
 import { apiListShopProducts, sellerShopKeys, type ShopDTO, type ShopStatus } from '../api'
 
 const TARGET_STATUSES: ShopStatus[] = ['ACTIVE', 'SUSPENDED', 'LOCKED']
@@ -20,6 +21,7 @@ type AdminShopDetailSheetProps = {
 /** Chi tiết gian hàng + thao tác chuyển trạng thái (T2-07) — mở từ `/admin/shops`. */
 export function AdminShopDetailSheet({ shop, onOpenChange, onChangeStatus }: AdminShopDetailSheetProps) {
   const { t } = useTranslation('sellerShop')
+  const logoUrl = shopLogoUrl(shop?.logoUrl)
 
   const productsCountQuery = useQuery({
     queryKey: sellerShopKeys.publicShopProducts(shop?.shopId ?? '', { page: 1, pageSize: 1 }),
@@ -52,8 +54,8 @@ export function AdminShopDetailSheet({ shop, onOpenChange, onChangeStatus }: Adm
             <div className="flex flex-col gap-5 p-4">
               <div className="flex items-center gap-3">
                 <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                  {shop.logoUrl ? (
-                    <img src={shop.logoUrl} alt={shop.name} className="size-full object-cover" />
+                  {logoUrl ? (
+                    <img src={logoUrl} alt={shop.name} className="size-full object-cover" />
                   ) : (
                     <Store aria-hidden="true" className="size-6 text-muted-foreground" />
                   )}
@@ -66,7 +68,7 @@ export function AdminShopDetailSheet({ shop, onOpenChange, onChangeStatus }: Adm
                       <Star aria-hidden="true" className="size-3.5 text-status-warning-foreground" />
                       {shop.ratingCount > 0
                         ? t('adminShops.detail.ratingFormat', {
-                            avg: shop.ratingAvg.toFixed(1),
+                            avg: formatDecimal(shop.ratingAvg),
                             count: shop.ratingCount,
                           })
                         : t('adminShops.detail.noRating')}

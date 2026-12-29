@@ -5,7 +5,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/env', () => ({ env: { apiBaseUrl: 'http://api.test', demoMode: false } }))
+vi.mock('@/lib/env', () => ({
+  env: { apiBaseUrl: 'http://api.test', demoMode: false, mediaBaseUrl: 'http://media.test/public-products' },
+}))
 
 import '@/lib/dayjs'
 import '@/lib/i18n'
@@ -201,6 +203,49 @@ describe('SellerShopPage (/seller/shop — FR-SEL-003, FR-SEL-004, TC-SEL-03..04
 
     expect(await screen.findByText('Đã cập nhật địa chỉ lấy hàng mặc định.')).toBeTruthy()
     expect(screen.queryByText('Chưa cấu hình địa chỉ lấy hàng')).toBeNull()
+  })
+
+  it('does not show a premature ward validation error immediately after changing province', async () => {
+    const u = userEvent.setup()
+    on('GET', '/v1/locations/provinces', () =>
+      json({
+        data: [
+          { code: '30', name: 'Hồ Chí Minh', fullName: 'Thành phố Hồ Chí Minh', slug: 'ho-chi-minh', type: 'city', isCentral: true },
+          { code: '01', name: 'Hà Nội', fullName: 'Thành phố Hà Nội', slug: 'ha-noi', type: 'city', isCentral: true },
+        ],
+      }),
+    )
+    on('GET', '/v1/locations/provinces/01/wards', () =>
+      json({
+        data: [
+          { code: '00002', provinceCode: '01', name: 'Ba Đình', fullName: 'Phường Ba Đình', displayFullName: 'Phường Ba Đình, Thành phố Hà Nội', slug: 'ba-dinh', type: 'ward' },
+        ],
+      }),
+    )
+    on('GET', '/v1/seller/shop', () =>
+      json(
+        makeShop({
+          pickupAddress: {
+            contactName: 'Nguyễn Nhật Khánh',
+            phone: '0901234567',
+            line: '123 Lê Lợi',
+            ward: 'Phường Bến Thành',
+            district: '',
+            province: 'Thành phố Hồ Chí Minh',
+            updatedAt: '2026-11-21T04:00:00Z',
+          },
+        }),
+      ),
+    )
+
+    renderAt('/seller/shop', '/seller/shop', <SellerShopPage />)
+    const provinceTrigger = await screen.findByLabelText(/Tỉnh \/ Thành phố/)
+    await u.click(provinceTrigger)
+    await u.click(await screen.findByRole('option', { name: /Thành phố Hà Nội/ }))
+
+    const wardInput = screen.getByLabelText(/Phường \/ Xã/)
+    expect(wardInput.getAttribute('aria-invalid')).not.toBe('true')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('maps 409 SHOP_NAME_TAKEN onto the shop name input', async () => {

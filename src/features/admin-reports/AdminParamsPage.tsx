@@ -126,7 +126,7 @@ export function AdminParamsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('params.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('params.subtitle')}</p>
@@ -136,7 +136,7 @@ export function AdminParamsPage() {
           onRefresh={() => void paramsQuery.refetch()}
           isRefreshing={paramsQuery.isFetching}
         />
-      </header>
+      </div>
 
       <div
         role="status"

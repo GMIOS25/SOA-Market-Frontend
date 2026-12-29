@@ -1,20 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-vi.mock('@/lib/env', () => ({
-  env: { apiBaseUrl: 'http://api.test', demoMode: false, mediaBaseUrl: 'http://media.test/public-products/' },
-}))
-
-import { env } from '@/lib/env'
 import {
   DEFAULT_PRODUCT_IMAGES,
-  productImageUrl,
   resolveDefaultProductImage,
   type ProductImageCategoryKey,
 } from './product-media'
-
-const mockedEnv = env as unknown as { mediaBaseUrl?: string }
 
 describe('DEFAULT_PRODUCT_IMAGES assets', () => {
   it('points every key to an existing self-contained SVG file in public/images/products', () => {
@@ -26,34 +18,6 @@ describe('DEFAULT_PRODUCT_IMAGES assets', () => {
       const contents = readFileSync(filePath, 'utf8')
       expect(contents).toContain('<svg')
     }
-  })
-})
-
-describe('productImageUrl', () => {
-  afterEach(() => {
-    mockedEnv.mediaBaseUrl = 'http://media.test/public-products/'
-  })
-
-  it('handles object keys, leading slashes, absolute URLs, data URLs, and /images/ paths', () => {
-    expect(productImageUrl('products/shop-1/a.jpg')).toBe('http://media.test/public-products/products/shop-1/a.jpg')
-    expect(productImageUrl('/products/shop-1/a.jpg')).toBe('http://media.test/public-products/products/shop-1/a.jpg')
-    expect(productImageUrl('https://cdn.example/a.jpg')).toBe('https://cdn.example/a.jpg')
-    expect(productImageUrl('http://cdn.example/a.jpg')).toBe('http://cdn.example/a.jpg')
-    expect(productImageUrl('data:image/png;base64,abc')).toBe('data:image/png;base64,abc')
-    expect(productImageUrl('blob:http://localhost/123')).toBe('blob:http://localhost/123')
-    expect(productImageUrl('/images/products/fashion.svg')).toBe('/images/products/fashion.svg')
-  })
-
-  it('returns undefined when ref is empty or mediaBaseUrl is empty or undefined', () => {
-    expect(productImageUrl(null)).toBeUndefined()
-    expect(productImageUrl(undefined)).toBeUndefined()
-    expect(productImageUrl('   ')).toBeUndefined()
-
-    mockedEnv.mediaBaseUrl = ''
-    expect(productImageUrl('products/shop-1/a.jpg')).toBeUndefined()
-
-    mockedEnv.mediaBaseUrl = undefined
-    expect(productImageUrl('products/shop-1/a.jpg')).toBeUndefined()
   })
 })
 

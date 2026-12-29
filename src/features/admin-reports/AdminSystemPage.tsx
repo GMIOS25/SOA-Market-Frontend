@@ -98,10 +98,10 @@ export function AdminSystemPage() {
 
   return (
     <div className="space-y-6">
-      <header className="border-b border-border pb-4">
+      <div className="border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('system.title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('system.subtitle')}</p>
-      </header>
+      </div>
 
       {/* Phần 1: Sức khỏe dịch vụ Consul */}
       <section className="soa-surface space-y-4 p-4 sm:p-5">

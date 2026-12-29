@@ -82,7 +82,7 @@ describe('SellerInventoryPage (T3-07)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Chỉnh tồn' }))
 
-    const input = screen.getByLabelText('Tồn vật lý mới (onHand)') as HTMLInputElement
+    const input = screen.getByLabelText('Tồn vật lý mới') as HTMLInputElement
     await user.clear(input)
     await user.type(input, '3')
     await user.click(screen.getByRole('button', { name: 'Lưu tồn kho' }))
@@ -93,13 +93,13 @@ describe('SellerInventoryPage (T3-07)', () => {
     await user.type(screen.getByLabelText('Lý do điều chỉnh (tùy chọn)'), 'Nhập thêm hàng')
     await user.click(screen.getByRole('button', { name: 'Lưu tồn kho' }))
 
-    expect(await screen.findByText('Số liệu tồn kho vừa thay đổi (409). Vui lòng tải lại số liệu mới nhất.')).toBeTruthy()
+    expect(await screen.findByText('Số liệu tồn kho vừa thay đổi. Vui lòng tải lại số liệu mới nhất.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Tải lại số liệu tồn kho' }))
 
-    await waitFor(() => expect((screen.getByLabelText('Tồn vật lý mới (onHand)') as HTMLInputElement).value).toBe('18'))
+    await waitFor(() => expect((screen.getByLabelText('Tồn vật lý mới') as HTMLInputElement).value).toBe('18'))
 
-    await user.clear(screen.getByLabelText('Tồn vật lý mới (onHand)'))
-    await user.type(screen.getByLabelText('Tồn vật lý mới (onHand)'), '30')
+    await user.clear(screen.getByLabelText('Tồn vật lý mới'))
+    await user.type(screen.getByLabelText('Tồn vật lý mới'), '30')
     await user.click(screen.getByRole('button', { name: 'Lưu tồn kho' }))
 
     expect(await screen.findByText('Đã cập nhật tồn kho SKU AO-THUN-TRANG-M: khả dụng 25.')).toBeTruthy()

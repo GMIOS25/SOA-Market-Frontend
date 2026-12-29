@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -23,6 +23,7 @@ function mockCatalog(
     failSort?: 'newest' | 'popular'
     failCategoriesCount?: number
     categories?: Category[]
+    soldCounts?: [number, number]
   } = {},
 ) {
   const searchCalls: string[] = []
@@ -40,10 +41,11 @@ function mockCatalog(
       const sort = req.url.searchParams.get('sort') ?? 'newest'
       searchCalls.push(`${sort}:${req.url.searchParams.get('pageSize')}`)
       if (sort === options.failSort) return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Vui lòng thử lại sau')
+      const soldCounts = options.soldCounts ?? [321, 321]
       return jsonResponse(
         makeSearchPage([
-          makeProductSummary({ productId: 'prod-a', name: `Sản phẩm ${sort} A` }),
-          makeProductSummary({ productId: 'prod-b', name: `Sản phẩm ${sort} B` }),
+          makeProductSummary({ productId: 'prod-a', name: `Sản phẩm ${sort} A`, soldCount: soldCounts[0] }),
+          makeProductSummary({ productId: 'prod-b', name: `Sản phẩm ${sort} B`, soldCount: soldCounts[1] }),
         ]),
       )
     }
@@ -133,5 +135,23 @@ describe('HomePage (T3-06)', () => {
     }
     expect(customLink.querySelector('[data-category-icon]')?.getAttribute('data-category-icon')).toBe('fallback')
     expect(customLink.getAttribute('href')).toBe(`/products?categoryId=${customId}`)
+  })
+
+  it('BUG-018: hides "Bán chạy" while no product has been sold, so it never repeats "Sản phẩm mới nhất"', async () => {
+    mockCatalog({ soldCounts: [0, 0] })
+    renderAt('/', route)
+
+    expect(await screen.findByText('Sản phẩm newest A')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Bán chạy' })).toBeNull())
+    expect(screen.getAllByRole('link', { name: 'Xem tất cả' })).toHaveLength(1)
+  })
+
+  it('BUG-018: lists only products that actually sold under "Bán chạy"', async () => {
+    mockCatalog({ soldCounts: [5, 0] })
+    renderAt('/', route)
+
+    const popular = (await screen.findByRole('heading', { name: 'Bán chạy' })).closest('section')
+    expect(await within(popular as HTMLElement).findByText('Sản phẩm popular A')).toBeTruthy()
+    expect(within(popular as HTMLElement).queryByText('Sản phẩm popular B')).toBeNull()
   })
 })

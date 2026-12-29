@@ -39,7 +39,9 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
   const {
     register,
     control,
+    getValues,
     setValue,
+    clearErrors,
     handleSubmit,
     setError,
     reset,
@@ -82,6 +84,19 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
     },
   })
 
+  function handleAddressChange(next: { province: string; district: string; ward: string }) {
+    const currentProvince = getValues('province')
+    if (next.province !== currentProvince) {
+      setValue('province', next.province, { shouldValidate: true, shouldDirty: true })
+      setValue('district', next.district, { shouldValidate: false, shouldDirty: true })
+      setValue('ward', next.ward, { shouldValidate: false, shouldDirty: true })
+      clearErrors(['district', 'ward'])
+      return
+    }
+    setValue('district', next.district, { shouldValidate: false, shouldDirty: true })
+    setValue('ward', next.ward, { shouldValidate: true, shouldDirty: true })
+  }
+
   const submitting = mutation.isPending
 
   return (
@@ -90,13 +105,13 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
       aria-labelledby="pickup-address-heading"
       className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 shadow-xs"
     >
-      <header className="flex flex-col gap-1 border-b border-border pb-3">
+      <div className="flex flex-col gap-1 border-b border-border pb-3">
         <h2 id="pickup-address-heading" className="flex items-center gap-2 text-lg font-semibold">
           <MapPin aria-hidden="true" className="size-4 text-primary" />
           {t('sellerShop.pickup.title')}
         </h2>
         <p className="text-sm text-muted-foreground">{t('sellerShop.pickup.description')}</p>
-      </header>
+      </div>
 
       {saved && (
         <p
@@ -167,11 +182,7 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
           idPrefix="pickup"
           disabled={submitting || locked}
           value={{ province: provinceValue, district: districtValue, ward: wardValue }}
-          onChange={(next) => {
-            setValue('province', next.province, { shouldValidate: true, shouldDirty: true })
-            setValue('district', next.district, { shouldValidate: true, shouldDirty: true })
-            setValue('ward', next.ward, { shouldValidate: true, shouldDirty: true })
-          }}
+          onChange={handleAddressChange}
           errors={{
             province: errors.province?.message,
             ward: errors.ward?.message,

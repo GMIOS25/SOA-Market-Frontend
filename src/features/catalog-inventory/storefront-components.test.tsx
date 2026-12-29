@@ -75,11 +75,11 @@ describe('ProductCard', () => {
     expect(screen.getByRole('link').getAttribute('href')).toBe(`/products/${PRODUCT_ID}`)
     expect(screen.getByRole('heading', { name: 'Áo thun Cotton Compact' })).toBeTruthy()
     expect(screen.getByText(`${vndText(120_000)} – ${vndText(150_000)}`)).toBeTruthy()
-    expect(screen.getByRole('img', { name: '4.8 trên 5 từ 124 đánh giá' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '4,8 trên 5 từ 124 đánh giá' })).toBeTruthy()
     expect(screen.getByText('Đã bán 321')).toBeTruthy()
     const image = container.querySelector('img')
     expect(image?.getAttribute('src')).toBe(`http://media.test/public-products/${FIRST_IMAGE_REF}`)
-    expect(image?.getAttribute('alt')).toBe('')
+    expect(image?.getAttribute('alt')).toBe('Áo thun Cotton Compact')
   })
 
   it('shows a single price, the out-of-stock label and a category default image when there is no image', () => {
@@ -123,7 +123,7 @@ describe('ProductCard', () => {
 describe('RatingStars', () => {
   it('describes the rating for screen readers', () => {
     renderWithProviders(<RatingStars average={4.8} count={124} />)
-    expect(screen.getByRole('img', { name: '4.8 trên 5 từ 124 đánh giá' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '4,8 trên 5 từ 124 đánh giá' })).toBeTruthy()
   })
 })
 
@@ -226,6 +226,26 @@ describe('categories', () => {
 
     expect(screen.queryByRole('link', { name: 'Danh mục đã ẩn' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Nhánh đang ẩn' })).toBeNull()
+  })
+
+  it('BUG-018: sizes the showcase grid to the number of root categories so no column is left empty', () => {
+    const { container } = renderWithProviders(<CategoryShowcase categories={makeCategories()} />)
+    const list = container.querySelector('ul') as HTMLUListElement
+
+    expect(list.style.getPropertyValue('--cat-cols')).toBe('2')
+    expect(list.className).toContain('grid-cols-[repeat(var(--cat-cols),minmax(0,1fr))]')
+
+    cleanup()
+    const base = makeCategories()
+    const many: Category[] = Array.from({ length: 8 }, (_, index) => ({
+      ...base[index % base.length]!,
+      categoryId: `c-${index}`,
+      name: `Danh mục ${index}`,
+      children: null,
+    }))
+    const { container: wide } = renderWithProviders(<CategoryShowcase categories={many} />)
+
+    expect((wide.querySelector('ul') as HTMLUListElement).style.getPropertyValue('--cat-cols')).toBe('5')
   })
 
   it('selects a root category and expands its children on demand', async () => {

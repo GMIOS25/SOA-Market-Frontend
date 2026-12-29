@@ -52,5 +52,8 @@
   "DELIVERY_ATTEMPT_FAILED": "Giao không thành công",
   "RETURNED": "Đã hoàn hàng",
   "ESCALATED": "Chuyển CSKH",
-  "HIDDEN": "Đã ẩn"
+  "HIDDEN": "Đã ẩn",
+
+  "OPEN": "Đang mở",
+  "RESOLVED": "Đã xử lý"
 }

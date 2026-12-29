@@ -77,6 +77,10 @@ describe('safeRedirect', () => {
     ['/\t/evil.example', '/'],
     ['products', '/'],
     ['/login', '/'],
+    ['/login/', '/'],
+    ['/login///', '/'],
+    ['/login/?redirect=/cart', '/'],
+    ['/LOGIN/', '/'],
   ])('%s → %s', (input, expected) => {
     expect(safeRedirect(input)).toBe(expected)
   })
@@ -85,6 +89,10 @@ describe('safeRedirect', () => {
     expect(safeRedirect('https://evil.example', '/products')).toBe('/products')
     expect(resolveInternalRedirect('/cart')).toBe('/cart')
     expect(resolveInternalRedirect('/login?redirect=/cart')).toBeNull()
+    expect(resolveInternalRedirect('/login/')).toBeNull()
+    expect(resolveInternalRedirect('/login///')).toBeNull()
+    expect(resolveInternalRedirect('/login/?redirect=/cart')).toBeNull()
+    expect(resolveInternalRedirect('/LOGIN/')).toBeNull()
   })
 })
 
@@ -122,6 +130,10 @@ describe('postLoginPathFor (REQ-QOL-002)', () => {
     '/\t/evil.example',
     'products',
     '/login',
+    '/login/',
+    '/login///',
+    '/login/?redirect=/cart',
+    '/LOGIN/',
     '/login?redirect=/cart',
   ])('ignores invalid or unsafe redirect %s', (unsafe) => {
     expect(postLoginPathFor({ roles: ['BUYER'] }, unsafe)).toBe('/products')

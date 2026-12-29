@@ -326,6 +326,58 @@ describe('SellerProductsPage & SellerProductFormPage (T3-07)', () => {
     })
   })
 
+  it('BUG-007: blocks an empty form with Vietnamese messages and sends nothing to the server', async () => {
+    const methods: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = requestOf(input, init)
+      methods.push(req.method)
+      if (req.url.pathname === '/v1/categories') return jsonResponse({ data: makeCategories() })
+      return errorResponse(404, 'NOT_FOUND', 'Not found')
+    })
+
+    const user = userEvent.setup()
+    renderAt('/seller/products/new', sellerRoutes)
+
+    await screen.findByRole('option', { name: 'Thời trang > Áo' })
+    await user.click(screen.getByRole('button', { name: 'Tạo sản phẩm' }))
+
+    expect(await screen.findByText('Vui lòng nhập tên sản phẩm.')).toBeTruthy()
+    expect(screen.getByText('Vui lòng chọn danh mục lá.')).toBeTruthy()
+    expect(screen.getByText('Vui lòng nhập mã SKU.')).toBeTruthy()
+    expect(screen.getByText('Vui lòng kiểm tra lại các trường đánh dấu lỗi.')).toBeTruthy()
+    expect(screen.getByLabelText('Tên sản phẩm').getAttribute('aria-invalid')).toBe('true')
+    expect(methods).not.toContain('POST')
+  })
+
+  it('BUG-007: shows server-side 422 details in Vietnamese under each field', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = requestOf(input, init)
+      if (req.url.pathname === '/v1/categories') return jsonResponse({ data: makeCategories() })
+      if (req.url.pathname === '/v1/seller/products' && req.method === 'POST') {
+        return errorResponse(422, 'VALIDATION_ERROR', 'validation failed', [
+          { field: 'variants[0].sku', reason: 'expected length <= 64' },
+          { field: 'name', reason: 'expected length <= 120' },
+        ])
+      }
+      return errorResponse(404, 'NOT_FOUND', 'Not found')
+    })
+
+    const user = userEvent.setup()
+    renderAt('/seller/products/new', sellerRoutes)
+
+    await screen.findByRole('option', { name: 'Thời trang > Áo' })
+    await user.type(screen.getByLabelText('Tên sản phẩm'), 'Áo sơ mi Linen')
+    await user.selectOptions(screen.getByLabelText('Danh mục lá'), CATEGORY_LEAF_ID)
+    await user.type(screen.getByLabelText('Mã SKU'), 'LINEN-TRANG-M')
+    await user.type(screen.getByLabelText('Giá bán (₫)'), '250000')
+    await user.click(screen.getByRole('button', { name: 'Tạo sản phẩm' }))
+
+    expect(await screen.findByText('Không được vượt quá 120 ký tự.')).toBeTruthy()
+    expect(screen.getByText('Không được vượt quá 64 ký tự.')).toBeTruthy()
+    expect(screen.getByText('Dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại các trường được đánh dấu.')).toBeTruthy()
+    expect(screen.queryByText(/validation failed|expected length/)).toBeNull()
+  })
+
   it('handles 409 VERSION_CONFLICT on edit and reloads latest product version', async () => {
     let productGetCount = 0
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {

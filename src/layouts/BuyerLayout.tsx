@@ -1,14 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { LayoutDashboard, ShoppingCart, Store } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { LayoutDashboard, Menu, ShoppingCart, Store } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import type { CartView } from '@/features/cart-checkout-order/api'
 import { ProductSearchBox } from '@/features/catalog-inventory'
 import { NotificationBell } from '@/features/notifications'
 import { hasAnyRole, hasRole, OPS_ROLES } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
+import { env } from '@/lib/env'
+import { cn } from '@/lib/utils'
+import { InsideLayoutMainContext } from './layout-context'
 import { BrandLogo, SkipToContent } from './shared'
 import { UserMenu } from './UserMenu'
 
@@ -27,21 +31,31 @@ export function BuyerLayout() {
   const { accessToken, user } = useAuthSession()
   const isSeller = hasRole(user, 'SELLER')
   const isBuyer = hasRole(user, 'BUYER')
-  const isPureCS = hasRole(user, 'CS') && !isBuyer && !isSeller
   const isOps = hasAnyRole(user, OPS_ROLES)
+  // Chỉ khách vãng lai (redirect sang /login) hoặc tài khoản có quyền BUYER mới thấy lối vào luồng mua sắm.
+  const canUseBuyerShopping = !accessToken || isBuyer
+  const showPartnerColumn = !accessToken || isBuyer || isSeller
   const cartCount = useCachedCartCount()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  // Trên mobile header chỉ còn logo, giỏ hàng, tài khoản và nút menu: các link còn lại nằm ở đây.
+  const mobileLinks = [
+    { to: '/products', label: t('header.browseProducts') },
+    ...(accessToken ? [] : [{ to: '/register', label: t('account.register') }]),
+    ...(isSeller ? [{ to: '/seller', label: t('portal.toSeller') }] : []),
+    ...(isOps ? [{ to: '/admin', label: t('portal.toAdmin') }] : []),
+  ]
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <SkipToContent />
       <header className="sticky top-0 z-40 border-b border-border bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:px-6 lg:flex-nowrap">
           <BrandLogo to="/" />
-          <ProductSearchBox className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
-          <nav aria-label={t('header.mainNav')} className="ml-auto flex items-center gap-1.5">
+          <ProductSearchBox className="order-last basis-full lg:order-none lg:max-w-2xl lg:min-w-48 lg:flex-1 lg:basis-auto" />
+          <nav aria-label={t('header.mainNav')} className="ml-auto flex shrink-0 items-center gap-1.5">
             <Link
               to="/products"
-              className="soa-link hidden px-2 py-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:inline-flex"
+              className="soa-link hidden px-2 py-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:inline-flex"
             >
               {t('header.browseProducts')}
             </Link>
@@ -61,7 +75,7 @@ export function BuyerLayout() {
                 </Link>
               </Button>
             )}
-            {!isPureCS && (
+            {canUseBuyerShopping && (
               <Button asChild variant="ghost" size="icon" className="relative" aria-label={t('header.cart')}>
                 <Link to="/cart">
                   <ShoppingCart aria-hidden="true" />
@@ -89,12 +103,36 @@ export function BuyerLayout() {
                 </Button>
               </>
             )}
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('header.openMenu')}>
+                  <Menu aria-hidden="true" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-64 p-0">
+                <SheetHeader className="border-b border-border">
+                  <SheetTitle>{t('appName')}</SheetTitle>
+                  <SheetDescription className="sr-only">{t('header.mainNav')}</SheetDescription>
+                </SheetHeader>
+                <nav aria-label={t('header.mainNav')} className="flex flex-col gap-1 p-2">
+                  {mobileLinks.map((link) => (
+                    <Button key={link.to} asChild variant="ghost" className="justify-start">
+                      <Link to={link.to} onClick={() => setMobileMenuOpen(false)}>
+                        {link.label}
+                      </Link>
+                    </Button>
+                  ))}
+                </nav>
+              </SheetContent>
+            </Sheet>
           </nav>
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <Outlet />
+      <main id="main" className={cn('mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8', env.demoMode && 'pb-24')}>
+        <InsideLayoutMainContext value>
+          <Outlet />
+        </InsideLayoutMainContext>
       </main>
 
       {/* Link footer cao tối thiểu 24px (min-h-6) — vùng bấm đủ lớn trên mobile (WCAG 2.5.8, Brief §4.1).
@@ -122,12 +160,14 @@ export function BuyerLayout() {
                     {t('footer.links.popularProducts')}
                   </Link>
                 </li>
-                <li>
-                  <Link to="/cart" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
-                    {t('footer.links.cart')}
-                  </Link>
-                </li>
-                {accessToken && (
+                {canUseBuyerShopping && (
+                  <li>
+                    <Link to="/cart" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
+                      {t('footer.links.cart')}
+                    </Link>
+                  </li>
+                )}
+                {accessToken && isBuyer && (
                   <li>
                     <Link to="/account/orders" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
                       {t('footer.links.myOrders')}
@@ -137,20 +177,24 @@ export function BuyerLayout() {
               </ul>
             </div>
 
-            {!isPureCS && (
+            {showPartnerColumn && (
               <div className="space-y-3 lg:col-span-2">
                 <h2 className="text-sm font-semibold text-foreground">{t('footer.columns.partner')}</h2>
                 <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    <Link to="/seller-onboarding" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
-                      {t('footer.links.becomeSeller')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/seller" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
-                      {t('footer.links.sellerPortal')}
-                    </Link>
-                  </li>
+                  {(!accessToken || (isBuyer && !isSeller)) && (
+                    <li>
+                      <Link to="/seller-onboarding" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
+                        {t('footer.links.becomeSeller')}
+                      </Link>
+                    </li>
+                  )}
+                  {(!accessToken || isSeller) && (
+                    <li>
+                      <Link to="/seller" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
+                        {t('footer.links.sellerPortal')}
+                      </Link>
+                    </li>
+                  )}
                   {!accessToken && (
                     <>
                       <li>

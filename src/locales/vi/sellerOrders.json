@@ -8,8 +8,8 @@
     "trackingCodeLabel": "mã vận đơn",
     "correlationId": "Mã tra cứu",
     "confirmSlaShort": "Xác nhận",
-    "confirmSlaLabel": "Hạn xác nhận (T_CONFIRM)",
-    "completeSlaLabel": "Tự hoàn tất (T_COMPLETE)",
+    "confirmSlaLabel": "Hạn xác nhận",
+    "completeSlaLabel": "Tự hoàn tất",
     "refresh": "Làm mới",
     "refreshing": "Đang làm mới...",
     "openComplaintBadge": "Đang có khiếu nại",
@@ -18,7 +18,7 @@
       "FULL": "Đã hoàn tiền toàn bộ"
     },
     "forbiddenTitle": "Không thể truy cập đơn hàng của gian hàng khác",
-    "forbiddenDescription": "Bạn chỉ có quyền xem và xử lý các gói đơn hàng (SellerOrder) thuộc gian hàng của chính mình.",
+    "forbiddenDescription": "Bạn chỉ có quyền xem và xử lý các gói đơn hàng thuộc gian hàng của chính mình.",
     "backToList": "Quay lại danh sách đơn hàng"
   },
   "list": {
@@ -48,11 +48,8 @@
       }
     },
     "table": {
-      "order": "Mã gói đơn",
-      "items": "Sản phẩm",
-      "status": "Trạng thái & Hạn",
-      "shipment": "Vận chuyển",
-      "total": "Tổng tiền",
+      "items": "Sản phẩm & gói đơn",
+      "status": "Trạng thái & vận chuyển",
       "actions": "Thao tác",
       "moreItems": "+{{count}} sản phẩm khác",
       "noItems": "Không có thông tin sản phẩm",
@@ -91,7 +88,7 @@
       "reasonLabel": "Lý do: {{reason}}",
       "causes": {
         "SELLER_REJECTED": "Nhà bán từ chối đơn hàng",
-        "SELLER_TIMEOUT": "Quá hạn xác nhận (T_CONFIRM)",
+        "SELLER_TIMEOUT": "Quá hạn xác nhận",
         "BUYER_CANCELLED": "Người mua đã hủy",
         "SELLER_CANCELLED": "Nhà bán hủy trước khi lấy hàng",
         "PAYMENT_EXPIRED": "Hết hạn thanh toán"
@@ -112,6 +109,7 @@
       "confirmSuccess": "Đã xác nhận đơn hàng. Hệ thống đang khởi tạo vận đơn cho gói hàng này.",
       "waybillReady": "Đã tạo vận đơn thành công! Mã vận đơn: {{code}}.",
       "waybillPollExhausted": "Đơn vị vận chuyển chưa phản hồi mã vận đơn. Bạn có thể bấm tải lại để kiểm tra sau ít phút.",
+      "confirmSuccessShipmentReady": "Đã xác nhận đơn hàng. Vận đơn đã được tạo.",
       "rejectSuccess": "Đã từ chối đơn hàng và kích hoạt hoàn tiền cho người mua.",
       "cancelSuccess": "Đã hủy gói đơn hàng trước khi lấy hàng và hoàn tiền cho người mua.",
       "retryShipmentSuccess": "Đã gửi yêu cầu tạo lại vận đơn thành công.",
@@ -133,7 +131,7 @@
     },
     "cancelDialog": {
       "title": "Hủy gói đơn hàng {{code}} trước khi lấy hàng",
-      "description": "Thao tác chỉ thực hiện được khi đơn vị vận chuyển chưa lấy hàng (PICKED_UP). Nếu vận đơn đã tạo sẽ được hủy đồng thời và hoàn tiền người mua.",
+      "description": "Thao tác chỉ thực hiện được khi đơn vị vận chuyển chưa lấy hàng. Nếu vận đơn đã tạo sẽ được hủy đồng thời và hoàn tiền người mua.",
       "confirm": "Xác nhận hủy đơn"
     },
     "deliveryAddress": {
@@ -169,8 +167,9 @@
     "awaitingConfirmNote": "Vận đơn sẽ được hệ thống tự động khởi tạo ngay sau khi bạn bấm Xác nhận đơn hàng.",
     "loadError": "Tạm thời không thể tải thông tin vận đơn từ dịch vụ vận chuyển.",
     "pendingCreationTitle": "Đang khởi tạo vận đơn với đơn vị vận chuyển",
+    "readyTitle": "Vận đơn đã được tạo",
     "pendingCreationDesc": "Hệ thống đang xử lý tạo vận đơn tự động. Vui lòng làm mới sau giây lát.",
-    "createFailedTitle": "Tạo vận đơn thất bại (CREATE_FAILED)",
+    "createFailedTitle": "Tạo vận đơn thất bại",
     "createFailedDefaultReason": "Đơn vị vận chuyển từ chối tạo vận đơn hoặc phản hồi quá hạn.",
     "retryButton": "Tạo lại vận đơn",
     "retryingButton": "Đang tạo lại...",

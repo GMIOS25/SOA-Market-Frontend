@@ -19,6 +19,7 @@ import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/component
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { TabBar } from '@/components/ui/tab-bar'
 import { hasRole } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
@@ -199,7 +200,7 @@ export function AdminComplaintsQueuePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">{t('queue.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('queue.subtitle')}</p>
@@ -222,7 +223,7 @@ export function AdminComplaintsQueuePage() {
             {activeQuery.isFetching ? t('common.refreshing') : t('common.refresh')}
           </Button>
         </div>
-      </header>
+      </div>
 
       {!isCs && (
         <div
@@ -281,29 +282,15 @@ export function AdminComplaintsQueuePage() {
       )}
 
       {isCs && (
-        <div
-          role="tablist"
-          aria-label={t('queue.tabs.label')}
-          className="flex gap-1 overflow-x-auto border-b border-border"
-        >
-          {(['queue', 'all'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === value}
-              onClick={() => switchTab(value)}
-              className={cn(
-                '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                activeTab === value
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {value === 'queue' ? t('queue.tabs.slaQueue') : t('queue.tabs.allComplaints')}
-            </button>
-          ))}
-        </div>
+        <TabBar<QueueTab>
+          label={t('queue.tabs.label')}
+          tabs={[
+            { value: 'queue', label: t('queue.tabs.slaQueue') },
+            { value: 'all', label: t('queue.tabs.allComplaints') },
+          ]}
+          value={activeTab}
+          onChange={switchTab}
+        />
       )}
 
       <section
@@ -443,7 +430,11 @@ export function AdminComplaintsQueuePage() {
             <Inbox aria-hidden="true" className="size-8 text-muted-foreground" />
             <h2 className="text-base font-semibold">{t('queue.emptyTitle')}</h2>
             <p className="max-w-md text-sm text-muted-foreground">
-              {hasActiveFilters ? t('queue.emptyFiltered') : t('queue.emptyDefault')}
+              {hasActiveFilters
+                ? t('queue.emptyFiltered')
+                : activeTab === 'queue'
+                  ? t('queue.emptyDefault')
+                  : t('queue.emptyAll')}
             </p>
             {hasActiveFilters && (
               <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
@@ -496,7 +487,7 @@ export function AdminComplaintsQueuePage() {
                               label={t('common.complaintCodeLabel')}
                             />
                             <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <span>Order:</span>
+                              <span>{t('queue.orderLabel')}:</span>
                               <CopyableId
                                 value={item.orderId}
                                 display={item.orderId.slice(0, 8)}

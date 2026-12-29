@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { exportRowsToCsv } from '@/lib/csv-export'
+import { TableScroll } from '@/components/ui/table-scroll'
+import { exportPaginatedToCsv } from '@/lib/csv-export'
 import { formatDateTime } from '@/lib/format'
 import { adminReportsKeys, listAuditLogs, UUID_RE, type AuditLogsFilter } from './api'
 import { JsonDiffViewer, PaginationBar } from './components'
@@ -18,6 +19,9 @@ const PAGE_SIZE = 20
  */
 export function AdminAuditLogsPage() {
   const { t } = useTranslation('adminReports')
+  const { t: tCommon } = useTranslation()
+  const roleLabel = (role: string) =>
+    role === 'SYSTEM' ? tCommon('roles.SYSTEM') : tCommon(`roles.${role}`, { defaultValue: role })
 
   const [actorInput, setActorInput] = useState('')
   const [role, setRole] = useState('')
@@ -29,6 +33,7 @@ export function AdminAuditLogsPage() {
   const [to, setTo] = useState('')
   const [uuidError, setUuidError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
+  const [exportingCsv, setExportingCsv] = useState(false)
   const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const [applied, setApplied] = useState<{
@@ -92,31 +97,45 @@ export function AdminAuditLogsPage() {
 
   const logs = auditQuery.data?.data ?? []
 
-  function handleExportCsv() {
+  async function handleExportCsv() {
     setExportWarning(null)
-    const res = exportRowsToCsv({
-      filename: 'nhat-ky-kiem-toan.csv',
-      totalCount: auditQuery.data?.pagination?.totalItems,
-      columns: [
-        { header: 'Thời điểm', value: (l) => l.at },
-        { header: 'Actor', value: (l) => l.actor },
-        { header: 'Vai trò', value: (l) => l.role },
-        { header: 'Hành động', value: (l) => l.action },
-        { header: 'Loại thực thể', value: (l) => l.entityType },
-        { header: 'Mã thực thể', value: (l) => l.entityId },
-        { header: 'Lý do', value: (l) => l.reason ?? '' },
-        { header: 'Correlation ID', value: (l) => l.correlationId },
-      ],
-      rows: logs,
-    })
-    if (res.status === 'too_large') {
-      setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+    setExportingCsv(true)
+    try {
+      const baseFilter: AuditLogsFilter = {
+        ...applied,
+        role: role || undefined,
+        from: from || undefined,
+        to: to || undefined,
+      }
+      const res = await exportPaginatedToCsv({
+        filename: 'nhat-ky-kiem-toan.csv',
+        knownTotalCount: auditQuery.data?.pagination?.totalItems,
+        fetchPage: (targetPage, targetPageSize) =>
+          listAuditLogs({ ...baseFilter, page: targetPage, pageSize: targetPageSize }),
+        columns: [
+          { header: 'Thời điểm', value: (l) => l.at },
+          { header: 'Actor', value: (l) => l.actor },
+          { header: 'Vai trò', value: (l) => l.role },
+          { header: 'Hành động', value: (l) => l.action },
+          { header: 'Loại thực thể', value: (l) => l.entityType },
+          { header: 'Mã thực thể', value: (l) => l.entityId },
+          { header: 'Lý do', value: (l) => l.reason ?? '' },
+          { header: 'Correlation ID', value: (l) => l.correlationId },
+        ],
+      })
+      if (res.status === 'too_large') {
+        setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+      }
+    } catch {
+      setExportWarning(t('common.exportError'))
+    } finally {
+      setExportingCsv(false)
     }
   }
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('auditLogs.title')}</h1>
@@ -128,9 +147,15 @@ export function AdminAuditLogsPage() {
           <p className="text-sm text-muted-foreground">{t('auditLogs.subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="xs" variant="outline" disabled={logs.length === 0} onClick={handleExportCsv}>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={logs.length === 0 || exportingCsv}
+            onClick={() => void handleExportCsv()}
+          >
             <Download aria-hidden="true" className="size-3.5" />
-            {t('common.exportCsv')}
+            {exportingCsv ? t('common.exportingCsv') : t('common.exportCsv')}
           </Button>
           <SyncTimestampBadge
             syncedAt={auditQuery.data?.syncedAt ?? null}
@@ -138,7 +163,7 @@ export function AdminAuditLogsPage() {
             isRefreshing={auditQuery.isFetching}
           />
         </div>
-      </header>
+      </div>
       {exportWarning && (
         <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
           {exportWarning}
@@ -147,7 +172,7 @@ export function AdminAuditLogsPage() {
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
             <input
               type="search"
               value={actorInput}
@@ -168,7 +193,7 @@ export function AdminAuditLogsPage() {
               <option value="">{`${t('auditLogs.filters.role')}: ${t('common.all')}`}</option>
               {ROLES.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {roleLabel(r)}
                 </option>
               ))}
             </select>
@@ -207,7 +232,7 @@ export function AdminAuditLogsPage() {
               placeholder={t('auditLogs.filters.entityId')}
               className="h-9 rounded-md border border-input bg-background px-3 font-mono text-xs"
             />
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               <input
                 type="date"
                 aria-label={t('common.fromDate')}
@@ -216,7 +241,7 @@ export function AdminAuditLogsPage() {
                   setFrom(event.target.value)
                   setPage(1)
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-auto sm:min-w-36 sm:flex-1"
               />
               <input
                 type="date"
@@ -226,11 +251,11 @@ export function AdminAuditLogsPage() {
                   setTo(event.target.value)
                   setPage(1)
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-auto sm:min-w-36 sm:flex-1"
               />
             </div>
-            <div className="flex items-center gap-2">
-              <Button type="submit" size="sm" variant="default" className="flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" size="sm" variant="default">
                 {t('common.applyFilter')}
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={handleReset}>
@@ -264,67 +289,73 @@ export function AdminAuditLogsPage() {
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border lg:block">
+            <TableScroll label={t('auditLogs.title')} className="hidden rounded-lg border border-border lg:block">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-4 py-2.5">{t('auditLogs.cols.at')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('auditLogs.cols.actor')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('auditLogs.cols.action')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('auditLogs.cols.entity')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('auditLogs.cols.reason')}</th>
-                    <th scope="col" className="px-4 py-2.5">{t('auditLogs.cols.correlationId')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('auditLogs.cols.atAndAction')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('auditLogs.cols.actor')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('auditLogs.cols.entity')}</th>
+                    <th scope="col" className="px-2.5 py-2.5">{t('auditLogs.cols.reason')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {logs.map((entry) => (
                     <tr key={entry.auditId} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 align-top text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                        {formatDateTime(entry.at)}
+                      <td className="px-2.5 py-3 align-top">
+                        <p className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">{formatDateTime(entry.at)}</p>
+                        <p className="mt-0.5 font-mono text-xs font-semibold break-all text-foreground">{entry.action}</p>
                       </td>
-                      <td className="px-4 py-3 align-top text-xs">
-                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono font-medium">{entry.role}</span>
+                      <td className="px-2.5 py-3 align-top text-xs">
+                        <span className="rounded bg-muted px-1.5 py-0.5 font-medium">{roleLabel(entry.role)}</span>
                         <div className="mt-1">
-                          <CopyableId value={entry.actor} label={entry.actor} />
+                          <CopyableId value={entry.actor} label={t('auditLogs.actorLabel')} className="max-w-36" />
                         </div>
                       </td>
-                      <td className="px-4 py-3 align-top font-mono text-xs font-semibold text-foreground">
-                        {entry.action}
-                      </td>
-                      <td className="px-4 py-3 align-top text-xs">
+                      <td className="px-2.5 py-3 align-top text-xs">
                         <p className="font-medium text-foreground">{entry.entityType}</p>
-                        <CopyableId value={entry.entityId} label={entry.entityType} />
+                        <div className="mt-1 flex flex-col items-start gap-1">
+                          <CopyableId value={entry.entityId} label={entry.entityType} className="max-w-36" />
+                          <CopyableId
+                            value={entry.correlationId}
+                            label={t('auditLogs.correlationLabel')}
+                            className="max-w-36"
+                          />
+                        </div>
                       </td>
-                      <td className="max-w-md space-y-1.5 px-4 py-3 align-top text-xs">
+                      <td className="min-w-36 space-y-1.5 px-2.5 py-3 align-top text-xs">
                         <p className="text-foreground">{entry.reason || t('common.none')}</p>
                         <JsonDiffViewer beforeState={entry.beforeState} afterState={entry.afterState} />
-                      </td>
-                      <td className="px-4 py-3 align-top">
-                        <CopyableId value={entry.correlationId} label="Correlation ID" />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
 
             <div className="space-y-3 lg:hidden">
               {logs.map((entry) => (
                 <article key={entry.auditId} className="space-y-2 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-foreground">{entry.action}</span>
+                    <span className="font-mono text-xs font-semibold break-all text-foreground">{entry.action}</span>
                     <span className="text-xs text-muted-foreground tabular-nums">{formatDateTime(entry.at)}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono">{entry.role}</span>
-                    <CopyableId value={entry.actor} label={entry.actor} />
-                  </div>
-                  <p className="text-xs text-foreground">{entry.reason || t('common.none')}</p>
-                  <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                    <span>
-                      {entry.entityType}: <CopyableId value={entry.entityId} label={entry.entityType} />
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
+                      {roleLabel(entry.role)}
                     </span>
-                    <CopyableId value={entry.correlationId} label="Correlation ID" />
+                    <CopyableId value={entry.actor} label={t('auditLogs.actorLabel')} className="max-w-56" />
+                  </div>
+                  <p className="text-xs text-foreground">
+                    <span className="font-medium">{entry.entityType}</span> · {entry.reason || t('common.none')}
+                  </p>
+                  <div className="flex flex-col items-start gap-1 text-xs text-muted-foreground">
+                    <CopyableId value={entry.entityId} label={entry.entityType} className="max-w-full" />
+                    <CopyableId
+                      value={entry.correlationId}
+                      label={t('auditLogs.correlationLabel')}
+                      className="max-w-full"
+                    />
                   </div>
                   <JsonDiffViewer beforeState={entry.beforeState} afterState={entry.afterState} />
                 </article>

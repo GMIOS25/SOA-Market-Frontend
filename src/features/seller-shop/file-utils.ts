@@ -1,5 +1,3 @@
-import { productImageUrl } from '@/lib/product-media'
-
 /** Đọc Blob/File thành data URL để hiển thị `<img>` — không phải thu hồi như object URL (an toàn với StrictMode). */
 export function readAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -15,9 +13,4 @@ export function openBlobInNewTab(blob: Blob): void {
   const url = URL.createObjectURL(blob)
   window.open(url, '_blank', 'noopener,noreferrer')
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
-
-/** Chuẩn hóa `imageRef` từ SVC-PRD (`products/<shopId>/<file>` hoặc URL đầy đủ) thành URL tải ảnh qua `productImageUrl`. */
-export function resolveProductImageUrl(ref: string | undefined): string | null {
-  return productImageUrl(ref) ?? null
 }

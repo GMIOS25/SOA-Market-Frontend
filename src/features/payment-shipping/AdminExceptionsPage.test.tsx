@@ -330,7 +330,7 @@ describe('AdminExceptionsPage (T5-09)', () => {
     mountPage(['ADMINISTRATOR'])
 
     fireEvent.click(screen.getByRole('button', { name: 'Cần đối soát' }))
-    const [openModalBtn] = await screen.findAllByRole('button', { name: 'Xác nhận hoàn tiền thủ công' })
+    const [openModalBtn] = await screen.findAllByRole('button', { name: 'Xác nhận thủ công' })
     fireEvent.click(openModalBtn!)
 
     expect(await screen.findByText(/chưa xác định kết quả từ cổng thanh toán/)).toBeTruthy()
@@ -381,7 +381,7 @@ describe('AdminExceptionsPage (T5-09)', () => {
 
     // Group 4: SVC-RPT offline shows ServiceFallbackBanner instead of crashing
     fireEvent.click(screen.getByRole('tab', { name: /Đơn kẹt & đối soát sàn/ }))
-    expect(await screen.findByText(/Dịch vụ tổng hợp đối soát SVC-RPT chưa khả dụng/)).toBeTruthy()
+    expect(await screen.findByText(/Dịch vụ tổng hợp đối soát chưa khả dụng/)).toBeTruthy()
   })
 
   it('displays Payables tab summary, shop totals filter, and ledger entries (FR-PAY-006)', async () => {
@@ -395,7 +395,7 @@ describe('AdminExceptionsPage (T5-09)', () => {
     expect((await screen.findAllByText(/555\.000/)).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/1 khiếu nại mở/).length).toBeGreaterThan(0)
 
-    const [filterShopBtn] = screen.getAllByRole('button', { name: 'Xem chi tiết sổ cái' })
+    const [filterShopBtn] = await screen.findAllByRole('button', { name: 'Xem sổ cái' })
     fireEvent.click(filterShopBtn!)
     await waitFor(() =>
       expect(listAdminPayables).toHaveBeenLastCalledWith(
@@ -452,7 +452,7 @@ describe('AdminExceptionsPage (T5-09)', () => {
     // CS cannot see action buttons
     mountPage(['CS'])
     fireEvent.click(screen.getByRole('tab', { name: /Đơn kẹt & đối soát sàn/ }))
-    expect(await screen.findByText('Đơn hàng quá hạn T_PAY chưa đối soát')).toBeTruthy()
+    expect(await screen.findByText('Đơn hàng quá hạn thanh toán chưa đối soát')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Tra soát thanh toán' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Hủy đơn quá hạn' })).toBeNull()
     cleanup()

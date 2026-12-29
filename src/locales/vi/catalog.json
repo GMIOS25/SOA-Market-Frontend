@@ -65,6 +65,17 @@
     "emptyTitle": "Chưa có sản phẩm nào đang bán",
     "emptyDescription": "Sàn đang cập nhật sản phẩm. Mời bạn quay lại sau.",
     "clearAllFilters": "Xóa tất cả bộ lọc",
+    "activeChips": {
+      "label": "Bộ lọc đang áp dụng",
+      "category": "Danh mục: {{name}}",
+      "priceRange": "Giá: {{min}} – {{max}}",
+      "priceMin": "Giá: Từ {{min}}",
+      "priceMax": "Giá: Đến {{max}}",
+      "rating": "Đánh giá: Từ {{stars}} sao",
+      "inStock": "Còn hàng",
+      "remove": "Gỡ bộ lọc {{label}}",
+      "applyMobile": "Áp dụng"
+    },
     "filters": {
       "open": "Bộ lọc",
       "openWithCount": "Bộ lọc ({{count}})",
@@ -174,12 +185,28 @@
       "HIDDEN": "Đã ẩn",
       "REJECTED": "Bị từ chối"
     },
+    "stockFilterLabel": "Lọc tình trạng tồn kho",
+    "stockTabs": {
+      "ALL": "Tất cả tồn kho",
+      "LOW_STOCK": "Sắp hết hàng ({{count}})",
+      "OUT_OF_STOCK": "Hết hàng ({{count}})"
+    },
+    "stockBadges": {
+      "lowStockSingle": "Sắp hết: còn {{count}}",
+      "lowStockMultiple": "{{count}} biến thể sắp hết",
+      "outOfStock": "Hết hàng",
+      "outOfStockMultiple": "{{count}} biến thể hết hàng"
+    },
+    "viewToggleLabel": "Chế độ hiển thị",
+    "viewList": "Danh sách",
+    "viewGrid": "Lưới thẻ",
     "skuCount": "{{count}} biến thể",
     "stockSummary": "Khả dụng {{available}} / Vật lý {{onHand}} (giữ chỗ {{reserved}})",
     "actions": {
       "preview": "Xem",
       "edit": "Sửa",
       "inventory": "Kho",
+      "restock": "Cập nhật kho",
       "hide": "Ẩn",
       "publish": "Đăng bán",
       "delete": "Xóa"
@@ -191,6 +218,8 @@
     "emptyTitle": "Gian hàng chưa có sản phẩm nào",
     "emptyDescription": "Hãy tạo sản phẩm đầu tiên với ít nhất một biến thể SKU và khối lượng đóng gói.",
     "emptyFilteredTitle": "Không có sản phẩm nào khớp bộ lọc",
+    "emptyLowStockTitle": "Không có sản phẩm nào sắp hết hàng",
+    "emptyOutOfStockTitle": "Không có sản phẩm nào hết hàng",
     "emptyFilteredReset": "Xem tất cả sản phẩm",
     "loadError": "Không thể tải danh sách sản phẩm của gian hàng.",
     "shopBlockedError": "Gian hàng hiện chưa sẵn sàng để quản lý sản phẩm.",

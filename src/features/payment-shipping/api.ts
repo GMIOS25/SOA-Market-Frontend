@@ -4,7 +4,20 @@ import { networkError, toApiError, unwrap } from '@/api/errors'
 import type { SvcOrd, SvcPay, SvcShp } from '@/api/generated'
 import { env } from '@/lib/env'
 
-const ord = createApiClient<SvcOrd.paths>()
+type OrdPathsWithRetry = SvcOrd.paths & {
+  '/v1/orders/{id}/payment/retry': {
+    post: {
+      parameters: { path: { id: string } }
+      requestBody: { content: { 'application/json': { previousPaymentId: string } } }
+      responses: {
+        200: { content: { 'application/json': SvcOrd.components['schemas']['CheckoutPaymentView'] } }
+        201: { content: { 'application/json': SvcOrd.components['schemas']['CheckoutPaymentView'] } }
+      }
+    }
+  }
+}
+
+const ord = createApiClient<OrdPathsWithRetry>()
 const pay = createApiClient<SvcPay.paths>()
 const shp = createApiClient<SvcShp.paths>()
 

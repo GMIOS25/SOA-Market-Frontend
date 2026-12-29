@@ -32,8 +32,10 @@ function makeInventoryEntries(): SellerInventoryEntry[] {
     {
       variantId: WHITE_M_ID,
       productId: PRODUCT_ID,
+      categoryId: CATEGORY_LEAF_ID,
       productName: 'Áo thun Cotton Compact',
       productStatus: 'ACTIVE',
+      imageCount: 0,
       sku: 'AO-THUN-TRANG-M',
       attributes: { Màu: 'Trắng', Cỡ: 'M' },
       price: 120_000,
@@ -46,8 +48,10 @@ function makeInventoryEntries(): SellerInventoryEntry[] {
     {
       variantId: WHITE_L_ID,
       productId: PRODUCT_ID,
+      categoryId: CATEGORY_LEAF_ID,
       productName: 'Áo thun Cotton Compact',
       productStatus: 'ACTIVE',
+      imageCount: 0,
       sku: 'AO-THUN-TRANG-L',
       attributes: { Màu: 'Trắng', Cỡ: 'L' },
       price: 150_000,
@@ -60,8 +64,10 @@ function makeInventoryEntries(): SellerInventoryEntry[] {
     {
       variantId: '77777777-7777-4777-8777-777777777777',
       productId: '88888888-8888-4888-8888-888888888888',
+      categoryId: CATEGORY_LEAF_ID,
       productName: 'Quần short Kaki',
       productStatus: 'DRAFT',
+      imageCount: 0,
       sku: 'QUAN-SHORT-M',
       attributes: { Cỡ: 'M' },
       price: 220_000,
@@ -149,6 +155,113 @@ describe('SellerProductsPage & SellerProductFormPage (T3-07)', () => {
     expect(await screen.findByText('Đã ẩn sản phẩm "Áo thun Cotton Compact".')).toBeTruthy()
     const hideCall = requests.find((r) => r.path === `/v1/seller/products/${PRODUCT_ID}/hide`)
     expect(JSON.parse(hideCall!.body)).toEqual({ version: 7 })
+  })
+
+  it('renders product thumbnails, view toggle, and low-stock/out-of-stock filters with URL sync (REQ-QOL-008, REQ-QOL-009)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = requestOf(input, init)
+      if (req.url.pathname === '/v1/seller/inventory') {
+        const entries: SellerInventoryEntry[] = [
+          {
+            variantId: WHITE_M_ID,
+            productId: PRODUCT_ID,
+            categoryId: CATEGORY_LEAF_ID,
+            productName: 'Áo thun Cotton Compact',
+            productStatus: 'ACTIVE',
+            imageRef: `products/${SHOP_ID}/ao-1.png`,
+            imageCount: 3,
+            sku: 'AO-LOW',
+            attributes: { Cỡ: 'M' },
+            price: 120_000,
+            isActive: true,
+            onHand: 8,
+            reserved: 3,
+            available: 5,
+            version: 2,
+          },
+          {
+            variantId: WHITE_L_ID,
+            productId: '99999999-9999-4999-8999-999999999999',
+            categoryId: CATEGORY_LEAF_ID,
+            productName: 'Quần jean hết hàng',
+            productStatus: 'ACTIVE',
+            imageCount: 0,
+            sku: 'QJ-ZERO',
+            attributes: { Cỡ: 'L' },
+            price: 300_000,
+            isActive: true,
+            onHand: 2,
+            reserved: 2,
+            available: 0,
+            version: 1,
+          },
+          {
+            variantId: '77777777-7777-4777-8777-777777777777',
+            productId: '88888888-8888-4888-8888-888888888888',
+            categoryId: CATEGORY_LEAF_ID,
+            productName: 'Áo khoác dư kho',
+            productStatus: 'ACTIVE',
+            imageCount: 0,
+            sku: 'AK-OK',
+            attributes: { Cỡ: 'XL' },
+            price: 450_000,
+            isActive: true,
+            onHand: 25,
+            reserved: 0,
+            available: 25,
+            version: 1,
+          },
+          {
+            variantId: '66666666-6666-4666-8666-666666666666',
+            productId: '55555555-5555-4555-8555-555555555555',
+            categoryId: CATEGORY_LEAF_ID,
+            productName: 'Mẫu ngừng bán tồn thấp',
+            productStatus: 'ACTIVE',
+            imageCount: 0,
+            sku: 'OLD-INACTIVE',
+            attributes: {},
+            price: 90_000,
+            isActive: false,
+            onHand: 2,
+            reserved: 0,
+            available: 2,
+            version: 1,
+          },
+        ]
+        return jsonResponse({
+          data: entries,
+          pagination: { page: 1, pageSize: 100, totalItems: entries.length, totalPages: 1 },
+        })
+      }
+      return errorResponse(404, 'NOT_FOUND', 'Not found')
+    })
+
+    const user = userEvent.setup()
+    renderAt('/seller/products', sellerRoutes)
+
+    expect(await screen.findByText('Áo thun Cotton Compact')).toBeTruthy()
+    expect(screen.getByAltText('Áo thun Cotton Compact')).toBeTruthy()
+    expect(screen.getByText('+2')).toBeTruthy()
+    expect(screen.getByText('Sắp hết: còn 5')).toBeTruthy()
+    expect(screen.getByText('Hết hàng')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Lưới thẻ' }))
+    expect(screen.getByTestId('location').textContent).toContain('view=grid')
+
+    await user.click(screen.getByRole('button', { name: 'Sắp hết hàng (1)' }))
+    expect(screen.getByTestId('location').textContent).toContain('stock=LOW_STOCK')
+    expect(screen.getByText('Áo thun Cotton Compact')).toBeTruthy()
+    expect(screen.queryByText('Áo khoác dư kho')).toBeNull()
+    expect(screen.queryByText('Mẫu ngừng bán tồn thấp')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Hết hàng (1)' }))
+    expect(screen.getByText('Quần jean hết hàng')).toBeTruthy()
+    expect(screen.queryByText('Áo thun Cotton Compact')).toBeNull()
+
+    await user.type(screen.getByLabelText('Tìm sản phẩm hoặc mã SKU'), 'không-tồn-tại')
+    expect(screen.getByText('Không có sản phẩm nào hết hàng')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Xem tất cả sản phẩm' }))
+    expect(screen.getByText('Áo khoác dư kho')).toBeTruthy()
   })
 
   it('creates a multi-SKU product with image upload and weightGram (FR-PRD-001)', async () => {

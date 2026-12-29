@@ -1,13 +1,23 @@
 import type { Category, SellerInventoryEntry } from './api'
 
+export const DEFAULT_LOW_STOCK_THRESHOLD = 10
+
 export type SellerProductSummaryRow = {
   productId: string
+  categoryId?: string
   productName: string
   productStatus: string
+  imageRef?: string
+  imageCount: number
   minPrice: number
   maxPrice: number
   variantCount: number
   activeVariantCount: number
+  lowStockVariantCount: number
+  outOfStockVariantCount: number
+  minActiveAvailable: number | null
+  hasLowStock: boolean
+  hasOutOfStock: boolean
   totalOnHand: number
   totalReserved: number
   totalAvailable: number
@@ -27,35 +37,66 @@ export const MAX_PRODUCT_IMAGES = 8
  * Nhóm các dòng tồn kho (`GET /v1/seller/inventory`) theo `productId` theo đúng thứ tự sản phẩm mới nhất
  * từ backend để màn hình `/seller/products` hiển thị tổng quan theo từng sản phẩm.
  */
-export function groupInventoryByProduct(entries: SellerInventoryEntry[]): SellerProductSummaryRow[] {
+export function groupInventoryByProduct(
+  entries: SellerInventoryEntry[],
+  lowStockThreshold = DEFAULT_LOW_STOCK_THRESHOLD,
+): SellerProductSummaryRow[] {
   const byProduct = new Map<string, SellerProductSummaryRow>()
 
   for (const entry of entries) {
+    if (entry.productStatus === 'DELETED') continue
+    const available = Math.max(0, entry.available)
+    const isLow = entry.isActive && available > 0 && available <= lowStockThreshold
+    const isOut = entry.isActive && available === 0
+
     const existing = byProduct.get(entry.productId)
     if (!existing) {
       byProduct.set(entry.productId, {
         productId: entry.productId,
+        categoryId: entry.categoryId,
         productName: entry.productName,
         productStatus: entry.productStatus,
+        imageRef: entry.imageRef || undefined,
+        imageCount: entry.imageCount ?? (entry.imageRef ? 1 : 0),
         minPrice: entry.price,
         maxPrice: entry.price,
         variantCount: 1,
         activeVariantCount: entry.isActive ? 1 : 0,
+        lowStockVariantCount: isLow ? 1 : 0,
+        outOfStockVariantCount: isOut ? 1 : 0,
+        minActiveAvailable: entry.isActive ? available : null,
+        hasLowStock: isLow,
+        hasOutOfStock: isOut,
         totalOnHand: entry.onHand,
         totalReserved: entry.reserved,
-        totalAvailable: entry.available,
+        totalAvailable: available,
         skus: [entry.sku],
       })
       continue
     }
 
+    if (!existing.categoryId && entry.categoryId) existing.categoryId = entry.categoryId
+    if (!existing.imageRef && entry.imageRef) existing.imageRef = entry.imageRef
+    if ((entry.imageCount ?? 0) > existing.imageCount) existing.imageCount = entry.imageCount ?? 0
     existing.minPrice = Math.min(existing.minPrice, entry.price)
     existing.maxPrice = Math.max(existing.maxPrice, entry.price)
     existing.variantCount += 1
-    if (entry.isActive) existing.activeVariantCount += 1
+    if (entry.isActive) {
+      existing.activeVariantCount += 1
+      existing.minActiveAvailable =
+        existing.minActiveAvailable === null ? available : Math.min(existing.minActiveAvailable, available)
+    }
+    if (isLow) {
+      existing.lowStockVariantCount += 1
+      existing.hasLowStock = true
+    }
+    if (isOut) {
+      existing.outOfStockVariantCount += 1
+      existing.hasOutOfStock = true
+    }
     existing.totalOnHand += entry.onHand
     existing.totalReserved += entry.reserved
-    existing.totalAvailable += entry.available
+    existing.totalAvailable += available
     existing.skus.push(entry.sku)
   }
 

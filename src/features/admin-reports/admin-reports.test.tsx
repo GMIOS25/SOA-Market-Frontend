@@ -9,6 +9,7 @@ import { ApiError } from '@/api/errors'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { clearAuthSession, setAuthSession } from '@/lib/auth/session'
 import {
+  getAdminOrderDetail,
   getAdminOverviewReport,
   getSellerPerformance,
   getSystemHealth,
@@ -34,6 +35,7 @@ vi.mock('./api', async () => {
   return {
     ...actual,
     listAdminOrders: vi.fn(),
+    getAdminOrderDetail: vi.fn(),
     listAdminTransactions: vi.fn(),
     listBusinessParams: vi.fn(),
     updateBusinessParam: vi.fn(),
@@ -148,17 +150,25 @@ describe('admin-reports feature pages (T1-11)', () => {
     expect(await screen.findByText(/Dịch vụ tổng hợp báo cáo SVC-RPT hiện tạm gián đoạn/)).toBeTruthy()
   })
 
-  it('AdminOrdersPage & AdminTransactionsPage render rows and validate UUID inputs', async () => {
+  it('AdminOrdersPage & AdminTransactionsPage render enriched names, open order detail sheet, and validate UUID inputs', async () => {
     vi.mocked(listAdminOrders).mockResolvedValue({
       data: [
         {
           orderId: '33333333-3333-4333-8333-333333333333',
           orderCode: 'ORD-20261128-001',
           buyerId: '44444444-4444-4444-8444-444444444444',
+          buyerName: 'Nguyễn Văn An',
+          buyerEmail: 'buyer1@soa-market.local',
           status: 'PAID',
           grandTotal: 350_000,
           sellerOrders: [
-            { sellerOrderId: '55555555-5555-4555-8555-555555555555', status: 'AWAITING_CONFIRMATION', totalAmount: 350_000 },
+            {
+              sellerOrderId: '55555555-5555-4555-8555-555555555555',
+              sellerOrderCode: 'SO-20261128-001-1',
+              shopName: 'TechZone Official Store',
+              status: 'AWAITING_CONFIRMATION',
+              totalAmount: 350_000,
+            },
           ],
           statusChangedAt: '2026-11-28T02:00:00Z',
           syncedAt: '2026-11-28T02:05:00Z',
@@ -168,10 +178,50 @@ describe('admin-reports feature pages (T1-11)', () => {
       pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
       syncedAt: '2026-11-28T02:05:00Z',
     })
+    vi.mocked(getAdminOrderDetail).mockResolvedValue({
+      orderId: '33333333-3333-4333-8333-333333333333',
+      orderCode: 'ORD-20261128-001',
+      buyerId: '44444444-4444-4444-8444-444444444444',
+      buyerName: 'Nguyễn Văn An',
+      buyerEmail: 'buyer1@soa-market.local',
+      status: 'PAID',
+      grandTotal: 350_000,
+      sellerOrders: [
+        {
+          sellerOrderId: '55555555-5555-4555-8555-555555555555',
+          sellerOrderCode: 'SO-20261128-001-1',
+          shopName: 'TechZone Official Store',
+          status: 'AWAITING_CONFIRMATION',
+          totalAmount: 350_000,
+          hasOpenComplaint: false,
+          items: [],
+          createdAt: '2026-11-28T01:55:00Z',
+          updatedAt: '2026-11-28T02:00:00Z',
+        },
+      ],
+      transactions: [],
+      shipments: [],
+      history: [],
+      source: 'read_model',
+      degraded: true,
+      createdAt: '2026-11-28T01:55:00Z',
+      updatedAt: '2026-11-28T02:00:00Z',
+    })
 
     mountUi(<AdminOrdersPage />)
     expect((await screen.findAllByText('ORD-20261128-001')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Nguyễn Văn An')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('SO-20261128-001-1')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/TechZone Official Store/)).length).toBeGreaterThan(0)
     expect((await screen.findAllByText(/350\.000/)).length).toBeGreaterThan(0)
+
+    const [orderCodeBtn] = screen.getAllByRole('button', { name: 'ORD-20261128-001' })
+    fireEvent.click(orderCodeBtn!)
+    expect(await screen.findByText('Chi tiết đơn hàng ORD-20261128-001')).toBeTruthy()
+    expect(await screen.findByText(/Đang hiển thị dữ liệu từ bản sao đọc/)).toBeTruthy()
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fireEvent.change(screen.getByLabelText('Nhập UUID cần tra cứu...'), { target: { value: 'not-a-uuid' } })
     fireEvent.click(screen.getByRole('button', { name: 'Áp dụng' }))
@@ -303,8 +353,9 @@ describe('admin-reports feature pages (T1-11)', () => {
     expect(screen.getByText(/Chỉ đọc · Không cho phép sửa\/xóa/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^(Xóa|Sửa|Chỉnh sửa|Xóa bản ghi)$/i })).toBeNull()
 
-    const [diffBtn] = screen.getAllByRole('button', { name: 'Xem diff trạng thái' })
+    const [diffBtn] = screen.getAllByRole('button', { name: 'Xem chi tiết thay đổi' })
     fireEvent.click(diffBtn!)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
     expect(await screen.findByText('Trước thay đổi')).toBeTruthy()
     expect(screen.getByText('Sau thay đổi')).toBeTruthy()
   })

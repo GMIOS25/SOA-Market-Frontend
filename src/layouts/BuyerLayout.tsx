@@ -26,6 +26,8 @@ export function BuyerLayout() {
   const { t } = useTranslation()
   const { accessToken, user } = useAuthSession()
   const isSeller = hasRole(user, 'SELLER')
+  const isBuyer = hasRole(user, 'BUYER')
+  const isPureCS = hasRole(user, 'CS') && !isBuyer && !isSeller
   const isOps = hasAnyRole(user, OPS_ROLES)
   const cartCount = useCachedCartCount()
 
@@ -59,19 +61,21 @@ export function BuyerLayout() {
                 </Link>
               </Button>
             )}
-            <Button asChild variant="ghost" size="icon" className="relative" aria-label={t('header.cart')}>
-              <Link to="/cart">
-                <ShoppingCart aria-hidden="true" />
-                {cartCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-cta px-1 text-[10px] font-bold text-cta-foreground tabular-nums"
-                  >
-                    {cartCount > 99 ? '99+' : cartCount}
-                  </span>
-                )}
-              </Link>
-            </Button>
+            {!isPureCS && (
+              <Button asChild variant="ghost" size="icon" className="relative" aria-label={t('header.cart')}>
+                <Link to="/cart">
+                  <ShoppingCart aria-hidden="true" />
+                  {cartCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-cta px-1 text-[10px] font-bold text-cta-foreground tabular-nums"
+                    >
+                      {cartCount > 99 ? '99+' : cartCount}
+                    </span>
+                  )}
+                </Link>
+              </Button>
+            )}
             {accessToken && <NotificationBell />}
             {accessToken ? (
               <UserMenu user={user} variant="buyer" />
@@ -133,35 +137,37 @@ export function BuyerLayout() {
               </ul>
             </div>
 
-            <div className="space-y-3 lg:col-span-2">
-              <h2 className="text-sm font-semibold text-foreground">{t('footer.columns.partner')}</h2>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/seller-onboarding" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
-                    {t('footer.links.becomeSeller')}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/seller" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
-                    {t('footer.links.sellerPortal')}
-                  </Link>
-                </li>
-                {!accessToken && (
-                  <>
-                    <li>
-                      <Link to="/login" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
-                        {t('footer.links.signIn')}
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/register" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
-                        {t('footer.links.createAccount')}
-                      </Link>
-                    </li>
-                  </>
-                )}
-              </ul>
-            </div>
+            {!isPureCS && (
+              <div className="space-y-3 lg:col-span-2">
+                <h2 className="text-sm font-semibold text-foreground">{t('footer.columns.partner')}</h2>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li>
+                    <Link to="/seller-onboarding" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
+                      {t('footer.links.becomeSeller')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/seller" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
+                      {t('footer.links.sellerPortal')}
+                    </Link>
+                  </li>
+                  {!accessToken && (
+                    <>
+                      <li>
+                        <Link to="/login" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
+                          {t('footer.links.signIn')}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/register" className="soa-link inline-flex min-h-6 items-center hover:text-foreground">
+                          {t('footer.links.createAccount')}
+                        </Link>
+                      </li>
+                    </>
+                  )}
+                </ul>
+              </div>
+            )}
 
             <div className="space-y-3 lg:col-span-3">
               <h2 className="text-sm font-semibold text-foreground">{t('footer.columns.trust')}</h2>

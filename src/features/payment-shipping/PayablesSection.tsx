@@ -1,11 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Inbox, RefreshCw, Search, Store, X } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyableId, ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { apiAdminListShops, sellerShopKeys } from '@/features/seller-shop/api'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
@@ -43,6 +44,25 @@ export function PayablesSection() {
     placeholderData: keepPreviousData,
   })
 
+  const shopsQuery = useQuery({
+    queryKey: sellerShopKeys.adminShopList({ page: 1, pageSize: 100 }),
+    queryFn: () => apiAdminListShops({ page: 1, pageSize: 100 }),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+
+  const shopNamesById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const s of shopsQuery.data?.data ?? []) {
+      map.set(s.shopId.toLowerCase(), s.name)
+    }
+    return map
+  }, [shopsQuery.data])
+
+  function resolveShopName(id: string): string | undefined {
+    return shopNamesById.get(id.toLowerCase())
+  }
+
   function submitShopFilter(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = shopInput.trim()
@@ -52,18 +72,27 @@ export function PayablesSection() {
       setPage(1)
       return
     }
-    if (!UUID_RE.test(trimmed)) {
+    if (UUID_RE.test(trimmed)) {
+      setShopError(null)
+      setShopId(trimmed)
+      setPage(1)
+      return
+    }
+    const lower = trimmed.toLowerCase()
+    const matched = (shopsQuery.data?.data ?? []).find((s) => s.name.toLowerCase() === lower) ??
+      (shopsQuery.data?.data ?? []).find((s) => s.name.toLowerCase().includes(lower))
+    if (!matched) {
       setShopError(t('exceptions.payables.invalidShopUuid'))
       return
     }
     setShopError(null)
-    setShopId(trimmed)
+    setShopId(matched.shopId)
     setPage(1)
   }
 
   function selectShop(nextShopId: string) {
     setShopError(null)
-    setShopInput(nextShopId)
+    setShopInput(resolveShopName(nextShopId) ?? nextShopId)
     setShopId(nextShopId)
     setPage(1)
   }
@@ -170,10 +199,18 @@ export function PayablesSection() {
                 <tbody className="divide-y divide-border">
                   {shopTotals.map((shop) => {
                     const active = shop.shopId.toLowerCase() === shopId.toLowerCase()
+                    const shopName = resolveShopName(shop.shopId)
                     return (
                       <tr key={shop.shopId} className={cn('hover:bg-muted/30', active && 'bg-primary-soft/50')}>
                         <td className="px-4 py-2.5">
-                          <CopyableId value={shop.shopId} label={t('exceptions.payables.shopId')} />
+                          <div className="space-y-0.5">
+                            {shopName && <p className="font-medium text-foreground">{shopName}</p>}
+                            <CopyableId
+                              value={shop.shopId}
+                              display={shop.shopId.slice(0, 8) + '…'}
+                              label={shopName ?? t('exceptions.payables.shopId')}
+                            />
+                          </div>
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(shop.entriesCount)}</td>
                         <td className="px-4 py-2.5 text-right tabular-nums">{formatVnd(shop.totalGrossAmount)}</td>
@@ -205,10 +242,18 @@ export function PayablesSection() {
             <div className="space-y-3 md:hidden">
               {shopTotals.map((shop) => {
                 const active = shop.shopId.toLowerCase() === shopId.toLowerCase()
+                const shopName = resolveShopName(shop.shopId)
                 return (
                   <article key={shop.shopId} className="rounded-lg border border-border p-3.5 text-sm">
                     <div className="flex items-center justify-between gap-2">
-                      <CopyableId value={shop.shopId} label={t('exceptions.payables.shopId')} />
+                      <div className="space-y-0.5">
+                        {shopName && <p className="font-medium text-foreground">{shopName}</p>}
+                        <CopyableId
+                          value={shop.shopId}
+                          display={shop.shopId.slice(0, 8) + '…'}
+                          label={shopName ?? t('exceptions.payables.shopId')}
+                        />
+                      </div>
                       <span className="text-xs text-muted-foreground tabular-nums">
                         {formatNumber(shop.entriesCount)} {t('exceptions.payables.entriesCount').toLowerCase()}
                       </span>
@@ -264,7 +309,7 @@ export function PayablesSection() {
                   }}
                   aria-label={t('exceptions.payables.shopIdPlaceholder')}
                   placeholder={t('exceptions.payables.shopIdPlaceholder')}
-                  className="h-9 w-full rounded-md border border-input bg-background pr-3 pl-9 font-mono text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="h-9 w-full rounded-md border border-input bg-background pr-3 pl-9 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 />
               </div>
               <Button type="submit" size="sm" variant="outline">
@@ -295,7 +340,7 @@ export function PayablesSection() {
 
         {shopId && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
-            <span>{t('exceptions.payables.filteredShop', { shopId })}</span>
+            <span>{t('exceptions.payables.filteredShop', { shopId: resolveShopName(shopId) ?? shopId })}</span>
             <button
               type="button"
               onClick={clearShopFilter}
@@ -341,7 +386,16 @@ export function PayablesSection() {
                         <CopyableId value={entry.sellerOrderId} label={t('exceptions.payables.sellerOrderId')} />
                       </td>
                       <td className="px-4 py-2.5">
-                        <CopyableId value={entry.shopId} label={t('exceptions.payables.shopId')} />
+                        <div className="space-y-0.5">
+                          {resolveShopName(entry.shopId) && (
+                            <p className="font-medium text-foreground">{resolveShopName(entry.shopId)}</p>
+                          )}
+                          <CopyableId
+                            value={entry.shopId}
+                            display={entry.shopId.slice(0, 8) + '…'}
+                            label={resolveShopName(entry.shopId) ?? t('exceptions.payables.shopId')}
+                          />
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums">
                         <p>{formatVnd(entry.itemsAmount)}</p>
@@ -384,7 +438,14 @@ export function PayablesSection() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <CopyableId value={entry.sellerOrderId} label={t('exceptions.payables.sellerOrderId')} />
-                      <CopyableId value={entry.shopId} label={t('exceptions.payables.shopId')} />
+                      {resolveShopName(entry.shopId) && (
+                        <p className="text-xs font-medium text-foreground">{resolveShopName(entry.shopId)}</p>
+                      )}
+                      <CopyableId
+                        value={entry.shopId}
+                        display={entry.shopId.slice(0, 8) + '…'}
+                        label={resolveShopName(entry.shopId) ?? t('exceptions.payables.shopId')}
+                      />
                     </div>
                     <StatusBadge status={entry.status} />
                   </div>

@@ -3,6 +3,23 @@
  * Source: ../SOA-Market-Backend/contracts/openapi/svc-ord
  */
 export interface paths {
+    "/internal/v1/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** API nội bộ tra cứu chi tiết Order tổng cho SVC-RPT (HMAC-SHA256) */
+        get: operations["internal-get-order"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/v1/seller-orders/{id}": {
         parameters: {
             query?: never;
@@ -642,6 +659,33 @@ export interface components {
             field: string;
             reason: string;
         };
+        InternalOrderDetailView: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/InternalOrderDetailView.json
+             */
+            readonly $schema?: string;
+            buyerId: string;
+            /** Format: date-time */
+            createdAt: string;
+            deliveryAddress: components["schemas"]["AddressSnapshot"];
+            /** Format: int64 */
+            grandTotal: number;
+            history: components["schemas"]["OrderStatusHistoryView"][] | null;
+            /** Format: int64 */
+            itemsTotal: number;
+            orderCode: string;
+            orderId: string;
+            /** Format: date-time */
+            paymentDueAt: string;
+            sellerOrders: components["schemas"]["BuyerSellerOrderDetailView"][] | null;
+            /** Format: int64 */
+            shippingTotal: number;
+            status: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         InternalSellerOrderItemView: {
             imageRef?: string;
             orderItemId: string;
@@ -922,6 +966,38 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "internal-get-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID đơn hàng tổng (orderId) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalOrderDetailView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
     "internal-get-seller-order": {
         parameters: {
             query?: never;

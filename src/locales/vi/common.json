@@ -31,7 +31,8 @@
     "admin": "Quản trị – CSKH",
     "toSeller": "Kênh Người bán",
     "toBuyer": "Về sàn mua sắm",
-    "toAdmin": "Trang quản trị"
+    "toAdmin": "Bảng điều khiển Quản trị",
+    "toComplaintsQueue": "Hàng chờ khiếu nại"
   },
   "roles": {
     "BUYER": "Người mua",

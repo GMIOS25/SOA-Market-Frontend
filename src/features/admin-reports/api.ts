@@ -6,6 +6,9 @@ import { APP_TIMEZONE, dayjs } from '@/lib/dayjs'
 const rpt = createApiClient<SvcRpt.paths>()
 
 export type AdminOrderView = SvcRpt.components['schemas']['AdminOrderView']
+export type AdminOrderDetailView = SvcRpt.components['schemas']['AdminOrderDetailView']
+export type AdminOrderDetailSellerOrder = SvcRpt.components['schemas']['AdminOrderDetailSellerOrder']
+export type AdminOrderDetailShipment = SvcRpt.components['schemas']['AdminOrderDetailShipment']
 export type OrderSellerRefView = SvcRpt.components['schemas']['OrderSellerRefView']
 export type AdminOrdersResult = SvcRpt.components['schemas']['AdminOrdersResult']
 export type AdminTransactionView = SvcRpt.components['schemas']['AdminTransactionView']
@@ -44,6 +47,7 @@ export type AdminSellersReportFilter = NonNullable<SvcRpt.operations['admin-list
 export const adminReportsKeys = {
   all: ['admin-reports'] as const,
   orders: (filter: AdminOrdersFilter) => [...adminReportsKeys.all, 'orders', filter] as const,
+  orderDetail: (orderId: string) => [...adminReportsKeys.all, 'order-detail', orderId] as const,
   transactions: (filter: AdminTransactionsFilter) => [...adminReportsKeys.all, 'transactions', filter] as const,
   exceptions: (filter: AdminExceptionsFilter) => [...adminReportsKeys.all, 'exceptions', filter] as const,
   params: () => [...adminReportsKeys.all, 'params'] as const,
@@ -57,6 +61,10 @@ export const adminReportsKeys = {
 
 export function listAdminOrders(query: AdminOrdersFilter, signal?: AbortSignal) {
   return unwrap(rpt.GET('/v1/admin/orders', { params: { query }, signal }))
+}
+
+export function getAdminOrderDetail(orderId: string, signal?: AbortSignal) {
+  return unwrap(rpt.GET('/v1/admin/orders/{id}', { params: { path: { id: orderId } }, signal }))
 }
 
 export function listAdminTransactions(query: AdminTransactionsFilter, signal?: AbortSignal) {

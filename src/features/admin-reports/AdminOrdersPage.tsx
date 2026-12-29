@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime, formatVnd } from '@/lib/format'
+import { AdminOrderDetailSheet } from './AdminOrderDetailSheet'
 import { adminReportsKeys, listAdminOrders, UUID_RE, type AdminOrdersFilter } from './api'
 import { PaginationBar } from './components'
 
@@ -31,6 +32,7 @@ export function AdminOrdersPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
 
   const rangeValid = !from || !to || from <= to
 
@@ -220,13 +222,45 @@ export function AdminOrdersPage() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {orders.map((order) => (
-                    <tr key={order.orderId} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 align-top">
-                        <p className="font-mono font-semibold text-foreground">{order.orderCode || t('common.none')}</p>
-                        <CopyableId value={order.orderId} label={order.orderCode || order.orderId} />
+                    <tr
+                      key={order.orderId}
+                      onClick={() => setSelectedOrderId(order.orderId)}
+                      className="cursor-pointer hover:bg-muted/30"
+                    >
+                      <td className="px-4 py-3 align-top" onClick={(event) => event.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrderId(order.orderId)}
+                          className="font-mono font-semibold text-primary hover:underline"
+                        >
+                          {order.orderCode || t('common.none')}
+                        </button>
+                        <div className="mt-0.5 flex items-center gap-2">
+                          <CopyableId
+                            value={order.orderId}
+                            display={order.orderId.slice(0, 8) + '…'}
+                            label={order.orderCode || order.orderId}
+                          />
+                        </div>
                       </td>
-                      <td className="px-4 py-3 align-top">
-                        <CopyableId value={order.buyerId} label={order.buyerId} />
+                      <td className="px-4 py-3 align-top" onClick={(event) => event.stopPropagation()}>
+                        {order.buyerName || order.buyerEmail ? (
+                          <div className="space-y-0.5">
+                            {order.buyerName && <p className="font-medium text-foreground">{order.buyerName}</p>}
+                            {order.buyerEmail && <p className="text-xs text-muted-foreground">{order.buyerEmail}</p>}
+                            <CopyableId
+                              value={order.buyerId}
+                              display={order.buyerId.slice(0, 8) + '…'}
+                              label={order.buyerEmail || order.buyerId}
+                            />
+                          </div>
+                        ) : (
+                          <CopyableId
+                            value={order.buyerId}
+                            display={order.buyerId.slice(0, 8) + '…'}
+                            label={order.buyerId}
+                          />
+                        )}
                       </td>
                       <td className="px-4 py-3 align-top">
                         <StatusBadge status={order.status} />
@@ -235,13 +269,16 @@ export function AdminOrdersPage() {
                         {formatVnd(order.grandTotal)}
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-col gap-1.5">
                           {(order.sellerOrders ?? []).map((so) => (
                             <span
                               key={so.sellerOrderId}
-                              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-xs"
+                              className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
                             >
-                              <span className="font-mono">{so.sellerOrderId.slice(0, 8)}</span>
+                              <span className="font-mono font-medium text-foreground">
+                                {so.sellerOrderCode || so.sellerOrderId.slice(0, 8)}
+                              </span>
+                              {so.shopName && <span className="text-muted-foreground">· {so.shopName}</span>}
                               {so.status && <StatusBadge status={so.status} />}
                               {typeof so.totalAmount === 'number' && so.totalAmount > 0 && (
                                 <span className="font-medium tabular-nums">{formatVnd(so.totalAmount)}</span>
@@ -253,6 +290,18 @@ export function AdminOrdersPage() {
                       <td className="px-4 py-3 align-top text-xs text-muted-foreground tabular-nums">
                         <p>{t('orders.createdAt', { time: formatDateTime(order.createdAt) })}</p>
                         {order.paidAt && <p>{t('orders.paidAt', { time: formatDateTime(order.paidAt) })}</p>}
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="link"
+                          className="mt-1 h-auto p-0 text-xs"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setSelectedOrderId(order.orderId)
+                          }}
+                        >
+                          {t('orders.viewDetail')}
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -265,23 +314,41 @@ export function AdminOrdersPage() {
                 <article key={order.orderId} className="space-y-2 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-mono font-semibold text-foreground">{order.orderCode || t('common.none')}</p>
-                      <CopyableId value={order.orderId} label={order.orderId} />
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrderId(order.orderId)}
+                        className="font-mono font-semibold text-primary hover:underline"
+                      >
+                        {order.orderCode || t('common.none')}
+                      </button>
+                      <CopyableId
+                        value={order.orderId}
+                        display={order.orderId.slice(0, 8) + '…'}
+                        label={order.orderId}
+                      />
                     </div>
                     <StatusBadge status={order.status} />
                   </div>
+                  {(order.buyerName || order.buyerEmail) && (
+                    <p className="text-xs text-muted-foreground">
+                      {order.buyerName}
+                      {order.buyerName && order.buyerEmail ? ' · ' : ''}
+                      {order.buyerEmail}
+                    </p>
+                  )}
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">{formatDateTime(order.createdAt)}</span>
                     <span className="font-semibold tabular-nums">{formatVnd(order.grandTotal)}</span>
                   </div>
                   {(order.sellerOrders ?? []).length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-1">
+                    <div className="flex flex-col gap-1 pt-1">
                       {(order.sellerOrders ?? []).map((so) => (
                         <span
                           key={so.sellerOrderId}
-                          className="inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-xs"
+                          className="inline-flex flex-wrap items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-xs"
                         >
-                          <span className="font-mono">{so.sellerOrderId.slice(0, 8)}</span>
+                          <span className="font-mono">{so.sellerOrderCode || so.sellerOrderId.slice(0, 8)}</span>
+                          {so.shopName && <span className="text-muted-foreground">· {so.shopName}</span>}
                           {so.status && <StatusBadge status={so.status} />}
                         </span>
                       ))}
@@ -295,6 +362,13 @@ export function AdminOrdersPage() {
 
         <PaginationBar pagination={ordersQuery.data?.pagination} onPageChange={setPage} />
       </section>
+
+      <AdminOrderDetailSheet
+        orderId={selectedOrderId}
+        onOpenChange={(open) => {
+          if (!open) setSelectedOrderId(null)
+        }}
+      />
     </div>
   )
 }

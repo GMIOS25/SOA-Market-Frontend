@@ -102,6 +102,22 @@ describe('ProductSearchPage (T3-06)', () => {
     expect(calls.at(-1)?.searchParams.get('page')).toBe('1')
   })
 
+  it('shows active filter chips and removes a single chip independently (REQ-QOL-010)', async () => {
+    const calls = mockSearch(() => resultPage())
+    const user = userEvent.setup()
+    renderAt(`/products?categoryId=${CATEGORY_LEAF_ID}&inStock=true`, route)
+    await screen.findByText('Áo thun Cotton Compact')
+
+    const chipsBar = screen.getByLabelText('Bộ lọc đang áp dụng')
+    expect(within(chipsBar).getByText('Danh mục: Thời trang > Áo')).toBeTruthy()
+    expect(within(chipsBar).getByText('Còn hàng')).toBeTruthy()
+
+    await user.click(within(chipsBar).getByRole('button', { name: 'Gỡ bộ lọc Còn hàng' }))
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`/products?categoryId=${CATEGORY_LEAF_ID}`))
+    expect(calls.at(-1)?.searchParams.get('categoryId')).toBe(CATEGORY_LEAF_ID)
+    expect(calls.at(-1)?.searchParams.get('inStock')).toBeNull()
+  })
+
   it('reports an inverted price range in place and sends nothing (D2)', async () => {
     const calls = mockSearch(() => resultPage())
     const user = userEvent.setup()

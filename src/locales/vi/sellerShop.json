@@ -330,6 +330,11 @@
   },
   "publicShop": {
     "loadError": "Tạm thời chưa tải được thông tin gian hàng.",
+    "breadcrumb": {
+      "label": "Điều hướng",
+      "home": "Trang chủ",
+      "shops": "Gian hàng"
+    },
     "unavailable": {
       "title": "Gian hàng không khả dụng",
       "description": "Gian hàng này không tồn tại, đang tạm ngưng hoặc đã bị khóa.",
@@ -351,6 +356,13 @@
     "products": {
       "title": "Sản phẩm của gian hàng",
       "count": "{{count}} sản phẩm",
+      "searchLabel": "Tìm trong gian hàng",
+      "searchPlaceholder": "Tìm sản phẩm trong gian hàng...",
+      "searchButton": "Tìm",
+      "clearSearch": "Xóa từ khóa",
+      "categoryLabel": "Danh mục",
+      "allCategories": "Tất cả danh mục",
+      "emptyFiltered": "Không tìm thấy sản phẩm phù hợp trong gian hàng.",
       "sortLabel": "Sắp xếp",
       "sort": {
         "newest": "Mới nhất",

@@ -70,6 +70,26 @@ export function PublicShopPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <nav aria-label={t('publicShop.breadcrumb.label')}>
+        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          <li>
+            <Link to="/" className="hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              {t('publicShop.breadcrumb.home')}
+            </Link>
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden="true">/</span>
+            <Link to="/products" className="hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              {t('publicShop.breadcrumb.shops')}
+            </Link>
+          </li>
+          <li aria-current="page" className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+            <span aria-hidden="true">/</span>
+            <span className="truncate">{shop.name}</span>
+          </li>
+        </ol>
+      </nav>
+
       <section
         aria-labelledby="public-shop-name"
         className="soa-surface flex flex-col gap-4 p-5 sm:p-6"

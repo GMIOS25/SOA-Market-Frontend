@@ -18,6 +18,8 @@ export type SearchFilterPanelProps = {
   onChange: (patch: Partial<SearchState>) => void
   /** Gọi sau khi khoảng giá hợp lệ được áp dụng hoặc khi xóa bộ lọc (dùng để đóng bottom sheet trên mobile). */
   onApplied?: () => void
+  /** Ẩn nút xóa nội tuyến khi đã có thanh footer cố định trên mobile bottom sheet. */
+  showClearButton?: boolean
 }
 
 const RATING_LABEL_KEYS = {
@@ -27,7 +29,13 @@ const RATING_LABEL_KEYS = {
 } as const satisfies Record<MinRating, string>
 
 /** Bộ lọc tìm kiếm: danh mục, khoảng giá, điểm sao, còn hàng. Dùng trong sidebar (desktop) và bottom sheet (mobile). */
-export function SearchFilterPanel({ categories, value, onChange, onApplied }: SearchFilterPanelProps) {
+export function SearchFilterPanel({
+  categories,
+  value,
+  onChange,
+  onApplied,
+  showClearButton = true,
+}: SearchFilterPanelProps) {
   const { t } = useTranslation('catalog')
   const baseId = useId()
   const [resetSignal, setResetSignal] = useState(0)
@@ -89,7 +97,7 @@ export function SearchFilterPanel({ categories, value, onChange, onApplied }: Se
           {t('search.filters.inStock')}
         </label>
 
-        {countActiveFilters(value) > 0 && (
+        {showClearButton && countActiveFilters(value) > 0 && (
           <Button
             type="button"
             variant="outline"

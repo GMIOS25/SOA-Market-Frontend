@@ -313,6 +313,25 @@ describe('AdminShopsPage (/admin/shops — FR-SEL-004, TC-SEL-04)', () => {
 })
 
 describe('PublicShopPage (/shops/:id — FR-SEL-005, TC-SEL-05, NFR-REL-005)', () => {
+  const CAT_PARENT = '66666666-6666-4666-8666-666666666666'
+  const CAT_LEAF = '55555555-5555-4555-8555-555555555555'
+
+  beforeEach(() => {
+    on('GET', '/v1/categories', () =>
+      json({
+        data: [
+          {
+            categoryId: CAT_PARENT,
+            name: 'Điện tử',
+            status: 'ACTIVE',
+            sortOrder: 1,
+            children: [{ categoryId: CAT_LEAF, name: 'Bàn phím', parentId: CAT_PARENT, status: 'ACTIVE', sortOrder: 1, children: [] }],
+          },
+        ],
+      }),
+    )
+  })
+
   it('TC-SEL-05: renders public shop and products normally while degrading gracefully when SVC-REV is unavailable', async () => {
     const u = userEvent.setup()
     on('GET', `/v1/shops/${SHOP_ID}`, () => json(makePublicShop()))
@@ -367,5 +386,48 @@ describe('PublicShopPage (/shops/:id — FR-SEL-005, TC-SEL-05, NFR-REL-005)', (
     renderAt('/shops/:id', `/shops/${SHOP_ID}`, <PublicShopPage />)
     expect(await screen.findByRole('heading', { name: 'Shop Nhật Khánh' })).toBeTruthy()
     expect(await screen.findByText('Tạm thời không thể tải danh sách sản phẩm của gian hàng.')).toBeTruthy()
+  })
+
+  it('renders semantic breadcrumb and filters shop products by keyword and category (REQ-QOL-010)', async () => {
+    const u = userEvent.setup()
+    on('GET', `/v1/shops/${SHOP_ID}`, () => json(makePublicShop()))
+    on('GET', `/v1/shops/${SHOP_ID}/reviews/summary`, () => json({ avgStars: 4.8, totalCount: 12, starCounts: {} }))
+    on('GET', '/v1/products', () =>
+      json({ data: [makeProduct()], pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 } }),
+    )
+
+    renderAt('/shops/:id', `/shops/${SHOP_ID}`, <PublicShopPage />)
+
+    const nav = await screen.findByRole('navigation', { name: 'Điều hướng' })
+    expect(within(nav).getByRole('link', { name: 'Trang chủ' }).getAttribute('href')).toBe('/')
+    expect(within(nav).getByRole('link', { name: 'Gian hàng' }).getAttribute('href')).toBe('/products')
+    expect(within(nav).getByText('Shop Nhật Khánh')).toBeTruthy()
+
+    await u.type(screen.getByPlaceholderText('Tìm sản phẩm trong gian hàng...'), 'bàn phím')
+    await u.click(screen.getByRole('button', { name: 'Tìm' }))
+
+    await waitFor(() =>
+      expect(
+        calls.some((r) => {
+          const url = new URL(r.url)
+          return url.pathname === '/v1/products' && url.searchParams.get('shopId') === SHOP_ID && url.searchParams.get('q') === 'bàn phím'
+        }),
+      ).toBe(true),
+    )
+
+    const catSelect = await screen.findByLabelText('Danh mục')
+    await u.selectOptions(catSelect, CAT_LEAF)
+    await waitFor(() =>
+      expect(
+        calls.some((r) => {
+          const url = new URL(r.url)
+          return (
+            url.pathname === '/v1/products' &&
+            url.searchParams.get('shopId') === SHOP_ID &&
+            url.searchParams.get('categoryId') === CAT_LEAF
+          )
+        }),
+      ).toBe(true),
+    )
   })
 })

@@ -62,3 +62,35 @@ describe('resolveMediaUrl', () => {
     expect(shopLogoUrl('shops/shop-1/logo.png')).toBe('https://cdn.test/public-shops/shops/shop-1/logo.png')
   })
 })
+
+describe('resolveMediaUrl with a root-relative media base (SPA served behind Traefik: VITE_MEDIA_BASE_URL="/public-products")', () => {
+  it('serves object keys from the same origin', () => {
+    mockedEnv.mediaBaseUrl = '/public-products'
+    expect(productImageUrl('products/shop-1/a.jpg')).toBe('/public-products/products/shop-1/a.jpg')
+    expect(shopLogoUrl('shops/shop-1/logo.png')).toBe('/public-shops/shops/shop-1/logo.png')
+  })
+
+  it('rewrites an internal MinIO URL onto the same-origin path', () => {
+    mockedEnv.mediaBaseUrl = '/public-products'
+    expect(productImageUrl('http://localhost:9000/public-products/products/shop-1/a.png')).toBe(
+      '/public-products/products/shop-1/a.png',
+    )
+    expect(shopLogoUrl('http://minio:9000/public-shops/shop-1/logo.png')).toBe('/public-shops/shop-1/logo.png')
+  })
+
+  it('keeps the path prefix of the base and tolerates a trailing slash', () => {
+    mockedEnv.mediaBaseUrl = '/minio/public-products/'
+    expect(productImageUrl('products/shop-1/a.jpg')).toBe('/minio/public-products/products/shop-1/a.jpg')
+    expect(productImageUrl('http://localhost:9000/public-products/products/shop-1/a.png')).toBe(
+      '/minio/public-products/products/shop-1/a.png',
+    )
+    expect(shopLogoUrl('shops/shop-1/logo.png')).toBe('/minio/public-shops/shops/shop-1/logo.png')
+    expect(shopLogoUrl('http://minio:9000/public-shops/shop-1/logo.png')).toBe('/minio/public-shops/shop-1/logo.png')
+  })
+
+  it('still refuses unsafe values', () => {
+    mockedEnv.mediaBaseUrl = '/public-products'
+    expect(productImageUrl('//evil.test/a.jpg')).toBeUndefined()
+    expect(productImageUrl('javascript:alert(1)')).toBeUndefined()
+  })
+})

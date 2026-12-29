@@ -5,15 +5,27 @@ const INTERNAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', 'h
 
 type MediaRoot = { origin: string; prefix: string }
 
-/** `VITE_MEDIA_BASE_URL` trỏ tới một bucket `public-*` (có thể nằm dưới một tiền tố đường dẫn, VD `/minio`). */
+/** Đường dẫn gốc (VD `/public-products`), không phải `//host` hay `/\host`. */
+const ROOT_RELATIVE = /^\/(?!\/|\\)/
+
+/** Bỏ bucket `public-*` cuối cùng, giữ tiền tố đường dẫn phía trước (VD `minio`). */
+function prefixOf(path: string): string {
+  const segments = path.replace(/\/+$/, '').split('/').filter(Boolean)
+  const last = segments.at(-1)
+  return (last?.startsWith('public-') ? segments.slice(0, -1) : segments).join('/')
+}
+
+/**
+ * `VITE_MEDIA_BASE_URL` trỏ tới một bucket `public-*` (có thể nằm dưới một tiền tố đường dẫn, VD `/minio`).
+ * Khi SPA chạy sau Traefik, giá trị này là đường dẫn gốc cùng origin với trang thay vì URL tuyệt đối.
+ */
 function mediaRoot(): MediaRoot | undefined {
   const configured = env.mediaBaseUrl.trim()
   if (!configured) return undefined
+  if (ROOT_RELATIVE.test(configured)) return { origin: '', prefix: prefixOf(configured) }
   try {
     const url = new URL(configured)
-    const segments = url.pathname.replace(/\/+$/, '').split('/').filter(Boolean)
-    const last = segments.at(-1)
-    return { origin: url.origin, prefix: (last?.startsWith('public-') ? segments.slice(0, -1) : segments).join('/') }
+    return { origin: url.origin, prefix: prefixOf(url.pathname) }
   } catch {
     return undefined
   }

@@ -36,8 +36,13 @@ export const catalogKeys = {
   product: (productId: string) => ['catalog', 'product', productId] as const,
   sellerProductsList: ['catalog', 'seller-products'] as const,
   sellerInventoryRoot: ['catalog', 'seller-inventory'] as const,
-  sellerInventory: (params: { page?: number; pageSize?: number; productId?: string }) =>
-    ['catalog', 'seller-inventory', params] as const,
+  sellerInventory: (params: {
+    page?: number
+    pageSize?: number
+    productId?: string
+    q?: string
+    stockStatus?: 'LOW_STOCK' | 'OUT_OF_STOCK'
+  }) => ['catalog', 'seller-inventory', params] as const,
   adminCategories: ['catalog', 'admin-categories'] as const,
   adminReviewQueueRoot: ['catalog', 'admin-review-queue'] as const,
   adminReviewQueue: (params: { page?: number; pageSize?: number }) =>
@@ -72,6 +77,8 @@ export function apiListSellerInventory(params: {
   page?: number
   pageSize?: number
   productId?: string
+  q?: string
+  stockStatus?: 'LOW_STOCK' | 'OUT_OF_STOCK'
 }): Promise<PageSellerInventoryEntry> {
   return unwrap(
     prdClient.GET('/v1/seller/inventory', {
@@ -79,7 +86,9 @@ export function apiListSellerInventory(params: {
         query: {
           page: params.page ?? 1,
           pageSize: params.pageSize ?? 20,
-          ...(params.productId ? { productId: params.productId } : {}),
+          productId: params.productId || undefined,
+          q: params.q || undefined,
+          stockStatus: params.stockStatus || undefined,
         },
       },
     }),

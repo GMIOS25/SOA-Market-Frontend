@@ -92,6 +92,14 @@ export function UserMenu({ user, variant }: UserMenuProps) {
                 {t('account.complaints')}
               </Link>
             </DropdownMenuItem>
+            {hasRole(user, 'SELLER') && (
+              <DropdownMenuItem asChild>
+                <Link to="/seller">
+                  <Store aria-hidden="true" />
+                  {t('portal.toSeller')}
+                </Link>
+              </DropdownMenuItem>
+            )}
             {!hasRole(user, 'SELLER') && hasRole(user, 'BUYER') && (
               <DropdownMenuItem asChild>
                 <Link to="/seller-onboarding">

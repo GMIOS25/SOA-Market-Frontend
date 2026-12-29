@@ -144,7 +144,23 @@ function renderAt(pathPattern: string, initialEntry: string, element: React.Reac
 }
 
 describe('SellerShopPage (/seller/shop — FR-SEL-003, FR-SEL-004, TC-SEL-03..04)', () => {
-  beforeEach(() => setAuthSession({ accessToken: 'access-seller', refreshToken: 'r-1', user: user(['BUYER', 'SELLER']) }))
+  beforeEach(() => {
+    setAuthSession({ accessToken: 'access-seller', refreshToken: 'r-1', user: user(['BUYER', 'SELLER']) })
+    on('GET', '/v1/locations/provinces', () =>
+      json({
+        data: [
+          { code: '30', name: 'Hồ Chí Minh', fullName: 'Thành phố Hồ Chí Minh', slug: 'ho-chi-minh', type: 'city', isCentral: true },
+        ],
+      }),
+    )
+    on('GET', '/v1/locations/provinces/30/wards', () =>
+      json({
+        data: [
+          { code: '00001', provinceCode: '30', name: 'Bến Thành', fullName: 'Phường Bến Thành', displayFullName: 'Phường Bến Thành, Thành phố Hồ Chí Minh', slug: 'ben-thanh', type: 'ward' },
+        ],
+      }),
+    )
+  })
 
   it('TC-SEL-03: shows missing pickup alert, updates shop profile multipart, and updates pickup address', async () => {
     const u = userEvent.setup()
@@ -155,7 +171,9 @@ describe('SellerShopPage (/seller/shop — FR-SEL-003, FR-SEL-004, TC-SEL-03..04
     on('PUT', '/v1/seller/shop', () => json(makeShop({ name: 'Shop Khánh Pro', pickupAddress: undefined, version: 2 })))
     on('PUT', '/v1/seller/shop/pickup-address', async (req) => {
       const body = (await req.json()) as Record<string, string>
-      expect(body.province).toBe('TP.HCM')
+      expect(body.province).toBe('Thành phố Hồ Chí Minh')
+      expect(body.ward).toBe('Phường Bến Thành')
+      expect(body.district).toBe('')
       return json(makeShop({ name: 'Shop Khánh Pro', version: 2 }))
     })
 
@@ -175,9 +193,10 @@ describe('SellerShopPage (/seller/shop — FR-SEL-003, FR-SEL-004, TC-SEL-03..04
     await u.type(screen.getByLabelText(/Tên người liên hệ lấy hàng/), 'Nguyễn Nhật Khánh')
     await u.type(screen.getByLabelText(/Số điện thoại lấy hàng/), '0901234567')
     await u.type(screen.getByLabelText(/Địa chỉ chi tiết/), '123 Lê Lợi')
-    await u.type(screen.getByLabelText(/Phường \/ Xã/), 'Bến Thành')
-    await u.type(screen.getByLabelText(/Quận \/ Huyện/), 'Quận 1')
-    await u.type(screen.getByLabelText(/Tỉnh \/ Thành phố/), 'TP.HCM')
+    await u.click(screen.getByLabelText(/Tỉnh \/ Thành phố/))
+    await u.click(await screen.findByRole('option', { name: /Thành phố Hồ Chí Minh/ }))
+    await u.click(screen.getByLabelText(/Phường \/ Xã/))
+    await u.click(await screen.findByRole('option', { name: /Phường Bến Thành/ }))
     await u.click(screen.getByRole('button', { name: 'Lưu địa chỉ lấy hàng' }))
 
     expect(await screen.findByText('Đã cập nhật địa chỉ lấy hàng mặc định.')).toBeTruthy()

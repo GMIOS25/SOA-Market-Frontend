@@ -5,6 +5,7 @@ import type { SvcOrd, SvcPrd, SvcRev } from '@/api/generated'
 import { env } from '@/lib/env'
 
 export type ReviewDTO = SvcRev.components['schemas']['ReviewDTO']
+export type SellerReviewDTO = SvcRev.components['schemas']['SellerReviewDTO']
 export type MyReviewDTO = SvcRev.components['schemas']['MyReviewDTO']
 export type AdminReviewDTO = SvcRev.components['schemas']['AdminReviewDTO']
 export type ReportDTO = SvcRev.components['schemas']['ReportDTO']
@@ -13,9 +14,11 @@ export type RatingSummaryDTO = SvcRev.components['schemas']['RatingSummaryDTO']
 export type ShopRatingSummaryDTO = SvcRev.components['schemas']['ShopRatingSummaryDTO']
 export type ProductReviewsDTO = SvcRev.components['schemas']['ProductReviewsDTO']
 export type PagedAdminReviewDTO = SvcRev.components['schemas']['PagedAdminReviewDTO']
+export type PagedSellerReviewDTO = SvcRev.components['schemas']['PagedSellerReviewDTO']
 export type ReportResultDTO = SvcRev.components['schemas']['ReportResultDTO']
 export type ModerationDecision = SvcRev.components['schemas']['ModerateRequestBody']['decision']
 export type ProductReviewsQuery = NonNullable<SvcRev.operations['product-reviews-list']['parameters']['query']>
+export type SellerReviewsQuery = NonNullable<SvcRev.operations['seller-reviews-list']['parameters']['query']>
 
 export type BuyerOrderDetailView = SvcOrd.components['schemas']['BuyerOrderDetailView']
 export type BuyerSellerOrderDetailView = SvcOrd.components['schemas']['BuyerSellerOrderDetailView']
@@ -45,6 +48,8 @@ export const reviewKeys = {
   moderationQueue: (page: number) => ['reviews', 'moderation-queue', page] as const,
   moderationAll: ['reviews', 'moderation-queue'] as const,
   sellerProducts: ['reviews', 'seller-products'] as const,
+  sellerReviewsAll: ['reviews', 'seller-reviews'] as const,
+  sellerReviews: (query: SellerReviewsQuery) => ['reviews', 'seller-reviews', query] as const,
   buyerOrder: (orderId: string) => ['reviews', 'buyer-order', orderId] as const,
   buyerOrders: ['reviews', 'buyer-orders'] as const,
 }
@@ -124,6 +129,10 @@ export function apiListBuyerOrders(page = 1, limit = 20): Promise<BuyerOrderList
 }
 
 // ---------- Seller (FR-REV-003) ----------
+
+export function apiListSellerReviews(query: SellerReviewsQuery = {}): Promise<PagedSellerReviewDTO> {
+  return unwrap(revClient.GET('/v1/seller/reviews', { params: { query } }))
+}
 
 export function apiReplyReview(reviewId: string, content: string): Promise<ReplyDTO> {
   return unwrap(

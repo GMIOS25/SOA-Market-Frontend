@@ -109,8 +109,18 @@
   "seller": {
     "title": "Đánh giá sản phẩm",
     "subtitle": "Xem đánh giá theo từng sản phẩm, phản hồi 1 lần và báo cáo đánh giá vi phạm.",
+    "subtitleAll": "Quản lý đánh giá của tất cả sản phẩm trong gian hàng, lọc theo số sao hoặc chưa phản hồi.",
     "productLabel": "Sản phẩm",
+    "allProducts": "Tất cả sản phẩm",
     "productPlaceholder": "— Chọn sản phẩm —",
+    "starsFilterLabel": "Lọc theo số sao",
+    "allStars": "Tất cả sao",
+    "starOption": "{{count}} sao",
+    "unrepliedOnly": "Chưa phản hồi",
+    "clearFilters": "Xóa bộ lọc",
+    "allRepliedTitle": "Bạn đã phản hồi tất cả đánh giá!",
+    "allRepliedDesc": "Không còn đánh giá nào đang chờ phản hồi từ gian hàng.",
+    "emptyReviews": "Chưa có đánh giá nào khớp bộ lọc hiện tại.",
     "pickProduct": "Chọn một sản phẩm để xem đánh giá.",
     "noProducts": "Gian hàng chưa có sản phẩm nào.",
     "productsLoadError": "Tạm thời chưa tải được danh sách sản phẩm."

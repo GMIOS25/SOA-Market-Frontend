@@ -289,6 +289,17 @@
   "sellerInventory": {
     "title": "Quản lý tồn kho theo SKU",
     "subtitle": "Theo dõi tồn vật lý (onHand), số đang giữ chỗ cho đơn chưa thanh toán (reserved) và số khả dụng (available).",
+    "searchPlaceholder": "Tìm theo tên sản phẩm hoặc mã SKU...",
+    "searchSubmit": "Tìm",
+    "stockTabs": {
+      "ALL": "Tất cả",
+      "LOW_STOCK": "Sắp hết hàng",
+      "OUT_OF_STOCK": "Hết hàng"
+    },
+    "stockTooltipAria": "Giải thích các cột tồn kho",
+    "stockTooltip": "Tồn vật lý (onHand): tổng hàng thực tế trong kho. Đang giữ chỗ (reserved): số lượng tạm giữ cho đơn chờ thanh toán và đơn đã thanh toán chưa xuất kho. Khả dụng (available) = max(0, Tồn vật lý − Đang giữ chỗ).",
+    "emptyFilteredTitle": "Không tìm thấy biến thể khớp bộ lọc",
+    "emptyFilteredDesc": "Thử đổi từ khóa tìm kiếm hoặc chọn Tất cả tồn kho.",
     "filterProductLabel": "Lọc theo mã sản phẩm",
     "clearFilter": "Bỏ lọc sản phẩm",
     "columns": {

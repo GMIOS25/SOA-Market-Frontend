@@ -1139,4 +1139,39 @@ describe('REQ-QOL-006: Direct Checkout (Buy Now) on /checkout', () => {
     expect(await screen.findByText('Thông tin mua ngay không hợp lệ')).toBeTruthy()
     expect(summaryCalls).toBe(0)
   })
+
+  it('shows SKU vs unit counts and restores deleted cart item via Undo toast (REQ-QOL-012)', async () => {
+    const initialCart = makeMultiShopCart()
+    let restoredBody: unknown = null
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = input instanceof Request ? input : new Request(String(input), init)
+      const path = new URL(req.url, 'http://localhost').pathname
+      if (path === '/v1/cart' && req.method === 'GET') {
+        return jsonResponse(initialCart)
+      }
+      if (path.startsWith('/v1/shops/')) {
+        const sid = path.split('/').pop()!
+        return jsonResponse(mockShopResponse(sid) ?? { shopId: sid, name: 'Shop' })
+      }
+      if (path.startsWith('/v1/cart/items/') && req.method === 'DELETE') {
+        return jsonResponse({ ...initialCart, shopGroups: [], totalItemCount: 0, selectedItemsTotal: 0 })
+      }
+      if (path === '/v1/cart/items' && req.method === 'POST') {
+        restoredBody = await req.json()
+        return jsonResponse(initialCart)
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Unhandled' }, 404)
+    })
+
+    const user = userEvent.setup()
+    renderFeature('/cart')
+
+    expect(await screen.findByText(/loại sản phẩm \(.* sản phẩm\) trong giỏ hàng đa nhà bán/)).toBeTruthy()
+    const removeButtons = screen.getAllByRole('button', { name: /^Xóa .* khỏi giỏ hàng$/ })
+    await user.click(removeButtons[0]!)
+
+    const undoBtn = await screen.findByRole('button', { name: 'Hoàn tác' })
+    await user.click(undoBtn)
+    await waitFor(() => expect(restoredBody).toBeTruthy())
+  })
 })

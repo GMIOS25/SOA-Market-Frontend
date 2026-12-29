@@ -201,7 +201,7 @@ export function ShopPackageSummary({ itemsAmount, shippingFee, carrier, etaAt, i
   const total = itemsAmount + (shippingFee ?? 0)
 
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm tabular-nums sm:max-w-sm">
+    <dl className="grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm tabular-nums">
       <dt className="text-muted-foreground">{t('package.itemsAmount')}</dt>
       <dd className="text-right font-medium text-foreground">{formatVnd(itemsAmount)}</dd>
       {shippingFee !== undefined && (

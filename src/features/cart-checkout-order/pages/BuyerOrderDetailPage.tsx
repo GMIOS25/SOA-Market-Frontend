@@ -433,6 +433,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
                     summary={formatVnd(so.totalAmount)}
                     variant="plain"
                     inlineSummary
+                    initiallyOpen
                     className="sm:max-w-xs"
                   >
                     <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-xs tabular-nums">

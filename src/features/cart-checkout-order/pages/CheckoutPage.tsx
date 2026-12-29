@@ -707,6 +707,13 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
             ]}
             totalLabel={t('checkout.summary.grandTotal')}
             totalAmount={grandTotal}
+            statusNotice={
+              selectedAddress && summaryQuery.isFetching ? (
+                <p role="status" className="text-xs font-medium text-primary">
+                  {t('checkout.summary.recalculatingShipping')}
+                </p>
+              ) : undefined
+            }
             ctaLabel={t('checkout.summary.placeOrder')}
             pendingLabel={t('checkout.summary.placingOrder')}
             isPending={checkoutMutation.isPending}
@@ -726,6 +733,23 @@ export function CheckoutPage({ onRedirect = redirectToPaymentUrl }: CheckoutPage
       <MobileStickyBottomBar
         totalLabel={t('checkout.summary.mobileTotalLabel')}
         totalAmount={grandTotal}
+        breakdown={
+          summary
+            ? {
+                itemsLabel: t('checkout.summary.itemsTotal'),
+                itemsTotal,
+                shippingLabel: t('checkout.summary.mobileShippingLabel'),
+                shippingTotal,
+              }
+            : undefined
+        }
+        statusNotice={
+          selectedAddress && summaryQuery.isFetching ? (
+            <p role="status" className="text-[11px] font-medium text-primary">
+              {t('checkout.summary.recalculatingShipping')}
+            </p>
+          ) : undefined
+        }
         ctaLabel={t('checkout.summary.mobileCta')}
         pendingLabel={t('checkout.summary.mobilePlacing')}
         isPending={checkoutMutation.isPending}

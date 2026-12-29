@@ -1158,6 +1158,8 @@ export interface operations {
             query?: {
                 /** @description Lọc trạng thái Order (PENDING_PAYMENT, PAID, COMPLETED, CANCELLED) */
                 status?: string;
+                /** @description Tìm theo mã đơn hàng ORD-..., mã gói SO-... hoặc tên sản phẩm */
+                q?: string;
                 /** @description Thời điểm tạo từ (RFC3339) */
                 from?: string;
                 /** @description Thời điểm tạo đến (RFC3339) */

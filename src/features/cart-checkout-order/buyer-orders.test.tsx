@@ -576,10 +576,14 @@ describe('T4-07: Buyer Order Detail (/account/orders/:id)', () => {
     expect(screen.getByText('Tai nghe ANC Snapshot 2026')).toBeTruthy()
     expect(screen.getByText('Áo khoác gió Snapshot')).toBeTruthy()
     const firstPackage = screen.getByRole('article', { name: /Shop Điện Tử A/ })
-    expect(within(firstPackage).getByText('400.000 ₫')).toBeTruthy()
+    expect(within(firstPackage).getAllByText('400.000 ₫').length).toBeGreaterThanOrEqual(2)
     expect(within(firstPackage).getByText('Số lượng 1')).toBeTruthy()
     expect(screen.getByText(/2 × 150\.000/)).toBeTruthy()
     expect(requestedPaths.some((p) => p.startsWith('/v1/products'))).toBe(false)
+
+    // Package cost breakdown is expanded by default (REQ-QOL-012).
+    expect(within(firstPackage).getByRole('button', { name: /Tổng gói hàng/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(within(firstPackage).getByText('Phí vận chuyển')).toBeTruthy()
 
     const refundDetails = screen.getByRole('button', { name: /Chi tiết hoàn tiền/ })
     expect(screen.queryByRole('region', { name: 'Đối chiếu hoàn tiền' })).toBeNull()
@@ -597,8 +601,6 @@ describe('T4-07: Buyer Order Detail (/account/orders/:id)', () => {
     await user.click(tracking)
     expect(within(firstPackage).getByText('Shipper đã lấy hàng')).toBeTruthy()
     expect(within(firstPackage).getByText('GHN-TRK-001')).toBeTruthy()
-    await user.click(within(firstPackage).getByRole('button', { name: 'Tổng gói hàng' }))
-    expect(within(firstPackage).getByText('Phí vận chuyển')).toBeTruthy()
   })
 
   it('cancels eligible package, confirms receipt for delivered package, and locks receipt when complaint is open', async () => {

@@ -14,6 +14,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { Toast } from '@/components/ui/toast'
+import { apiAddCartItem } from '@/features/catalog-inventory/api'
 import { formatVnd } from '@/lib/format'
 import {
   apiDeleteCartItem,
@@ -62,6 +64,11 @@ export function CartPage() {
 
   const [mutationError, setMutationError] = useState<ApiError | Error | null>(null)
   const [isBulkUpdating, setIsBulkUpdating] = useState(false)
+  const [removedItem, setRemovedItem] = useState<{
+    variantId: string
+    quantity: number
+    productName: string
+  } | null>(null)
   const autoUncheckedRef = useRef<Set<string>>(new Set())
 
   const cartQuery = useQuery({
@@ -139,24 +146,55 @@ export function CartPage() {
   })
 
   const deleteItemMutation = useMutation({
-    mutationFn: (cartItemId: string) => apiDeleteCartItem(cartItemId),
+    mutationFn: ({ cartItemId }: { cartItemId: string; snapshot: { variantId: string; quantity: number; productName: string } }) =>
+      apiDeleteCartItem(cartItemId),
     onMutate: () => {
       setMutationError(null)
     },
-    onSuccess: (updatedCart) => {
+    onSuccess: (updatedCart, variables) => {
       queryClient.setQueryData(['cart'], updatedCart)
+      setRemovedItem(variables.snapshot)
     },
     onError: (err) => {
       setMutationError(err instanceof Error ? err : new Error(t('cart.updateErrorFallback')))
     },
   })
 
+  const undoDeleteMutation = useMutation({
+    mutationFn: (snapshot: { variantId: string; quantity: number; productName: string }) =>
+      apiAddCartItem({ variantId: snapshot.variantId, quantity: snapshot.quantity }),
+    onMutate: () => {
+      setMutationError(null)
+    },
+    onSuccess: (updatedCart) => {
+      queryClient.setQueryData(['cart'], updatedCart)
+      setRemovedItem(null)
+    },
+    onError: (err) => {
+      setRemovedItem(null)
+      setMutationError(
+        err instanceof ApiError ? err : new Error(t('cart.undoErrorFallback')),
+      )
+      void cartQuery.refetch()
+    },
+  })
+
   const allItems = useMemo(() => shopGroups.flatMap((group) => group.items ?? []), [shopGroups])
+  const totalSkuCount = allItems.length
+  const totalUnitCount = useMemo(
+    () => allItems.reduce((sum, item) => sum + item.quantity, 0),
+    [allItems],
+  )
   const availableItems = useMemo(() => allItems.filter((item) => item.available), [allItems])
+  const availableUnitCount = useMemo(
+    () => availableItems.reduce((sum, item) => sum + item.quantity, 0),
+    [availableItems],
+  )
   const selectedValidItems = useMemo(
     () => availableItems.filter((item) => item.selected),
     [availableItems],
   )
+  const selectedSkuCount = selectedValidItems.length
   const selectedValidQuantity = useMemo(
     () => selectedValidItems.reduce((sum, item) => sum + item.quantity, 0),
     [selectedValidItems],
@@ -180,7 +218,10 @@ export function CartPage() {
     selectedValidItems.length > 0 && selectedValidItems.length < availableItems.length
 
   const isMutating =
-    updateItemMutation.isPending || deleteItemMutation.isPending || isBulkUpdating
+    updateItemMutation.isPending ||
+    deleteItemMutation.isPending ||
+    undoDeleteMutation.isPending ||
+    isBulkUpdating
 
   const canProceedCheckout =
     Boolean(cart) &&
@@ -217,7 +258,6 @@ export function CartPage() {
     void navigate('/checkout')
   }
 
-  const totalItemCount = cart?.totalItemCount ?? 0
   const selectedItemsTotal = cart?.selectedItemsTotal ?? 0
 
   return (
@@ -226,8 +266,8 @@ export function CartPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('cart.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {totalItemCount > 0
-              ? t('cart.subtitleWithCount', { count: totalItemCount })
+            {totalSkuCount > 0
+              ? t('cart.subtitleWithCount', { skuCount: totalSkuCount, unitCount: totalUnitCount })
               : t('cart.subtitle')}
           </p>
         </div>
@@ -327,7 +367,12 @@ export function CartPage() {
                     onChange={(e) => void toggleItemsSelection(availableItems, e.target.checked)}
                     className="size-4 rounded border-input accent-primary disabled:cursor-not-allowed"
                   />
-                  <span>{t('cart.selectAllWithCount', { count: availableItems.length })}</span>
+                  <span>
+                    {t('cart.selectAllWithCount', {
+                      skuCount: availableItems.length,
+                      unitCount: availableUnitCount,
+                    })}
+                  </span>
                 </label>
 
                 <Button
@@ -483,7 +528,16 @@ export function CartPage() {
                               size="icon-sm"
                               aria-label={t('cart.removeItem', { name: productName })}
                               disabled={isMutating}
-                              onClick={() => deleteItemMutation.mutate(item.cartItemId)}
+                              onClick={() =>
+                                deleteItemMutation.mutate({
+                                  cartItemId: item.cartItemId,
+                                  snapshot: {
+                                    variantId: item.variantId,
+                                    quantity: item.quantity,
+                                    productName,
+                                  },
+                                })
+                              }
                               className="text-muted-foreground hover:text-status-danger-foreground"
                             >
                               <Trash2 aria-hidden="true" className="size-4" />
@@ -555,7 +609,10 @@ export function CartPage() {
                 rows={[
                   {
                     label: t('cart.selectedCountLabel'),
-                    value: String(selectedValidQuantity),
+                    value: t('cart.selectedCountValue', {
+                      skuCount: selectedSkuCount,
+                      unitCount: selectedValidQuantity,
+                    }),
                   },
                   {
                     label: t('cart.selectedItemsTotal'),
@@ -566,7 +623,10 @@ export function CartPage() {
                 totalAmount={selectedItemsTotal}
                 ctaLabel={
                   selectedValidQuantity > 0
-                    ? t('cart.proceedCheckout', { count: selectedValidQuantity })
+                    ? t('cart.proceedCheckout', {
+                        skuCount: selectedSkuCount,
+                        unitCount: selectedValidQuantity,
+                      })
                     : t('cart.proceedCheckoutEmpty')
                 }
                 disabled={!canProceedCheckout}
@@ -588,11 +648,14 @@ export function CartPage() {
           </div>
 
           <MobileStickyBottomBar
-            totalLabel={t('cart.mobileTotalLabel', { count: selectedValidQuantity })}
+            totalLabel={t('cart.mobileTotalLabel', {
+              skuCount: selectedSkuCount,
+              unitCount: selectedValidQuantity,
+            })}
             totalAmount={selectedItemsTotal}
             ctaLabel={
               selectedValidQuantity > 0
-                ? t('cart.mobileCta', { count: selectedValidQuantity })
+                ? t('cart.mobileCta', { unitCount: selectedValidQuantity })
                 : t('cart.mobileCtaDisabled')
             }
             disabled={!canProceedCheckout}
@@ -613,6 +676,28 @@ export function CartPage() {
           />
         </>
       )}
+
+      <Toast
+        open={Boolean(removedItem)}
+        onOpenChange={(next) => {
+          if (!next) setRemovedItem(null)
+        }}
+        duration={5000}
+        title={t('cart.removedToastTitle', { name: removedItem?.productName ?? '' })}
+        action={
+          removedItem && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={undoDeleteMutation.isPending}
+              onClick={() => undoDeleteMutation.mutate(removedItem)}
+            >
+              {t('cart.undoRemove')}
+            </Button>
+          )
+        }
+      />
     </div>
   )
 }

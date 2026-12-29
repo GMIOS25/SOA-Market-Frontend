@@ -16,6 +16,41 @@ import { cn } from '@/lib/utils'
 import { confirmVnPayReturn, getPayment, httpUrl, retryOrderPayment } from './api'
 
 const ORDER_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const VNPAY_META_KEY_PREFIX = 'soa-vnpay-meta:'
+
+type VnPayMeta = { bankCode?: string; cardType?: string }
+
+function readVnPayMeta(orderId: string, params: URLSearchParams): VnPayMeta {
+  const bankFromUrl = params.get('vnp_BankCode')?.trim() || ''
+  const cardFromUrl = params.get('vnp_CardType')?.trim() || ''
+  if (bankFromUrl || cardFromUrl) {
+    const meta: VnPayMeta = {
+      ...(bankFromUrl ? { bankCode: bankFromUrl } : {}),
+      ...(cardFromUrl ? { cardType: cardFromUrl } : {}),
+    }
+    try {
+      sessionStorage.setItem(`${VNPAY_META_KEY_PREFIX}${orderId}`, JSON.stringify(meta))
+    } catch {
+      // sessionStorage may be unavailable in restricted contexts.
+    }
+    return meta
+  }
+  try {
+    const raw = sessionStorage.getItem(`${VNPAY_META_KEY_PREFIX}${orderId}`)
+    if (!raw) return {}
+    return JSON.parse(raw) as VnPayMeta
+  } catch {
+    return {}
+  }
+}
+
+function formatPaymentMethod(gateway: string, meta: VnPayMeta): string {
+  const label = gateway.toUpperCase() === 'VNPAY' ? 'VNPay' : gateway
+  if (!meta.bankCode && !meta.cardType) return label
+  const bank = meta.bankCode ? ` · ${meta.bankCode}` : ''
+  const card = meta.cardType ? ` (${meta.cardType})` : ''
+  return `${label}${bank}${card}`
+}
 
 function resultState(order: BuyerOrderDetailView, expired: boolean) {
   if (order.status === 'CANCELLED') {
@@ -37,6 +72,7 @@ export function CheckoutResultPage() {
   const [params] = useSearchParams()
   const orderId = params.get('orderId') ?? ''
   const validOrder = ORDER_ID.test(orderId)
+  const vnpayMeta = validOrder ? readVnPayMeta(orderId, params) : {}
   const hasSignedVnPayReturn = validOrder && Boolean(params.get('vnp_SecureHash')) && Boolean(params.get('vnp_TxnRef'))
   const now = useNow()
   const vnpayReturnQuery = useQuery({
@@ -154,6 +190,9 @@ export function CheckoutResultPage() {
             <Button asChild variant={paid ? 'default' : 'outline'}>
               <Link to={`/account/orders/${order.orderId}`}>{t('result.detail')}<ArrowRight aria-hidden="true" /></Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link to="/products">{t('result.continueShopping')}</Link>
+            </Button>
           </div>
         </div>
       </section>
@@ -169,7 +208,8 @@ export function CheckoutResultPage() {
             <DisclosurePanel title={t('result.transactionDetails')}>
               <dl className="space-y-2.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">{t('result.gateway')}</dt><dd className="font-medium">{order.payment.gateway}</dd>
+                  <dt className="text-muted-foreground">{t('result.gateway')}</dt>
+                  <dd className="font-medium">{formatPaymentMethod(order.payment.gateway, vnpayMeta)}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-muted-foreground">{t('result.transactionState')}</dt><dd><StatusBadge status={order.payment.status} /></dd>

@@ -71,6 +71,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/exceptions/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thực hiện thao tác khắc phục đơn kẹt / đánh dấu xử lý ngoại lệ (ADMINISTRATOR, ghi AuditLog) */
+        post: operations["admin-execute-exception-action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/orders": {
         parameters: {
             query?: never;
@@ -575,9 +592,45 @@ export interface components {
             /** Format: int64 */
             refundTotal: number;
         };
+        ExceptionActionResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ExceptionActionResult.json
+             */
+            readonly $schema?: string;
+            action: string;
+            exception: components["schemas"]["AdminExceptionView"];
+            message: string;
+            orderAction?: components["schemas"]["OrderActionSnapshot"];
+            resolved: boolean;
+        };
+        ExecuteExceptionActionInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ExecuteExceptionActionInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Hành động khắc phục
+             * @enum {string}
+             */
+            action: "INQUIRE_PAYMENT" | "CANCEL_EXPIRED" | "MARK_RESOLVED";
+            /** @description Lý do xử lý bắt buộc (tối thiểu 10 ký tự, BR-GEN-04) */
+            reason: string;
+        };
         FieldDetail: {
             field: string;
             reason: string;
+        };
+        OrderActionSnapshot: {
+            message: string;
+            orderCode: string;
+            orderId: string;
+            outcome: string;
+            paymentStatus?: string;
+            status: string;
         };
         OrderAddressSnapshot: {
             contactName: string;
@@ -915,6 +968,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminExceptionsResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "admin-execute-exception-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID ngoại lệ cần xử lý */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExecuteExceptionActionInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionActionResult"];
                 };
             };
             /** @description Error */

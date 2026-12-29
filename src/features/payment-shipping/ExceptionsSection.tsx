@@ -16,7 +16,7 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/errors'
-import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
+import { AuditReasonDialog, CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -25,6 +25,7 @@ import type { StatusTone } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import {
   canManuallyConfirmRefund,
+  executeRptExceptionAction,
   listAdminPayments,
   listAdminRefunds,
   listFailedShipments,
@@ -32,8 +33,10 @@ import {
   paymentShippingKeys,
   retryShipment,
   type AdminRefundFilter,
+  type ExceptionActionType,
   type Refund,
   type RefundSource,
+  type RptExceptionItem,
 } from './api'
 import { formatShipmentFailureReason } from './tracking'
 
@@ -84,6 +87,8 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
   const [refundPage, setRefundPage] = useState(1)
   const [shipmentPage, setShipmentPage] = useState(1)
   const [shipmentNotice, setShipmentNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [exceptionTarget, setExceptionTarget] = useState<{ item: RptExceptionItem; action: ExceptionActionType } | null>(null)
+  const [exceptionNotice, setExceptionNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null)
 
   const refundFilter: AdminRefundFilter = {
     ...(preset === 'FAILED' ? { status: 'FAILED' } : {}),
@@ -761,6 +766,28 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
             />
           </div>
 
+          {exceptionNotice && (
+            <div
+              role={exceptionNotice.kind === 'error' ? 'alert' : 'status'}
+              className={cn(
+                'flex items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm',
+                exceptionNotice.kind === 'error'
+                  ? 'border-status-danger-border bg-status-danger text-status-danger-foreground'
+                  : 'border-status-success-border bg-status-success text-status-success-foreground',
+              )}
+            >
+              <span>{exceptionNotice.message}</span>
+              <button
+                type="button"
+                aria-label={t('exceptions.filters.clear')}
+                onClick={() => setExceptionNotice(null)}
+                className="rounded p-0.5 hover:bg-card/50"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+          )}
+
           {rptQuery.isError ? (
             <ServiceFallbackBanner
               message={t('exceptions.stuckOrReconcile.fallback')}
@@ -774,7 +801,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
           ) : (
             <div className="space-y-2.5">
               {(rptQuery.data?.data ?? []).map((item) => (
-                <article key={item.exceptionId} className="space-y-1.5 rounded-lg border border-border p-3.5 text-sm">
+                <article key={item.exceptionId} className="space-y-2 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs">{item.type}</span>
@@ -783,15 +810,99 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                     <span className="text-xs text-muted-foreground tabular-nums">{formatDateTime(item.createdAt)}</span>
                   </div>
                   <p>{item.summary}</p>
-                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {item.entityType}: <CopyableId value={item.entityId} label={item.entityType} />
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                      {item.entityType}:{' '}
+                      <CopyableId
+                        value={item.entityId}
+                        display={item.entityId.slice(0, 8) + '…'}
+                        label={item.entityType}
+                      />
+                    </p>
+                    {isAdmin && item.status === 'OPEN' && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {item.entityType.toLowerCase() === 'order' && (
+                          <>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => setExceptionTarget({ item, action: 'INQUIRE_PAYMENT' })}
+                            >
+                              {t('exceptions.stuckOrReconcile.actions.inquirePayment')}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="destructive-outline"
+                              onClick={() => setExceptionTarget({ item, action: 'CANCEL_EXPIRED' })}
+                            >
+                              {t('exceptions.stuckOrReconcile.actions.cancelExpired')}
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="secondary"
+                          onClick={() => setExceptionTarget({ item, action: 'MARK_RESOLVED' })}
+                        >
+                          {t('exceptions.stuckOrReconcile.actions.markResolved')}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
           )}
         </section>
       )}
+
+      <AuditReasonDialog
+        open={exceptionTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setExceptionTarget(null)
+        }}
+        variant={exceptionTarget?.action === 'CANCEL_EXPIRED' ? 'destructive' : 'default'}
+        title={
+          exceptionTarget?.action === 'INQUIRE_PAYMENT'
+            ? t('exceptions.stuckOrReconcile.actions.inquireTitle')
+            : exceptionTarget?.action === 'CANCEL_EXPIRED'
+              ? t('exceptions.stuckOrReconcile.actions.cancelTitle')
+              : t('exceptions.stuckOrReconcile.actions.resolveTitle')
+        }
+        description={
+          exceptionTarget
+            ? t(
+                exceptionTarget.action === 'INQUIRE_PAYMENT'
+                  ? 'exceptions.stuckOrReconcile.actions.inquireDesc'
+                  : exceptionTarget.action === 'CANCEL_EXPIRED'
+                    ? 'exceptions.stuckOrReconcile.actions.cancelDesc'
+                    : 'exceptions.stuckOrReconcile.actions.resolveDesc',
+                { entity: `${exceptionTarget.item.entityType} ${exceptionTarget.item.entityId.slice(0, 8)}` },
+              )
+            : ''
+        }
+        confirmLabel={t('exceptions.stuckOrReconcile.actions.confirm')}
+        minLength={10}
+        onConfirm={async (reason) => {
+          if (!exceptionTarget) return
+          try {
+            const res = await executeRptExceptionAction(exceptionTarget.item.exceptionId, {
+              action: exceptionTarget.action,
+              reason,
+            })
+            setExceptionNotice({ kind: 'success', message: res.message })
+            await queryClient.invalidateQueries({ queryKey: paymentShippingKeys.all })
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : t('exceptions.stuckOrReconcile.actions.errorFallback')
+            setExceptionNotice({ kind: 'error', message })
+            throw error
+          }
+        }}
+      />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, CircleCheck, PackageSearch, RotateCw, Search, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, ExternalLink, PackageSearch, RotateCw, Search, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/errors'
@@ -7,6 +7,7 @@ import { AuditReasonDialog, CopyableId, ProductImage } from '@/components/shared
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { apiAdminListShops, sellerShopKeys } from '@/features/seller-shop/api'
 import { formatVnd } from '@/lib/format'
 import {
   apiAdminDecideProduct,
@@ -45,6 +46,19 @@ export function AdminProductModerationPage() {
     queryKey: catalogKeys.adminCategories,
     queryFn: apiAdminListCategories,
   })
+  const shopsQuery = useQuery({
+    queryKey: sellerShopKeys.adminShopList({ page: 1, pageSize: 100 }),
+    queryFn: () => apiAdminListShops({ page: 1, pageSize: 100 }),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const shopNames = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const s of shopsQuery.data?.data ?? []) {
+      map.set(s.shopId.toLowerCase(), s.name)
+    }
+    return map
+  }, [shopsQuery.data])
   const queueQuery = useQuery({
     queryKey: catalogKeys.adminReviewQueue({ page, pageSize: 20 }),
     queryFn: () => apiAdminListReviewQueue({ page, pageSize: 20 }),
@@ -221,7 +235,7 @@ export function AdminProductModerationPage() {
               {queueItems.map((item) => (
                   <li key={item.productId} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 flex-1 gap-3">
-                      <div className="size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
+                      <div className="size-14 aspect-square shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                         <ProductImage
                           imageRef={item.images?.[0]}
                           alt={item.name}
@@ -233,14 +247,30 @@ export function AdminProductModerationPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-semibold text-foreground">{item.name}</h2>
                           <StatusBadge status={item.status} />
-                          <CopyableId value={item.productId} label="ID" />
+                          <CopyableId value={item.productId} display={item.productId.slice(0, 8) + '…'} label="ID" />
+                          <a
+                            href={`/products/${item.productId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                          >
+                            <ExternalLink aria-hidden="true" className="size-3.5" />
+                            {t('adminModeration.viewPublic')}
+                          </a>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                           <span>
                             {t('adminModeration.categoryLabel')}: {findCategoryName(categories, item.categoryId)}
                           </span>
                           <span className="flex items-center gap-1">
-                            {t('adminModeration.shopLabel')}: <CopyableId value={item.shopId} label="Shop" />
+                            {t('adminModeration.shopLabel')}:{' '}
+                            {shopNames.get(item.shopId.toLowerCase()) ? (
+                              <span className="font-medium text-foreground">
+                                {shopNames.get(item.shopId.toLowerCase())}
+                              </span>
+                            ) : (
+                              <CopyableId value={item.shopId} display={item.shopId.slice(0, 8) + '…'} label="Shop" />
+                            )}
                           </span>
                           <span className="font-medium text-foreground tabular-nums">
                             {item.minPrice === item.maxPrice
@@ -351,7 +381,7 @@ export function AdminProductModerationPage() {
               {activeItems.map((item) => (
                 <li key={item.productId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="size-12 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+                    <div className="size-14 aspect-square shrink-0 overflow-hidden rounded-md border border-border bg-muted">
                       <ProductImage
                         imageRef={item.images?.[0]}
                         alt={item.name}
@@ -362,10 +392,26 @@ export function AdminProductModerationPage() {
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-foreground">{item.name}</span>
-                        <CopyableId value={item.productId} label="ID" />
+                        <CopyableId value={item.productId} display={item.productId.slice(0, 8) + '…'} label="ID" />
+                        <a
+                          href={`/products/${item.productId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                        >
+                          <ExternalLink aria-hidden="true" className="size-3.5" />
+                          {t('adminModeration.viewPublic')}
+                        </a>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {findCategoryName(categories, item.categoryId)} ·{' '}
+                        {shopNames.get(item.shopId.toLowerCase()) ? (
+                          <span className="font-medium text-foreground">
+                            {shopNames.get(item.shopId.toLowerCase())}
+                          </span>
+                        ) : (
+                          item.shopId.slice(0, 8) + '…'
+                        )}{' '}
+                        · {findCategoryName(categories, item.categoryId)} ·{' '}
                         <span className="font-medium text-foreground tabular-nums">{formatVnd(item.minPrice)}</span>
                       </p>
                     </div>

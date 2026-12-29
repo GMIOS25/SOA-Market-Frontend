@@ -626,6 +626,8 @@ export interface operations {
                 orderId?: string;
                 /** @description Lọc theo UUID gói đơn hàng nhà bán */
                 sellerOrderId?: string;
+                /** @description Tìm theo mã khiếu nại, mô tả hoặc UUID đơn/gói/người mua/gian hàng */
+                q?: string;
                 /** @description Chỉ lấy các khiếu nại đã quá hạn xử lý */
                 overdue?: boolean;
                 /** @description Thời điểm tạo từ (RFC3339) */
@@ -956,6 +958,8 @@ export interface operations {
                 priority?: string;
                 /** @description Lọc theo loại vấn đề */
                 type?: string;
+                /** @description Tìm theo mã khiếu nại, mô tả hoặc UUID đơn/gói/người mua/gian hàng */
+                q?: string;
                 /** @description Chỉ lấy các khiếu nại có cờ unverified_flag */
                 unverifiedOnly?: boolean;
                 /** @description Chỉ lấy các khiếu nại đã quá hạn SLA */

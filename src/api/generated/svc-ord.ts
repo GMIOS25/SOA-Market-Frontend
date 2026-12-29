@@ -20,6 +20,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/v1/orders/{id}/cancel-expired": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** API nội bộ hủy đơn quá hạn sau khi bắt buộc tra soát thanh toán (HMAC-SHA256, BR-ORD-05) */
+        post: operations["internal-cancel-expired-order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/orders/{id}/reconcile-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** API nội bộ tra soát thanh toán cho đơn kẹt (HMAC-SHA256, BR-ORD-05) */
+        post: operations["internal-reconcile-order-payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/v1/seller-orders/{id}": {
         parameters: {
             query?: never;
@@ -659,6 +693,20 @@ export interface components {
             field: string;
             reason: string;
         };
+        InternalOrderActionResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/InternalOrderActionResult.json
+             */
+            readonly $schema?: string;
+            message: string;
+            orderCode: string;
+            orderId: string;
+            outcome: string;
+            paymentStatus?: string;
+            status: string;
+        };
         InternalOrderDetailView: {
             /**
              * Format: uri
@@ -985,6 +1033,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InternalOrderDetailView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "internal-cancel-expired-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID đơn hàng tổng (orderId) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalOrderActionResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "internal-reconcile-order-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID đơn hàng tổng (orderId) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalOrderActionResult"];
                 };
             };
             /** @description Error */

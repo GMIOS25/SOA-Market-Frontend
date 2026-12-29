@@ -10,6 +10,7 @@ import type { Role } from '@/lib/auth/roles'
 import { apiAdminListShops } from '@/features/seller-shop/api'
 import { clearAuthSession, setAuthSession } from '@/lib/auth/session'
 import {
+  executeRptExceptionAction,
   listAdminPayables,
   listAdminPayments,
   listAdminRefunds,
@@ -35,6 +36,7 @@ vi.mock('./api', async () => {
     listFailedShipments: vi.fn(),
     retryShipment: vi.fn(),
     listRptExceptions: vi.fn(),
+    executeRptExceptionAction: vi.fn(),
   }
 })
 
@@ -411,5 +413,66 @@ describe('AdminExceptionsPage (T5-09)', () => {
     expect(screen.queryByRole('tab', { name: 'Khoản phải trả nhà bán' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Xác nhận hoàn tiền thủ công' })).toBeNull()
     expect(listAdminPayables).not.toHaveBeenCalled()
+  })
+
+  it('shows stuck-order remediation actions with AuditReasonDialog only for ADMINISTRATOR', async () => {
+    setupDefaultMocks()
+    const excId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+    vi.mocked(listRptExceptions).mockResolvedValue({
+      data: [
+        {
+          exceptionId: excId,
+          type: 'STUCK_ORDER',
+          entityType: 'Order',
+          entityId: orderId,
+          summary: 'Đơn hàng quá hạn T_PAY chưa đối soát',
+          status: 'OPEN',
+          createdAt: '2026-12-25T05:00:00Z',
+        },
+      ],
+      pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
+      syncedAt: '2026-12-25T05:05:00Z',
+    })
+    vi.mocked(executeRptExceptionAction).mockResolvedValue({
+      exception: {
+        exceptionId: excId,
+        type: 'STUCK_ORDER',
+        entityType: 'Order',
+        entityId: orderId,
+        summary: 'Đơn hàng quá hạn T_PAY chưa đối soát',
+        status: 'RESOLVED',
+        createdAt: '2026-12-25T05:00:00Z',
+        updatedAt: '2026-12-25T05:10:00Z',
+      },
+      action: 'INQUIRE_PAYMENT',
+      resolved: true,
+      message: 'Phát hiện đã thu tiền tại cổng thanh toán — đã đồng bộ đơn hàng sang PAID.',
+    })
+
+    // CS cannot see action buttons
+    mountPage(['CS'])
+    fireEvent.click(screen.getByRole('tab', { name: /Đơn kẹt & đối soát sàn/ }))
+    expect(await screen.findByText('Đơn hàng quá hạn T_PAY chưa đối soát')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Tra soát thanh toán' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hủy đơn quá hạn' })).toBeNull()
+    cleanup()
+
+    // ADMINISTRATOR can trigger INQUIRE_PAYMENT with reason >= 10 chars
+    mountPage(['ADMINISTRATOR'])
+    fireEvent.click(screen.getByRole('tab', { name: /Đơn kẹt & đối soát sàn/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tra soát thanh toán' }))
+    fireEvent.change(await screen.findByLabelText(/Lý do/), {
+      target: { value: 'Tra soát thanh toán với VNPay theo báo cáo đối soát' },
+    })
+    const confirmBtn = screen.getByRole('button', { name: 'Xác nhận thực thi' })
+    await waitFor(() => expect((confirmBtn as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(confirmBtn)
+    await waitFor(() =>
+      expect(executeRptExceptionAction).toHaveBeenCalledWith(excId, {
+        action: 'INQUIRE_PAYMENT',
+        reason: 'Tra soát thanh toán với VNPay theo báo cáo đối soát',
+      }),
+    )
+    expect(await screen.findByText(/đã đồng bộ đơn hàng sang PAID/)).toBeTruthy()
   })
 })

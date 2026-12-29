@@ -213,7 +213,20 @@
       "type": "Loại ngoại lệ",
       "entity": "Đối tượng",
       "summary": "Mô tả",
-      "createdAt": "Phát hiện lúc"
+      "createdAt": "Phát hiện lúc",
+      "actions": {
+        "inquirePayment": "Tra soát thanh toán",
+        "cancelExpired": "Hủy đơn quá hạn",
+        "markResolved": "Đánh dấu đã xử lý",
+        "inquireTitle": "Tra soát thanh toán đơn kẹt",
+        "inquireDesc": "Gọi cổng thanh toán kiểm tra giao dịch thực tế cho {{entity}}. Nếu đã thu tiền, hệ thống tự động đồng bộ sang PAID.",
+        "cancelTitle": "Hủy đơn hàng quá hạn thanh toán",
+        "cancelDesc": "Hệ thống sẽ tra soát cổng thanh toán trước (BR-ORD-05). Nếu chưa thu tiền sẽ hủy đơn và nhả giữ chỗ; nếu đã thu tiền sẽ đồng bộ sang PAID.",
+        "resolveTitle": "Đánh dấu ngoại lệ đã xử lý",
+        "resolveDesc": "Xác nhận bạn đã kiểm tra và đóng ngoại lệ {{entity}} này. Thao tác được ghi bất biến vào nhật ký kiểm toán.",
+        "confirm": "Xác nhận thực thi",
+        "errorFallback": "Không thể thực thi thao tác xử lý ngoại lệ. Ngoại lệ vẫn giữ nguyên trạng thái OPEN."
+      }
     },
     "manualModal": {
       "title": "Xác nhận đã hoàn tiền thủ công",

@@ -1,7 +1,7 @@
 import { authFetch } from '@/api/auth-fetch'
 import { createApiClient } from '@/api/client'
 import { networkError, toApiError, unwrap } from '@/api/errors'
-import type { SvcOrd, SvcPay, SvcShp } from '@/api/generated'
+import type { SvcOrd, SvcPay, SvcRpt, SvcShp } from '@/api/generated'
 import { env } from '@/lib/env'
 
 type OrdPathsWithRetry = SvcOrd.paths & {
@@ -20,6 +20,7 @@ type OrdPathsWithRetry = SvcOrd.paths & {
 const ord = createApiClient<OrdPathsWithRetry>()
 const pay = createApiClient<SvcPay.paths>()
 const shp = createApiClient<SvcShp.paths>()
+const rpt = createApiClient<SvcRpt.paths>()
 
 export type Shipment = SvcShp.components['schemas']['Shipment']
 export type TrackingEvent = SvcShp.components['schemas']['TrackingEvent']
@@ -88,6 +89,19 @@ export type RptExceptionsResponse = {
   data: RptExceptionItem[]
   pagination?: PaginationMeta
   syncedAt?: string | null
+}
+
+export type ExceptionActionType = SvcRpt.components['schemas']['ExecuteExceptionActionInputBody']['action']
+export type ExceptionActionInput = SvcRpt.components['schemas']['ExecuteExceptionActionInputBody']
+export type ExceptionActionResult = SvcRpt.components['schemas']['ExceptionActionResult']
+
+export function executeRptExceptionAction(exceptionId: string, body: ExceptionActionInput) {
+  return unwrap(
+    rpt.POST('/v1/admin/exceptions/{id}/actions', {
+      params: { path: { id: exceptionId } },
+      body,
+    }),
+  )
 }
 
 export const paymentShippingKeys = {

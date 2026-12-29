@@ -371,6 +371,7 @@
     "shopLabel": "Gian hàng",
     "categoryLabel": "Danh mục",
     "priceLabel": "Khoảng giá",
+    "viewPublic": "Xem trang công khai",
     "skuPreview": "{{sku}} ({{weight}} g — {{price}})",
     "moderationReasonLabel": "Ghi chú kiểm duyệt",
     "approveButton": "Phê duyệt",

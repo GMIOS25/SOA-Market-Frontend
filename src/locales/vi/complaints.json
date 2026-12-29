@@ -398,6 +398,7 @@
     },
     "filters": {
       "label": "Bộ lọc hàng chờ khiếu nại",
+      "searchPlaceholder": "Tìm mã khiếu nại, mô tả hoặc UUID đơn/gói/người mua/shop...",
       "priorityLabel": "Mức độ ưu tiên",
       "allPriorities": "Tất cả mức ưu tiên",
       "statusLabel": "Trạng thái",

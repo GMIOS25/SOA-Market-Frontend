@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
   CircleDollarSign,
+  Download,
   RotateCcw,
   Search,
   ShoppingBag,
@@ -16,6 +17,7 @@ import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/compone
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { exportRowsToCsv } from '@/lib/csv-export'
 import { formatNumber, formatVnd } from '@/lib/format'
 import {
   adminReportsKeys,
@@ -41,6 +43,7 @@ export function AdminDashboardPage() {
   const [anomalyOnly, setAnomalyOnly] = useState(false)
   const [sort, setSort] = useState<SortKey>('anomalies')
   const [page, setPage] = useState(1)
+  const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const rangeValid = !range.from || !range.to || range.from <= range.to
 
@@ -75,6 +78,24 @@ export function AdminDashboardPage() {
     setPage(1)
   }
 
+  function handleExportCsv() {
+    setExportWarning(null)
+    const res = exportRowsToCsv({
+      filename: `bao-cao-tong-quan-${range.from}-${range.to}.csv`,
+      columns: [
+        { header: 'Ngày', value: (d) => d.date },
+        { header: 'Số đơn hàng', value: (d) => d.ordersCount },
+        { header: 'GMV (VND)', value: (d) => d.gmvTotal },
+        { header: 'Đơn hủy', value: (d) => d.cancelledCount },
+        { header: 'Hoàn tiền (VND)', value: (d) => d.refundTotal },
+      ],
+      rows: daily,
+    })
+    if (res.status === 'too_large') {
+      setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-start lg:justify-between">
@@ -83,17 +104,28 @@ export function AdminDashboardPage() {
           <p className="mt-1 text-sm text-muted-foreground">{t('dashboard.subtitle')}</p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          <SyncTimestampBadge
-            syncedAt={overviewQuery.data?.syncedAt ?? sellersQuery.data?.syncedAt ?? null}
-            onRefresh={() => {
-              void overviewQuery.refetch()
-              void sellersQuery.refetch()
-            }}
-            isRefreshing={overviewQuery.isFetching || sellersQuery.isFetching}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="xs" variant="outline" disabled={daily.length === 0} onClick={handleExportCsv}>
+              <Download aria-hidden="true" className="size-3.5" />
+              {t('common.exportCsv')}
+            </Button>
+            <SyncTimestampBadge
+              syncedAt={overviewQuery.data?.syncedAt ?? sellersQuery.data?.syncedAt ?? null}
+              onRefresh={() => {
+                void overviewQuery.refetch()
+                void sellersQuery.refetch()
+              }}
+              isRefreshing={overviewQuery.isFetching || sellersQuery.isFetching}
+            />
+          </div>
           <DateRangeFilter from={range.from} to={range.to} onChange={setRange} />
         </div>
       </header>
+      {exportWarning && (
+        <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
+          {exportWarning}
+        </p>
+      )}
 
       {/* Khối tổng quan KPI & biểu đồ */}
       {overviewQuery.isError ? (

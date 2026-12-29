@@ -359,3 +359,19 @@ export function resolveCategoryIcon(category: CategoryIconInput): CategoryIconMa
 
   return { icon: FALLBACK_CATEGORY_ICON, key: 'fallback', isFallback: true }
 }
+
+/** Danh sách biểu tượng để chọn trong form Quản lý danh mục (/admin/categories, REQ-QOL-018). */
+export const CATEGORY_ICON_OPTIONS: readonly IconEntry[] = Object.values(ICONS)
+
+/** Tự sinh slug tiếng Việt thân thiện URL từ tên danh mục (khớp quy tắc backend SVC-PRD). */
+export function slugifyCategoryName(value: string): string {
+  return value
+    .replace(/[đĐ]/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 160)
+    .replace(/-+$/g, '')
+}

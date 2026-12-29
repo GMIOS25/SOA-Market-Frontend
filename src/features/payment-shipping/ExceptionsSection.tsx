@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClockAlert,
   CreditCard,
+  Download,
   Inbox,
   PackageX,
   RefreshCw,
@@ -20,6 +21,7 @@ import { AuditReasonDialog, CopyableId, ServiceFallbackBanner, SyncTimestampBadg
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { exportRowsToCsv } from '@/lib/csv-export'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
 import type { StatusTone } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -759,11 +761,45 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
         <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">{t('exceptions.stuckOrReconcile.heading')}</h2>
-            <SyncTimestampBadge
-              syncedAt={rptQuery.data?.syncedAt ?? null}
-              onRefresh={() => void rptQuery.refetch()}
-              isRefreshing={rptQuery.isFetching}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={(rptQuery.data?.data ?? []).length === 0}
+                onClick={() => {
+                  const rows = rptQuery.data?.data ?? []
+                  const res = exportRowsToCsv({
+                    filename: 'ngoai-le-don-ket.csv',
+                    totalCount: rptQuery.data?.pagination?.totalItems,
+                    columns: [
+                      { header: 'Exception ID', value: (item) => item.exceptionId },
+                      { header: 'Loại', value: (item) => item.type },
+                      { header: 'Trạng thái', value: (item) => item.status },
+                      { header: 'Loại đối tượng', value: (item) => item.entityType },
+                      { header: 'Mã đối tượng', value: (item) => item.entityId },
+                      { header: 'Mô tả', value: (item) => item.summary },
+                      { header: 'Phát hiện lúc', value: (item) => item.createdAt },
+                    ],
+                    rows,
+                  })
+                  if (res.status === 'too_large') {
+                    setExceptionNotice({
+                      kind: 'error',
+                      message: `Số lượng bản ghi vượt quá ${res.maxRows} dòng. Vui lòng thu hẹp bộ lọc.`,
+                    })
+                  }
+                }}
+              >
+                <Download aria-hidden="true" className="size-3.5" />
+                Xuất CSV
+              </Button>
+              <SyncTimestampBadge
+                syncedAt={rptQuery.data?.syncedAt ?? null}
+                onRefresh={() => void rptQuery.refetch()}
+                isRefreshing={rptQuery.isFetching}
+              />
+            </div>
           </div>
 
           {exceptionNotice && (

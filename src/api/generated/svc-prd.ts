@@ -392,10 +392,12 @@ export interface components {
             readonly $schema?: string;
             categoryId: string;
             children: components["schemas"]["Category"][] | null;
+            icon?: string;
             /** Format: int32 */
             level: number;
             name: string;
             parentId?: string;
+            slug?: string;
             /** Format: int32 */
             sortOrder: number;
             status: string;
@@ -407,6 +409,8 @@ export interface components {
              * @example https://example.com/schemas/CategoryBody.json
              */
             readonly $schema?: string;
+            /** @description Khóa biểu tượng danh mục (tùy chọn, REQ-QOL-018) */
+            icon?: string;
             /**
              * Format: int64
              * @description Cấp danh mục; phải khớp với danh mục cha
@@ -420,6 +424,8 @@ export interface components {
              * @description Mã danh mục cha (bỏ trống nếu là danh mục cấp 1)
              */
             parentId?: string;
+            /** @description Đường dẫn thân thiện (tự sinh từ tên nếu bỏ trống) */
+            slug?: string;
             /**
              * Format: int32
              * @description Thứ tự sắp xếp

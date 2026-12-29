@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, FolderTree, Pencil, Plus, RotateCw, Trash2, TriangleAlert } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { CircleCheck, FolderTree, Pencil, Plus, RotateCw, Search, Trash2, TriangleAlert } from 'lucide-react'
+import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,6 +22,7 @@ import {
   catalogKeys,
   type Category,
 } from '../api'
+import { CATEGORY_ICON_OPTIONS, resolveCategoryIcon, slugifyCategoryName } from '../category-icons'
 import { textFieldClass } from '../components/form-field'
 
 type FormState = {
@@ -32,6 +33,8 @@ type FormState = {
   name: string
   sortOrder: string
   status: 'VISIBLE' | 'HIDDEN'
+  icon: string
+  slug: string
 }
 
 /** A5 `/admin/categories` — quản lý cây danh mục tối đa 2 cấp (FR-PRD-005). */
@@ -48,6 +51,7 @@ export function AdminCategoriesPage() {
   const [formState, setFormState] = useState<FormState | null>(null)
   const [formError, setFormError] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null)
+  const [searchText, setSearchText] = useState('')
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null)
 
   async function invalidateCategories() {
@@ -66,6 +70,8 @@ export function AdminCategoriesPage() {
         ...(state.level === 2 && state.parentId ? { parentId: state.parentId } : {}),
         sortOrder: Number.isFinite(sortOrder) ? Math.trunc(sortOrder) : 0,
         status: state.status,
+        ...(state.icon.trim() ? { icon: state.icon.trim() } : {}),
+        ...(state.slug.trim() ? { slug: state.slug.trim() } : {}),
       }
       if (state.mode === 'edit' && state.categoryId) {
         return apiAdminUpdateCategory(state.categoryId, body)
@@ -96,6 +102,8 @@ export function AdminCategoriesPage() {
         ...(cat.parentId ? { parentId: cat.parentId } : {}),
         sortOrder: cat.sortOrder,
         status: cat.status === 'VISIBLE' ? 'HIDDEN' : 'VISIBLE',
+        ...(cat.icon ? { icon: cat.icon } : {}),
+        ...(cat.slug ? { slug: cat.slug } : {}),
       }),
     onSuccess: (saved) => {
       setNotice({ kind: 'success', message: t('adminCategories.updatedSuccess', { name: saved.name }) })
@@ -121,7 +129,7 @@ export function AdminCategoriesPage() {
 
   function openCreateRoot() {
     setFormError('')
-    setFormState({ mode: 'create', level: 1, parentId: '', name: '', sortOrder: '0', status: 'VISIBLE' })
+    setFormState({ mode: 'create', level: 1, parentId: '', name: '', sortOrder: '0', status: 'VISIBLE', icon: '', slug: '' })
   }
 
   function openCreateChild(parent: Category) {
@@ -133,6 +141,8 @@ export function AdminCategoriesPage() {
       name: '',
       sortOrder: '0',
       status: 'VISIBLE',
+      icon: '',
+      slug: '',
     })
   }
 
@@ -146,6 +156,8 @@ export function AdminCategoriesPage() {
       name: cat.name,
       sortOrder: String(cat.sortOrder),
       status: cat.status === 'HIDDEN' ? 'HIDDEN' : 'VISIBLE',
+      icon: cat.icon ?? '',
+      slug: cat.slug ?? '',
     })
   }
 
@@ -156,7 +168,27 @@ export function AdminCategoriesPage() {
     saveMutation.mutate(formState)
   }
 
-  const tree = categoriesQuery.data ?? []
+  const tree = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data])
+  const filteredTree = useMemo(() => {
+    const q = searchText.trim().toLowerCase()
+    if (!q) return tree
+    const results: Category[] = []
+    for (const parent of tree) {
+      const parentMatches =
+        parent.name.toLowerCase().includes(q) || (parent.slug ?? '').toLowerCase().includes(q)
+      const matchingChildren = (parent.children ?? []).filter(
+        (child) => child.name.toLowerCase().includes(q) || (child.slug ?? '').toLowerCase().includes(q),
+      )
+      if (parentMatches) {
+        results.push(parent)
+      } else if (matchingChildren.length > 0) {
+        results.push({ ...parent, children: matchingChildren })
+      }
+    }
+    return results
+  }, [searchText, tree])
+  const previewIconMatch = formState ? resolveCategoryIcon({ name: formState.name, icon: formState.icon || undefined, slug: formState.slug || undefined }) : null
+  const PreviewIcon = previewIconMatch?.icon
 
   return (
     <div className="flex flex-col gap-5">
@@ -214,14 +246,44 @@ export function AdminCategoriesPage() {
       )}
 
       {!categoriesQuery.isPending && !categoriesQuery.isError && tree.length > 0 && (
+        <div className="relative max-w-sm">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="search"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            aria-label={t('adminCategories.searchPlaceholder')}
+            placeholder={t('adminCategories.searchPlaceholder')}
+            className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          />
+        </div>
+      )}
+
+      {!categoriesQuery.isPending && !categoriesQuery.isError && tree.length > 0 && filteredTree.length === 0 && (
+        <div className="rounded-lg border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+          {t('adminCategories.emptySearch')}
+        </div>
+      )}
+
+      {!categoriesQuery.isPending && !categoriesQuery.isError && filteredTree.length > 0 && (
         <ul className="flex flex-col gap-3">
-          {tree.map((parent) => {
+          {filteredTree.map((parent) => {
             const children = parent.children ?? []
+            const ParentIcon = resolveCategoryIcon(parent).icon
             return (
               <li key={parent.categoryId} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
+                    <ParentIcon aria-hidden="true" className="size-4 text-primary" />
                     <span className="font-semibold text-foreground">{parent.name}</span>
+                    {parent.slug && (
+                      <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                        /{parent.slug}
+                      </span>
+                    )}
                     <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                       {t('adminCategories.levelLabel', { level: parent.level })}
                     </span>
@@ -257,13 +319,21 @@ export function AdminCategoriesPage() {
 
                 {children.length > 0 && (
                   <ul className="mt-3 space-y-2 border-l-2 border-border pl-4">
-                    {children.map((child) => (
+                    {children.map((child) => {
+                      const ChildIcon = resolveCategoryIcon(child).icon
+                      return (
                       <li
                         key={child.categoryId}
                         className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 py-2"
                       >
                         <div className="flex flex-wrap items-center gap-2">
+                          <ChildIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
                           <span className="text-sm font-medium text-foreground">{child.name}</span>
+                          {child.slug && (
+                            <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                              /{child.slug}
+                            </span>
+                          )}
                           <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                             {t('adminCategories.levelLabel', { level: child.level })}
                           </span>
@@ -290,7 +360,8 @@ export function AdminCategoriesPage() {
                           </Button>
                         </div>
                       </li>
-                    ))}
+                      )
+                    })}
                   </ul>
                 )}
               </li>
@@ -342,6 +413,43 @@ export function AdminCategoriesPage() {
                 onChange={(event) => setFormState((prev) => (prev ? { ...prev, name: event.target.value } : prev))}
                 className={textFieldClass}
               />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor={`${fieldId}-icon`}>{t('adminCategories.iconLabel')}</Label>
+                <div className="flex items-center gap-2">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40">
+                    {PreviewIcon && <PreviewIcon aria-hidden="true" className="size-4 text-primary" />}
+                  </span>
+                  <select
+                    id={`${fieldId}-icon`}
+                    value={formState?.icon ?? ''}
+                    onChange={(event) => setFormState((prev) => (prev ? { ...prev, icon: event.target.value } : prev))}
+                    className={textFieldClass}
+                  >
+                    <option value="">{t('adminCategories.iconAutoOption')}</option>
+                    {CATEGORY_ICON_OPTIONS.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.key}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor={`${fieldId}-slug`}>{t('adminCategories.slugLabel')}</Label>
+                <input
+                  id={`${fieldId}-slug`}
+                  type="text"
+                  maxLength={160}
+                  value={formState?.slug ?? ''}
+                  placeholder={formState?.name ? slugifyCategoryName(formState.name) : t('adminCategories.slugAutoHint')}
+                  onChange={(event) => setFormState((prev) => (prev ? { ...prev, slug: event.target.value } : prev))}
+                  className={textFieldClass}
+                />
+              </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">

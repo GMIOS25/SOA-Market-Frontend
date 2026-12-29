@@ -24,12 +24,17 @@ import { resolveCategoryNamesFromTree } from '../use-category-names'
 
 type ModerationTab = 'queue' | 'active'
 
-type DecisionTarget = {
-  decision: 'REJECT' | 'TAKEDOWN'
-  productId: string
-  name: string
-  version: number
-}
+type DecisionTarget =
+  | {
+      decision: 'REJECT' | 'TAKEDOWN'
+      productId: string
+      name: string
+      version: number
+    }
+  | {
+      decision: 'BULK_REJECT' | 'BULK_TAKEDOWN'
+      items: Array<{ productId: string; name: string; version?: number }>
+    }
 
 /** A6 `/admin/moderation/products` — hàng chờ kiểm duyệt & gỡ sản phẩm đang bán (FR-PRD-009). */
 export function AdminProductModerationPage() {
@@ -41,6 +46,7 @@ export function AdminProductModerationPage() {
   const [activeSearchText, setActiveSearchText] = useState('')
   const [decisionTarget, setDecisionTarget] = useState<DecisionTarget | null>(null)
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; message: string; isConflict?: boolean } | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const categoriesQuery = useQuery({
     queryKey: catalogKeys.adminCategories,
@@ -103,6 +109,31 @@ export function AdminProductModerationPage() {
 
   async function confirmReasonDecision(reason: string) {
     if (!decisionTarget) return
+    if ('items' in decisionTarget) {
+      const target = decisionTarget
+      const results = await Promise.allSettled(
+        target.items.map(async (item) => {
+          const version =
+            typeof item.version === 'number'
+              ? item.version
+              : (await apiGetProduct(item.productId)).version
+          return apiAdminDecideProduct(item.productId, {
+            decision: target.decision === 'BULK_REJECT' ? 'REJECT' : 'TAKEDOWN',
+            version,
+            reason,
+          })
+        }),
+      )
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length
+      const failed = results.length - succeeded
+      setNotice({
+        kind: failed > 0 ? 'error' : 'success',
+        message: t('adminModeration.bulkResult', { succeeded, total: results.length, failed }),
+      })
+      setSelectedIds([])
+      await refreshAll()
+      return
+    }
     try {
       const updated = await apiAdminDecideProduct(decisionTarget.productId, {
         decision: decisionTarget.decision,
@@ -124,6 +155,24 @@ export function AdminProductModerationPage() {
       }
       throw error
     }
+  }
+
+  async function handleBulkApprove(items: Product[]) {
+    const results = await Promise.allSettled(
+      items.map((item) => apiAdminDecideProduct(item.productId, { decision: 'APPROVE', version: item.version })),
+    )
+    const succeeded = results.filter((r) => r.status === 'fulfilled').length
+    const failed = results.length - succeeded
+    setNotice({
+      kind: failed > 0 ? 'error' : 'success',
+      message: t('adminModeration.bulkResult', { succeeded, total: results.length, failed }),
+    })
+    setSelectedIds([])
+    await refreshAll()
+  }
+
+  function toggleSelected(productId: string) {
+    setSelectedIds((prev) => (prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]))
   }
 
   async function openTakedownForSummary(summary: ProductSummary) {
@@ -148,6 +197,8 @@ export function AdminProductModerationPage() {
   const queueItems = queueQuery.data?.data ?? []
   const queuePagination = queueQuery.data?.pagination
   const activeItems = activeProductsQuery.data?.data ?? []
+  const selectedQueueItems = queueItems.filter((item) => selectedIds.includes(item.productId))
+  const selectedActiveItems = activeItems.filter((item) => selectedIds.includes(item.productId))
 
   return (
     <div className="flex flex-col gap-5">
@@ -189,7 +240,10 @@ export function AdminProductModerationPage() {
           aria-selected={tab === 'queue'}
           variant={tab === 'queue' ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setTab('queue')}
+          onClick={() => {
+            setTab('queue')
+            setSelectedIds([])
+          }}
         >
           {t('adminModeration.tabs.queue')}
         </Button>
@@ -199,7 +253,10 @@ export function AdminProductModerationPage() {
           aria-selected={tab === 'active'}
           variant={tab === 'active' ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setTab('active')}
+          onClick={() => {
+            setTab('active')
+            setSelectedIds([])
+          }}
         >
           {t('adminModeration.tabs.active')}
         </Button>
@@ -231,10 +288,61 @@ export function AdminProductModerationPage() {
           )}
 
           {!queueQuery.isPending && !queueQuery.isError && queueItems.length > 0 && (
+            <>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3.5 py-2 text-xs">
+              <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={selectedQueueItems.length === queueItems.length}
+                  onChange={(event) =>
+                    setSelectedIds(event.target.checked ? queueItems.map((i) => i.productId) : [])
+                  }
+                  className="size-4 rounded border-input"
+                />
+                {t('adminModeration.selectAll')}
+              </label>
+              {selectedQueueItems.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-primary">
+                    {t('adminModeration.selectedCount', { count: selectedQueueItems.length })}
+                  </span>
+                  <Button type="button" size="xs" onClick={() => void handleBulkApprove(selectedQueueItems)}>
+                    {t('adminModeration.bulkApprove')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="destructive"
+                    onClick={() =>
+                      setDecisionTarget({
+                        decision: 'BULK_REJECT',
+                        items: selectedQueueItems.map((i) => ({
+                          productId: i.productId,
+                          name: i.name,
+                          version: i.version,
+                        })),
+                      })
+                    }
+                  >
+                    {t('adminModeration.bulkReject')}
+                  </Button>
+                  <Button type="button" size="xs" variant="ghost" onClick={() => setSelectedIds([])}>
+                    {t('adminModeration.bulkClear')}
+                  </Button>
+                </div>
+              )}
+            </div>
             <ul className="flex flex-col gap-3">
               {queueItems.map((item) => (
                   <li key={item.productId} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 flex-1 gap-3">
+                      <input
+                        type="checkbox"
+                        aria-label={t('adminModeration.selectProduct', { name: item.name })}
+                        checked={selectedIds.includes(item.productId)}
+                        onChange={() => toggleSelected(item.productId)}
+                        className="mt-1 size-4 shrink-0 rounded border-input"
+                      />
                       <div className="size-14 aspect-square shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                         <ProductImage
                           imageRef={item.images?.[0]}
@@ -325,6 +433,7 @@ export function AdminProductModerationPage() {
                   </li>
               ))}
             </ul>
+            </>
           )}
 
           {queuePagination && queuePagination.totalPages > 1 && (
@@ -377,10 +486,54 @@ export function AdminProductModerationPage() {
           )}
 
           {!activeProductsQuery.isPending && !activeProductsQuery.isError && activeItems.length > 0 && (
+            <>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3.5 py-2 text-xs">
+              <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={selectedActiveItems.length === activeItems.length}
+                  onChange={(event) =>
+                    setSelectedIds(event.target.checked ? activeItems.map((i) => i.productId) : [])
+                  }
+                  className="size-4 rounded border-input"
+                />
+                {t('adminModeration.selectAll')}
+              </label>
+              {selectedActiveItems.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-primary">
+                    {t('adminModeration.selectedCount', { count: selectedActiveItems.length })}
+                  </span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="destructive"
+                    onClick={() =>
+                      setDecisionTarget({
+                        decision: 'BULK_TAKEDOWN',
+                        items: selectedActiveItems.map((i) => ({ productId: i.productId, name: i.name })),
+                      })
+                    }
+                  >
+                    {t('adminModeration.bulkTakedown')}
+                  </Button>
+                  <Button type="button" size="xs" variant="ghost" onClick={() => setSelectedIds([])}>
+                    {t('adminModeration.bulkClear')}
+                  </Button>
+                </div>
+              )}
+            </div>
             <ul className="flex flex-col gap-3">
               {activeItems.map((item) => (
                 <li key={item.productId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
                   <div className="flex min-w-0 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      aria-label={t('adminModeration.selectProduct', { name: item.name })}
+                      checked={selectedIds.includes(item.productId)}
+                      onChange={() => toggleSelected(item.productId)}
+                      className="size-4 shrink-0 rounded border-input"
+                    />
                     <div className="size-14 aspect-square shrink-0 overflow-hidden rounded-md border border-border bg-muted">
                       <ProductImage
                         imageRef={item.images?.[0]}
@@ -428,6 +581,7 @@ export function AdminProductModerationPage() {
                 </li>
               ))}
             </ul>
+            </>
           )}
         </>
       )}
@@ -437,22 +591,24 @@ export function AdminProductModerationPage() {
         onOpenChange={(open) => !open && setDecisionTarget(null)}
         variant="destructive"
         title={
-          decisionTarget?.decision === 'TAKEDOWN'
+          decisionTarget?.decision === 'TAKEDOWN' || decisionTarget?.decision === 'BULK_TAKEDOWN'
             ? t('adminModeration.takedownDialogTitle')
             : t('adminModeration.rejectDialogTitle')
         }
         description={
           decisionTarget
-            ? t(
-                decisionTarget.decision === 'TAKEDOWN'
-                  ? 'adminModeration.takedownDialogDesc'
-                  : 'adminModeration.rejectDialogDesc',
-                { name: decisionTarget.name },
-              )
+            ? 'items' in decisionTarget
+              ? t('adminModeration.selectedCount', { count: decisionTarget.items.length })
+              : t(
+                  decisionTarget.decision === 'TAKEDOWN'
+                    ? 'adminModeration.takedownDialogDesc'
+                    : 'adminModeration.rejectDialogDesc',
+                  { name: decisionTarget.name },
+                )
             : ''
         }
         confirmLabel={
-          decisionTarget?.decision === 'TAKEDOWN'
+          decisionTarget?.decision === 'TAKEDOWN' || decisionTarget?.decision === 'BULK_TAKEDOWN'
             ? t('adminModeration.takedownConfirmLabel')
             : t('adminModeration.rejectConfirmLabel')
         }

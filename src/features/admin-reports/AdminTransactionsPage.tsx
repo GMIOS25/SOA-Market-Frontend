@@ -1,11 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Inbox, Search, X } from 'lucide-react'
+import { Download, Inbox, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { exportRowsToCsv } from '@/lib/csv-export'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { adminReportsKeys, listAdminTransactions, UUID_RE, type AdminTransactionsFilter } from './api'
 import { PaginationBar } from './components'
@@ -29,6 +30,7 @@ export function AdminTransactionsPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
+  const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const rangeValid = !from || !to || from <= to
 
@@ -77,6 +79,28 @@ export function AdminTransactionsPage() {
 
   const transactions = txQuery.data?.data ?? []
 
+  function handleExportCsv() {
+    setExportWarning(null)
+    const res = exportRowsToCsv({
+      filename: 'giao-dich-thanh-toan.csv',
+      totalCount: txQuery.data?.pagination?.totalItems,
+      columns: [
+        { header: 'Payment ID', value: (tx) => tx.paymentId },
+        { header: 'Order ID', value: (tx) => tx.orderId },
+        { header: 'Mã tham chiếu cổng', value: (tx) => tx.gatewayRef },
+        { header: 'Trạng thái', value: (tx) => tx.status },
+        { header: 'Số tiền (VND)', value: (tx) => tx.amount },
+        { header: 'Đã hoàn (VND)', value: (tx) => tx.refundedTotal },
+        { header: 'Tạo lúc', value: (tx) => tx.createdAt },
+        { header: 'Hoàn tất lúc', value: (tx) => tx.completedAt ?? '' },
+      ],
+      rows: transactions,
+    })
+    if (res.status === 'too_large') {
+      setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -84,12 +108,23 @@ export function AdminTransactionsPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('transactions.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('transactions.subtitle')}</p>
         </div>
-        <SyncTimestampBadge
-          syncedAt={txQuery.data?.syncedAt ?? null}
-          onRefresh={() => void txQuery.refetch()}
-          isRefreshing={txQuery.isFetching}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="xs" variant="outline" disabled={transactions.length === 0} onClick={handleExportCsv}>
+            <Download aria-hidden="true" className="size-3.5" />
+            {t('common.exportCsv')}
+          </Button>
+          <SyncTimestampBadge
+            syncedAt={txQuery.data?.syncedAt ?? null}
+            onRefresh={() => void txQuery.refetch()}
+            isRefreshing={txQuery.isFetching}
+          />
+        </div>
       </header>
+      {exportWarning && (
+        <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
+          {exportWarning}
+        </p>
+      )}
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="space-y-3">

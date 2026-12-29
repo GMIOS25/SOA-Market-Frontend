@@ -79,6 +79,11 @@ describe('AdminCategoriesPage & AdminProductModerationPage (T3-07)', () => {
     await user.click(deleteButtons[1]!)
     await user.click(screen.getByRole('button', { name: 'Xóa danh mục' }))
     expect(await screen.findByText('Không thể xóa danh mục vì vẫn còn sản phẩm.')).toBeTruthy()
+
+    // Search filters tree while preserving parent -> matching child hierarchy
+    await user.type(screen.getByLabelText('Tìm danh mục cấp 1 hoặc cấp 2...'), 'Áo')
+    expect(screen.getByText('Thời trang')).toBeTruthy()
+    expect(screen.getByText('Áo')).toBeTruthy()
   })
 
   it('approves queued product, rejects with AuditReasonDialog, and supports ACTIVE takedown (FR-PRD-009)', async () => {

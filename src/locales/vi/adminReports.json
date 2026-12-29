@@ -26,7 +26,9 @@
       "days": "{{count}} ngày"
     },
     "view": "Xem chi tiết",
-    "hide": "Thu gọn"
+    "hide": "Thu gọn",
+    "exportCsv": "Xuất CSV",
+    "exportTooLarge": "Số lượng bản ghi vượt quá {{max}} dòng. Vui lòng thu hẹp khoảng ngày hoặc bộ lọc trước khi xuất CSV."
   },
   "dashboard": {
     "title": "Báo cáo tổng quan toàn sàn",

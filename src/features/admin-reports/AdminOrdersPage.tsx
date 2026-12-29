@@ -1,11 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Inbox, Search, X } from 'lucide-react'
+import { Download, Inbox, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { exportRowsToCsv } from '@/lib/csv-export'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { AdminOrderDetailSheet } from './AdminOrderDetailSheet'
 import { adminReportsKeys, listAdminOrders, UUID_RE, type AdminOrdersFilter } from './api'
@@ -33,6 +34,7 @@ export function AdminOrdersPage() {
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
+  const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const rangeValid = !from || !to || from <= to
 
@@ -81,6 +83,29 @@ export function AdminOrdersPage() {
 
   const orders = ordersQuery.data?.data ?? []
 
+  function handleExportCsv() {
+    setExportWarning(null)
+    const res = exportRowsToCsv({
+      filename: 'don-hang-toan-san.csv',
+      totalCount: ordersQuery.data?.pagination?.totalItems,
+      columns: [
+        { header: 'Mã đơn', value: (o) => o.orderCode },
+        { header: 'Order ID', value: (o) => o.orderId },
+        { header: 'Người mua', value: (o) => o.buyerName || o.buyerEmail || o.buyerId },
+        { header: 'Email người mua', value: (o) => o.buyerEmail ?? '' },
+        { header: 'Trạng thái', value: (o) => o.status },
+        { header: 'Tổng tiền (VND)', value: (o) => o.grandTotal },
+        { header: 'Gói hàng', value: (o) => (o.sellerOrders ?? []).map((s) => s.sellerOrderCode || s.sellerOrderId).join('; ') },
+        { header: 'Tạo lúc', value: (o) => o.createdAt },
+        { header: 'Thanh toán lúc', value: (o) => o.paidAt ?? '' },
+      ],
+      rows: orders,
+    })
+    if (res.status === 'too_large') {
+      setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -88,12 +113,23 @@ export function AdminOrdersPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('orders.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('orders.subtitle')}</p>
         </div>
-        <SyncTimestampBadge
-          syncedAt={ordersQuery.data?.syncedAt ?? null}
-          onRefresh={() => void ordersQuery.refetch()}
-          isRefreshing={ordersQuery.isFetching}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="xs" variant="outline" disabled={orders.length === 0} onClick={handleExportCsv}>
+            <Download aria-hidden="true" className="size-3.5" />
+            {t('common.exportCsv')}
+          </Button>
+          <SyncTimestampBadge
+            syncedAt={ordersQuery.data?.syncedAt ?? null}
+            onRefresh={() => void ordersQuery.refetch()}
+            isRefreshing={ordersQuery.isFetching}
+          />
+        </div>
       </header>
+      {exportWarning && (
+        <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
+          {exportWarning}
+        </p>
+      )}
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmitFilters} className="space-y-3">

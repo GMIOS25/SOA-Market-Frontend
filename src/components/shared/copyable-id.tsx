@@ -48,16 +48,23 @@ export function CopyableId({ value, display, label, className }: CopyableIdProps
         onClick={() => void copy()}
         aria-label={copied ? t('copy.copied') : t('copy.copy', { label })}
         className={cn(
-          // 24×24px: vùng bấm tối thiểu (WCAG 2.5.8); khung ngoài bỏ py-0.5 nên tổng chiều cao khối mã không đổi.
-          'inline-flex size-6 shrink-0 items-center justify-center rounded transition-colors duration-120 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+          // 24px chiều cao tối thiểu (WCAG 2.5.8); khi đã sao chép hiển thị nhãn rõ ràng bên cạnh dấu kiểm.
+          'inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded px-1.5 transition-colors duration-120 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
           copied
             ? 'bg-status-success text-status-success-foreground'
             : 'text-muted-foreground hover:bg-card hover:text-foreground',
         )}
       >
-        {copied ? <Check aria-hidden="true" className="size-3.5" /> : <Copy aria-hidden="true" className="size-3.5" />}
+        {copied ? (
+          <>
+            <Check aria-hidden="true" className="size-3.5" />
+            <span className="text-[11px] font-medium whitespace-nowrap">{t('copy.copied')}</span>
+          </>
+        ) : (
+          <Copy aria-hidden="true" className="size-3.5" />
+        )}
       </button>
-      <span aria-live="polite" className="sr-only">
+      <span role="status" aria-live="polite" className="sr-only">
         {copied ? t('copy.copied') : ''}
       </span>
     </span>

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Lock, Search, Shield, Unlock } from 'lucide-react'
+import { Download, Lock, Search, Shield, Unlock } from 'lucide-react'
 import type { SvcIdn } from '@/api/generated'
 import { AuditReasonDialog } from '@/components/shared'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TableScroll } from '@/components/ui/table-scroll'
+import { exportPaginatedToCsv } from '@/lib/csv-export'
 import { formatDateTime } from '@/lib/format'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import {
@@ -25,6 +26,8 @@ type PendingAction =
   | { kind: 'lock'; user: AdminUser }
   | { kind: 'unlock'; user: AdminUser }
   | { kind: 'roles'; user: AdminUser }
+  | { kind: 'bulk-lock'; users: AdminUser[] }
+  | { kind: 'bulk-unlock'; users: AdminUser[] }
   | null
 
 export function AdminUsersPage() {
@@ -40,6 +43,10 @@ export function AdminUsersPage() {
 
   const [pendingAction, setPendingAction] = useState<PendingAction>(null)
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null)
+  const [exportingCsv, setExportingCsv] = useState(false)
+  const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const usersQuery = useQuery({
     queryKey: ['admin', 'users', { page, q: queryText, status: statusFilter, role: roleFilter }],
@@ -61,6 +68,20 @@ export function AdminUsersPage() {
       }
       if (action.kind === 'unlock') {
         return apiAdminUnlockUser(action.user.userId, { reason })
+      }
+      if (action.kind === 'bulk-lock' || action.kind === 'bulk-unlock') {
+        const results = await Promise.allSettled(
+          action.users.map((u) =>
+            action.kind === 'bulk-lock'
+              ? apiAdminLockUser(u.userId, { reason })
+              : apiAdminUnlockUser(u.userId, { reason }),
+          ),
+        )
+        const succeeded = results.filter((r) => r.status === 'fulfilled').length
+        const failed = results.length - succeeded
+        setBulkNotice(`Đã xử lý ${succeeded}/${results.length} tài khoản (${failed} lỗi).`)
+        setSelectedUserIds([])
+        return null
       }
       return apiAdminUpdateUserRoles(action.user.userId, { roles: selectedRoles, reason })
     },
@@ -89,6 +110,48 @@ export function AdminUsersPage() {
   // Tài khoản chưa xác thực chưa có vai trò nào; tài khoản khác thiếu vai trò là dữ liệu bất thường.
   const emptyRoleLabel = (user: AdminUser) =>
     user.status === 'PENDING_VERIFICATION' ? 'Chưa xác minh' : '—'
+  const selectableUsers = users.filter((u) => u.userId !== session.user?.userId && u.status !== 'ANONYMIZED')
+  const selectedUsers = selectableUsers.filter((u) => selectedUserIds.includes(u.userId))
+  const allSelected = selectableUsers.length > 0 && selectedUsers.length === selectableUsers.length
+
+  function toggleUserSelection(userId: string) {
+    setSelectedUserIds((prev) => (prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]))
+  }
+
+  async function handleExportCsv() {
+    setExportWarning(null)
+    setExportingCsv(true)
+    try {
+      const res = await exportPaginatedToCsv({
+        filename: 'danh-sach-tai-khoan.csv',
+        knownTotalCount: pagination?.totalItems,
+        fetchPage: (targetPage, targetPageSize) =>
+          apiAdminListUsers({
+            page: targetPage,
+            pageSize: targetPageSize,
+            q: queryText || undefined,
+            status: statusFilter || undefined,
+            role: roleFilter || undefined,
+          }),
+        columns: [
+          { header: 'User ID', value: (u) => u.userId },
+          { header: 'Họ tên', value: (u) => u.fullName },
+          { header: 'Email', value: (u) => u.email },
+          { header: 'SĐT', value: (u) => u.phone },
+          { header: 'Vai trò', value: (u) => (u.roles ?? []).join('; ') },
+          { header: 'Trạng thái', value: (u) => u.status },
+          { header: 'Ngày tạo', value: (u) => u.createdAt },
+        ],
+      })
+      if (res.status === 'too_large') {
+        setExportWarning(`Số lượng bản ghi vượt quá ${res.maxRows} dòng. Vui lòng thu hẹp bộ lọc trước khi xuất CSV.`)
+      }
+    } catch {
+      setExportWarning('Không thể tải đầy đủ dữ liệu để xuất CSV. Vui lòng thử lại.')
+    } finally {
+      setExportingCsv(false)
+    }
+  }
 
   return (
     <AuthAccountShell
@@ -158,8 +221,61 @@ export function AdminUsersPage() {
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            disabled={users.length === 0 || exportingCsv}
+            onClick={() => void handleExportCsv()}
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-40"
+          >
+            <Download className="size-4" aria-hidden="true" />
+            {exportingCsv ? 'Đang xuất CSV...' : 'Xuất CSV'}
+          </button>
         </div>
       </div>
+
+      {exportWarning && (
+        <p role="alert" className="mb-3 rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
+          {exportWarning}
+        </p>
+      )}
+      {bulkNotice && (
+        <p role="status" className="mb-3 rounded-lg border border-status-info-border bg-status-info px-4 py-2 text-xs text-status-info-foreground">
+          {bulkNotice}
+        </p>
+      )}
+      {selectedUsers.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary-soft px-4 py-2.5 text-sm">
+          <span className="font-medium text-primary">Đã chọn {selectedUsers.length} tài khoản</span>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => openActionModal({ kind: 'bulk-unlock', users: selectedUsers.filter((u) => u.status === 'LOCKED') })}
+              disabled={!selectedUsers.some((u) => u.status === 'LOCKED')}
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-status-success-border bg-status-success px-2.5 text-xs font-medium text-status-success-foreground disabled:opacity-40"
+            >
+              <Unlock className="size-3.5" aria-hidden="true" />
+              Mở khóa đã chọn
+            </button>
+            <button
+              type="button"
+              onClick={() => openActionModal({ kind: 'bulk-lock', users: selectedUsers.filter((u) => u.status !== 'LOCKED') })}
+              disabled={!selectedUsers.some((u) => u.status !== 'LOCKED')}
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-status-danger-border bg-status-danger px-2.5 text-xs font-medium text-status-danger-foreground disabled:opacity-40"
+            >
+              <Lock className="size-3.5" aria-hidden="true" />
+              Khóa đã chọn
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedUserIds([])}
+              className="h-8 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+            >
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
 
       {usersQuery.isLoading ? (
         <div className="space-y-3">
@@ -178,6 +294,17 @@ export function AdminUsersPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                 <tr>
+                  <th className="w-10 px-3 py-3">
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả tài khoản"
+                      checked={allSelected}
+                      onChange={(e) =>
+                        setSelectedUserIds(e.target.checked ? selectableUsers.map((u) => u.userId) : [])
+                      }
+                      className="size-4 rounded border-input"
+                    />
+                  </th>
                   <th className="px-3 py-3">Tài khoản</th>
                   <th className="px-3 py-3">Vai trò</th>
                   <th className="px-3 py-3">Trạng thái</th>
@@ -188,6 +315,16 @@ export function AdminUsersPage() {
               <tbody className="divide-y divide-border">
                 {users.map((u) => (
                   <tr key={u.userId} className="group hover:bg-muted/30">
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Chọn ${u.email}`}
+                        disabled={u.userId === session.user?.userId || u.status === 'ANONYMIZED'}
+                        checked={selectedUserIds.includes(u.userId)}
+                        onChange={() => toggleUserSelection(u.userId)}
+                        className="size-4 rounded border-input disabled:opacity-40"
+                      />
+                    </td>
                     <td className="px-3 py-3">
                       <p className="font-medium text-foreground">{u.fullName}</p>
                       <p className="text-xs text-muted-foreground">
@@ -348,14 +485,18 @@ export function AdminUsersPage() {
             ? `Khóa tài khoản ${pendingAction.user.email}`
             : pendingAction?.kind === 'unlock'
               ? `Mở khóa tài khoản ${pendingAction.user.email}`
-              : `Phân quyền tài khoản ${pendingAction?.user.email ?? ''}`
+              : pendingAction?.kind === 'bulk-lock'
+                ? `Khóa ${pendingAction.users.length} tài khoản đã chọn`
+                : pendingAction?.kind === 'bulk-unlock'
+                  ? `Mở khóa ${pendingAction.users.length} tài khoản đã chọn`
+                  : `Phân quyền tài khoản ${pendingAction?.user.email ?? ''}`
         }
         description={
-          pendingAction?.kind === 'lock'
+          pendingAction?.kind === 'lock' || pendingAction?.kind === 'bulk-lock'
             ? 'Người dùng sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức và không thể đăng nhập cho đến khi được mở khóa.'
             : undefined
         }
-        variant={pendingAction?.kind === 'lock' ? 'destructive' : 'default'}
+        variant={pendingAction?.kind === 'lock' || pendingAction?.kind === 'bulk-lock' ? 'destructive' : 'default'}
         confirmDisabled={pendingAction?.kind === 'roles' && selectedRoles.length === 0}
         onConfirm={async (reason) => {
           if (!pendingAction) return

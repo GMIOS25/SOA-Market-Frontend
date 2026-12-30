@@ -7,7 +7,7 @@ import { RootLayout } from '@/layouts/RootLayout'
 import { OPS_ROLES } from '@/lib/auth/roles'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
-import { AdminIndexGate, Redirect, RequireAuth, RequireRole } from './guards'
+import { AdminIndexGate, ProductAliasRedirect, Redirect, RequireAuth, RequireRole } from './guards'
 import { ADMIN_NAV, SELLER_NAV, type NavGroup, type NavItemId } from './navigation'
 
 /*
@@ -159,6 +159,7 @@ export const routes: RouteObject[] = [
         element: <BuyerLayout />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: 'product', element: <ProductAliasRedirect /> },
           { path: 'products', element: <ProductSearchPage /> },
           { path: 'products/:id', element: <ProductDetailPage /> },
           {

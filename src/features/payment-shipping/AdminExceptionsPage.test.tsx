@@ -7,8 +7,10 @@ import '@/lib/i18n'
 import { ApiError } from '@/api/errors'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { Role } from '@/lib/auth/roles'
+import { apiAdminListShops } from '@/features/seller-shop/api'
 import { clearAuthSession, setAuthSession } from '@/lib/auth/session'
 import {
+  executeRptExceptionAction,
   listAdminPayables,
   listAdminPayments,
   listAdminRefunds,
@@ -34,6 +36,15 @@ vi.mock('./api', async () => {
     listFailedShipments: vi.fn(),
     retryShipment: vi.fn(),
     listRptExceptions: vi.fn(),
+    executeRptExceptionAction: vi.fn(),
+  }
+})
+
+vi.mock('@/features/seller-shop/api', async () => {
+  const actual = await vi.importActual<typeof import('@/features/seller-shop/api')>('@/features/seller-shop/api')
+  return {
+    ...actual,
+    apiAdminListShops: vi.fn(),
   }
 })
 
@@ -219,6 +230,23 @@ function setupDefaultMocks() {
   )
 
   vi.mocked(listAdminPayables).mockResolvedValue(makePayables())
+  vi.mocked(apiAdminListShops).mockResolvedValue({
+    data: [
+      {
+        shopId,
+        applicationId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        sellerUserId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        name: 'TechZone Official Store',
+        status: 'ACTIVE',
+        ratingAvg: 4.9,
+        ratingCount: 25,
+        version: 1,
+        createdAt: '2026-11-01T00:00:00Z',
+        updatedAt: '2026-11-25T00:00:00Z',
+      },
+    ],
+    pagination: { page: 1, pageSize: 100, totalItems: 1, totalPages: 1 },
+  })
 }
 
 function mountPage(roles: Role[] = ['ADMINISTRATOR']) {
@@ -363,6 +391,7 @@ describe('AdminExceptionsPage (T5-09)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Khoản phải trả nhà bán' }))
 
     expect(await screen.findByText('Tổng hợp khoản phải trả theo gian hàng')).toBeTruthy()
+    expect((await screen.findAllByText('TechZone Official Store')).length).toBeGreaterThan(0)
     expect((await screen.findAllByText(/555\.000/)).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/1 khiếu nại mở/).length).toBeGreaterThan(0)
 
@@ -384,5 +413,66 @@ describe('AdminExceptionsPage (T5-09)', () => {
     expect(screen.queryByRole('tab', { name: 'Khoản phải trả nhà bán' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Xác nhận hoàn tiền thủ công' })).toBeNull()
     expect(listAdminPayables).not.toHaveBeenCalled()
+  })
+
+  it('shows stuck-order remediation actions with AuditReasonDialog only for ADMINISTRATOR', async () => {
+    setupDefaultMocks()
+    const excId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+    vi.mocked(listRptExceptions).mockResolvedValue({
+      data: [
+        {
+          exceptionId: excId,
+          type: 'STUCK_ORDER',
+          entityType: 'Order',
+          entityId: orderId,
+          summary: 'Đơn hàng quá hạn T_PAY chưa đối soát',
+          status: 'OPEN',
+          createdAt: '2026-12-25T05:00:00Z',
+        },
+      ],
+      pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
+      syncedAt: '2026-12-25T05:05:00Z',
+    })
+    vi.mocked(executeRptExceptionAction).mockResolvedValue({
+      exception: {
+        exceptionId: excId,
+        type: 'STUCK_ORDER',
+        entityType: 'Order',
+        entityId: orderId,
+        summary: 'Đơn hàng quá hạn T_PAY chưa đối soát',
+        status: 'RESOLVED',
+        createdAt: '2026-12-25T05:00:00Z',
+        updatedAt: '2026-12-25T05:10:00Z',
+      },
+      action: 'INQUIRE_PAYMENT',
+      resolved: true,
+      message: 'Phát hiện đã thu tiền tại cổng thanh toán — đã đồng bộ đơn hàng sang PAID.',
+    })
+
+    // CS cannot see action buttons
+    mountPage(['CS'])
+    fireEvent.click(screen.getByRole('tab', { name: /Đơn kẹt & đối soát sàn/ }))
+    expect(await screen.findByText('Đơn hàng quá hạn thanh toán chưa đối soát')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Tra soát thanh toán' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hủy đơn quá hạn' })).toBeNull()
+    cleanup()
+
+    // ADMINISTRATOR can trigger INQUIRE_PAYMENT with reason >= 10 chars
+    mountPage(['ADMINISTRATOR'])
+    fireEvent.click(screen.getByRole('tab', { name: /Đơn kẹt & đối soát sàn/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tra soát thanh toán' }))
+    fireEvent.change(await screen.findByLabelText(/Lý do/), {
+      target: { value: 'Tra soát thanh toán với VNPay theo báo cáo đối soát' },
+    })
+    const confirmBtn = screen.getByRole('button', { name: 'Xác nhận thực thi' })
+    await waitFor(() => expect((confirmBtn as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(confirmBtn)
+    await waitFor(() =>
+      expect(executeRptExceptionAction).toHaveBeenCalledWith(excId, {
+        action: 'INQUIRE_PAYMENT',
+        reason: 'Tra soát thanh toán với VNPay theo báo cáo đối soát',
+      }),
+    )
+    expect(await screen.findByText(/đã đồng bộ đơn hàng sang PAID/)).toBeTruthy()
   })
 })

@@ -9,6 +9,7 @@ import { ApiError } from '@/api/errors'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { clearAuthSession, setAuthSession } from '@/lib/auth/session'
 import {
+  getAdminOrderDetail,
   getAdminOverviewReport,
   getSellerPerformance,
   getSystemHealth,
@@ -34,6 +35,7 @@ vi.mock('./api', async () => {
   return {
     ...actual,
     listAdminOrders: vi.fn(),
+    getAdminOrderDetail: vi.fn(),
     listAdminTransactions: vi.fn(),
     listBusinessParams: vi.fn(),
     updateBusinessParam: vi.fn(),
@@ -148,17 +150,25 @@ describe('admin-reports feature pages (T1-11)', () => {
     expect(await screen.findByText(/Dịch vụ tổng hợp báo cáo hiện tạm gián đoạn/)).toBeTruthy()
   })
 
-  it('AdminOrdersPage & AdminTransactionsPage render rows and validate UUID inputs', async () => {
+  it('AdminOrdersPage & AdminTransactionsPage render enriched names, open order detail sheet, and validate UUID inputs', async () => {
     vi.mocked(listAdminOrders).mockResolvedValue({
       data: [
         {
           orderId: '33333333-3333-4333-8333-333333333333',
           orderCode: 'ORD-20261128-001',
           buyerId: '44444444-4444-4444-8444-444444444444',
+          buyerName: 'Nguyễn Văn An',
+          buyerEmail: 'buyer1@soa-market.local',
           status: 'PAID',
           grandTotal: 350_000,
           sellerOrders: [
-            { sellerOrderId: '55555555-5555-4555-8555-555555555555', status: 'AWAITING_CONFIRMATION', totalAmount: 350_000 },
+            {
+              sellerOrderId: '55555555-5555-4555-8555-555555555555',
+              sellerOrderCode: 'SO-20261128-001-1',
+              shopName: 'TechZone Official Store',
+              status: 'AWAITING_CONFIRMATION',
+              totalAmount: 350_000,
+            },
           ],
           statusChangedAt: '2026-11-28T02:00:00Z',
           syncedAt: '2026-11-28T02:05:00Z',
@@ -168,10 +178,50 @@ describe('admin-reports feature pages (T1-11)', () => {
       pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
       syncedAt: '2026-11-28T02:05:00Z',
     })
+    vi.mocked(getAdminOrderDetail).mockResolvedValue({
+      orderId: '33333333-3333-4333-8333-333333333333',
+      orderCode: 'ORD-20261128-001',
+      buyerId: '44444444-4444-4444-8444-444444444444',
+      buyerName: 'Nguyễn Văn An',
+      buyerEmail: 'buyer1@soa-market.local',
+      status: 'PAID',
+      grandTotal: 350_000,
+      sellerOrders: [
+        {
+          sellerOrderId: '55555555-5555-4555-8555-555555555555',
+          sellerOrderCode: 'SO-20261128-001-1',
+          shopName: 'TechZone Official Store',
+          status: 'AWAITING_CONFIRMATION',
+          totalAmount: 350_000,
+          hasOpenComplaint: false,
+          items: [],
+          createdAt: '2026-11-28T01:55:00Z',
+          updatedAt: '2026-11-28T02:00:00Z',
+        },
+      ],
+      transactions: [],
+      shipments: [],
+      history: [],
+      source: 'read_model',
+      degraded: true,
+      createdAt: '2026-11-28T01:55:00Z',
+      updatedAt: '2026-11-28T02:00:00Z',
+    })
 
     mountUi(<AdminOrdersPage />)
     expect((await screen.findAllByText('ORD-20261128-001')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Nguyễn Văn An')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('SO-20261128-001-1')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/TechZone Official Store/)).length).toBeGreaterThan(0)
     expect((await screen.findAllByText(/350\.000/)).length).toBeGreaterThan(0)
+
+    const [orderCodeBtn] = screen.getAllByRole('button', { name: 'ORD-20261128-001' })
+    fireEvent.click(orderCodeBtn!)
+    expect(await screen.findByText('Chi tiết đơn hàng ORD-20261128-001')).toBeTruthy()
+    expect(await screen.findByText(/Đang hiển thị dữ liệu từ bản sao đọc/)).toBeTruthy()
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fireEvent.change(screen.getByLabelText('Nhập UUID cần tra cứu...'), { target: { value: 'not-a-uuid' } })
     fireEvent.click(screen.getByRole('button', { name: 'Áp dụng' }))
@@ -305,6 +355,7 @@ describe('admin-reports feature pages (T1-11)', () => {
 
     const [diffBtn] = screen.getAllByRole('button', { name: 'Xem diff trạng thái' })
     fireEvent.click(diffBtn!)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
     expect(await screen.findByText('Trước thay đổi')).toBeTruthy()
     expect(screen.getByText('Sau thay đổi')).toBeTruthy()
   })
@@ -433,5 +484,72 @@ describe('admin-reports feature pages (T1-11)', () => {
     )
     mountUi(<SellerDashboardPage />)
     expect(await screen.findByText('Chưa có dữ liệu báo cáo cho gian hàng của bạn')).toBeTruthy()
+  })
+
+  it('AdminOrdersPage exports combined rows across all matching pages when exporting CSV', async () => {
+    let capturedBlob: Blob | null = null
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob
+      return 'blob:orders-csv'
+    })
+    const revokeObjectURL = vi.fn()
+    const origCreate = URL.createObjectURL
+    const origRevoke = URL.revokeObjectURL
+    URL.createObjectURL = createObjectURL as unknown as typeof URL.createObjectURL
+    URL.revokeObjectURL = revokeObjectURL
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    const makeOrder = (code: string, id: string) => ({
+      orderId: id,
+      orderCode: code,
+      buyerId: '44444444-4444-4444-8444-444444444444',
+      buyerName: 'Nguyễn Văn An',
+      buyerEmail: 'buyer1@soa-market.local',
+      status: 'PAID',
+      grandTotal: 100_000,
+      sellerOrders: [],
+      statusChangedAt: '2026-11-28T02:00:00Z',
+      syncedAt: '2026-11-28T02:05:00Z',
+      createdAt: '2026-11-28T01:55:00Z',
+    })
+
+    vi.mocked(listAdminOrders).mockImplementation(async (filter) => {
+      if (filter.pageSize === 100 && filter.page === 1) {
+        return {
+          data: [makeOrder('ORD-P1', '11111111-1111-4111-8111-111111111101')],
+          pagination: { page: 1, pageSize: 100, totalItems: 2, totalPages: 2 },
+          syncedAt: '2026-11-28T02:05:00Z',
+        }
+      }
+      if (filter.pageSize === 100 && filter.page === 2) {
+        return {
+          data: [makeOrder('ORD-P2', '11111111-1111-4111-8111-111111111102')],
+          pagination: { page: 2, pageSize: 100, totalItems: 2, totalPages: 2 },
+          syncedAt: '2026-11-28T02:05:00Z',
+        }
+      }
+      return {
+        data: [makeOrder('ORD-P1', '11111111-1111-4111-8111-111111111101')],
+        pagination: { page: 1, pageSize: 20, totalItems: 2, totalPages: 1 },
+        syncedAt: '2026-11-28T02:05:00Z',
+      }
+    })
+
+    try {
+      mountUi(<AdminOrdersPage />)
+      expect((await screen.findAllByText('ORD-P1')).length).toBeGreaterThan(0)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Xuất CSV' }))
+      await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1))
+      expect(listAdminOrders).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 100 }))
+      expect(listAdminOrders).toHaveBeenCalledWith(expect.objectContaining({ page: 2, pageSize: 100 }))
+      const csvText = await (capturedBlob as unknown as Blob).text()
+      expect(csvText).toContain('ORD-P1')
+      expect(csvText).toContain('ORD-P2')
+    } finally {
+      clickSpy.mockRestore()
+      URL.createObjectURL = origCreate
+      URL.revokeObjectURL = origRevoke
+    }
   })
 })

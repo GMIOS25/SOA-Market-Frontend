@@ -10,7 +10,7 @@ vi.mock('@/lib/env', () => ({
 
 import type { SellerInventoryEntry } from './api'
 import { SellerInventoryPage } from './pages/SellerInventoryPage'
-import { PRODUCT_ID, WHITE_M_ID } from './test-fixtures'
+import { CATEGORY_LEAF_ID, PRODUCT_ID, WHITE_M_ID } from './test-fixtures'
 import { errorResponse, jsonResponse, renderAt, requestOf, vndText } from './test-utils'
 
 afterEach(() => {
@@ -24,8 +24,10 @@ function makeEntry(overrides: Partial<SellerInventoryEntry> = {}): SellerInvento
   return {
     variantId: WHITE_M_ID,
     productId: PRODUCT_ID,
+    categoryId: CATEGORY_LEAF_ID,
     productName: 'Áo thun Cotton Compact',
     productStatus: 'ACTIVE',
+    imageCount: 0,
     sku: 'AO-THUN-TRANG-M',
     attributes: { Màu: 'Trắng', Cỡ: 'M' },
     price: 120_000,

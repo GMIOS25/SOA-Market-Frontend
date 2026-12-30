@@ -92,6 +92,7 @@ export function apiListComplaints(params: ListComplaintsParams = {}): Promise<Co
           type: params.type || undefined,
           orderId: params.orderId || undefined,
           sellerOrderId: params.sellerOrderId || undefined,
+          q: params.q || undefined,
           overdue: params.overdue || undefined,
           from: params.from || undefined,
           to: params.to || undefined,

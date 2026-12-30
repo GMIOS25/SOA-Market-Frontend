@@ -26,6 +26,9 @@
     "subtitle": "Theo dõi, xác nhận, hủy trước khi lấy hàng và xử lý vận đơn cho các gói đơn hàng thuộc gian hàng của bạn.",
     "totalCount": "{{count}} gói đơn hàng",
     "filters": {
+      "searchPlaceholder": "Tìm mã gói SO-..., mã vận đơn, mã đơn hoặc tên/SĐT người mua...",
+      "searchSubmit": "Tìm",
+      "clearSearch": "Xóa từ khóa tìm kiếm",
       "dateRange": "Khoảng thời gian",
       "dateRangeActive": "Đang lọc theo ngày",
       "statusGroupLabel": "Lọc theo trạng thái gói đơn hàng",
@@ -104,11 +107,22 @@
     },
     "feedback": {
       "confirmSuccess": "Đã xác nhận đơn hàng. Hệ thống đang khởi tạo vận đơn cho gói hàng này.",
+      "waybillReady": "Đã tạo vận đơn thành công! Mã vận đơn: {{code}}.",
+      "waybillPollExhausted": "Đơn vị vận chuyển chưa phản hồi mã vận đơn. Bạn có thể bấm tải lại để kiểm tra sau ít phút.",
       "confirmSuccessShipmentReady": "Đã xác nhận đơn hàng. Vận đơn đã được tạo.",
       "rejectSuccess": "Đã từ chối đơn hàng và kích hoạt hoàn tiền cho người mua.",
       "cancelSuccess": "Đã hủy gói đơn hàng trước khi lấy hàng và hoàn tiền cho người mua.",
       "retryShipmentSuccess": "Đã gửi yêu cầu tạo lại vận đơn thành công.",
       "actionErrorFallback": "Không thể thực hiện thao tác. Vui lòng thử lại."
+    },
+    "confirmDialog": {
+      "title": "Xác nhận gói đơn hàng {{code}}",
+      "description": "Hệ thống sẽ tự động tạo vận đơn GHN và chuyển gói hàng sang trạng thái Đã xác nhận.",
+      "packageCode": "Mã gói đơn",
+      "itemCount": "Số lượng sản phẩm",
+      "totalAmount": "Tổng tiền gói",
+      "cancel": "Hủy",
+      "confirm": "Đồng ý xác nhận"
     },
     "rejectDialog": {
       "title": "Từ chối gói đơn hàng {{code}}",

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Inbox, Search, X } from 'lucide-react'
+import { Download, Inbox, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TableScroll } from '@/components/ui/table-scroll'
+import { exportPaginatedToCsv } from '@/lib/csv-export'
 import { formatDateTime, formatVnd } from '@/lib/format'
 import { adminReportsKeys, listAdminTransactions, UUID_RE, type AdminTransactionsFilter } from './api'
 import { PaginationBar } from './components'
@@ -30,6 +31,8 @@ export function AdminTransactionsPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
+  const [exportingCsv, setExportingCsv] = useState(false)
+  const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const rangeValid = !from || !to || from <= to
 
@@ -78,6 +81,43 @@ export function AdminTransactionsPage() {
 
   const transactions = txQuery.data?.data ?? []
 
+  async function handleExportCsv() {
+    setExportWarning(null)
+    setExportingCsv(true)
+    try {
+      const baseFilter: AdminTransactionsFilter = {
+        status: status || undefined,
+        gatewayRef: appliedGatewayRef || undefined,
+        orderId: appliedOrderId || undefined,
+        from: from || undefined,
+        to: to || undefined,
+      }
+      const res = await exportPaginatedToCsv({
+        filename: 'giao-dich-thanh-toan.csv',
+        knownTotalCount: txQuery.data?.pagination?.totalItems,
+        fetchPage: (targetPage, targetPageSize) =>
+          listAdminTransactions({ ...baseFilter, page: targetPage, pageSize: targetPageSize }),
+        columns: [
+          { header: 'Payment ID', value: (tx) => tx.paymentId },
+          { header: 'Order ID', value: (tx) => tx.orderId },
+          { header: 'Mã tham chiếu cổng', value: (tx) => tx.gatewayRef },
+          { header: 'Trạng thái', value: (tx) => tx.status },
+          { header: 'Số tiền (VND)', value: (tx) => tx.amount },
+          { header: 'Đã hoàn (VND)', value: (tx) => tx.refundedTotal },
+          { header: 'Tạo lúc', value: (tx) => tx.createdAt },
+          { header: 'Hoàn tất lúc', value: (tx) => tx.completedAt ?? '' },
+        ],
+      })
+      if (res.status === 'too_large') {
+        setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+      }
+    } catch {
+      setExportWarning(t('common.exportError'))
+    } finally {
+      setExportingCsv(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -85,12 +125,29 @@ export function AdminTransactionsPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('transactions.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('transactions.subtitle')}</p>
         </div>
-        <SyncTimestampBadge
-          syncedAt={txQuery.data?.syncedAt ?? null}
-          onRefresh={() => void txQuery.refetch()}
-          isRefreshing={txQuery.isFetching}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={transactions.length === 0 || exportingCsv}
+            onClick={() => void handleExportCsv()}
+          >
+            <Download aria-hidden="true" className="size-3.5" />
+            {exportingCsv ? t('common.exportingCsv') : t('common.exportCsv')}
+          </Button>
+          <SyncTimestampBadge
+            syncedAt={txQuery.data?.syncedAt ?? null}
+            onRefresh={() => void txQuery.refetch()}
+            isRefreshing={txQuery.isFetching}
+          />
+        </div>
       </div>
+      {exportWarning && (
+        <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
+          {exportWarning}
+        </p>
+      )}
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="space-y-3">

@@ -16,7 +16,7 @@ import {
   UNREAD_POLL_MS,
   type InboxMessage,
 } from './api'
-import { actionHref, isUnread } from './helpers'
+import { actionHref, extractNotificationCode, formatNotificationTime, isUnread } from './helpers'
 import { NotificationActionError } from './NotificationActionError'
 import { useNotificationActions } from './useNotificationActions'
 
@@ -145,15 +145,35 @@ function QuickViewItem({
   const { t } = useTranslation('notifications')
   const href = actionHref(item.actionUrl)
   const unread = isUnread(item)
+  const code = extractNotificationCode(item.title, item.message)
+  const timeLabel = formatNotificationTime(item.createdAt)
   const label = (
-    <>
-      {unread && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-cta" />}
-      <span className={cn('min-w-0 flex-1 truncate', unread ? 'font-semibold' : 'font-normal')}>{item.title}</span>
-      {' '}
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex items-start gap-2">
+        {unread && <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-cta" />}
+        <span className={cn('line-clamp-2 min-w-0 flex-1 text-xs leading-snug', unread ? 'font-semibold text-foreground' : 'font-normal text-foreground')}>
+          {item.title}
+        </span>
+      </div>
+      {item.message && (
+        <p className={cn('line-clamp-2 text-[11px] leading-snug text-muted-foreground', unread && 'pl-4')}>
+          {item.message}
+        </p>
+      )}
+      {(code || timeLabel) && (
+        <div className={cn('flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px] text-muted-foreground', unread && 'pl-4')}>
+          {code && (
+            <span className="rounded bg-muted px-1.5 py-0.5 font-mono font-medium text-foreground">
+              {code}
+            </span>
+          )}
+          {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
+        </div>
+      )}
       <span className="sr-only">{unread ? t('unread') : t('read')}</span>
-    </>
+    </div>
   )
-  const itemClass = cn('min-w-0 flex-1', unread && 'bg-primary-soft')
+  const itemClass = cn('min-w-0 flex-1 items-start py-2', unread && 'bg-primary-soft')
 
   return (
     <li className="flex items-center gap-1">

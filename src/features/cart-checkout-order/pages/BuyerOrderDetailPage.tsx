@@ -31,6 +31,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime, formatDateTimeFull, formatVnd } from '@/lib/format'
+import { formatAddressLine } from '@/lib/vietnam-addresses'
 import { computeRefundBreakdown } from '@/lib/refund'
 import { useNow } from '@/lib/use-now'
 import {
@@ -450,6 +451,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
                     summary={formatVnd(so.totalAmount)}
                     variant="plain"
                     inlineSummary
+                    initiallyOpen
                     className="sm:max-w-xs"
                   >
                     <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-xs tabular-nums">
@@ -647,8 +649,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
               <p className="font-semibold text-foreground">{order.deliveryAddress.contactName}</p>
               <p className="font-mono text-xs text-muted-foreground">{order.deliveryAddress.phone}</p>
               <p className="text-muted-foreground">
-                {order.deliveryAddress.line}, {order.deliveryAddress.ward}, {order.deliveryAddress.district},{' '}
-                {order.deliveryAddress.province}
+                {formatAddressLine(order.deliveryAddress)}
               </p>
             </div>
           </DisclosurePanel>

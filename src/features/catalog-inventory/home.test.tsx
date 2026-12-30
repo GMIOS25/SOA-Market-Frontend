@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,6 +8,7 @@ vi.mock('@/lib/env', () => ({
   env: { apiBaseUrl: 'http://api.test', demoMode: false, mediaBaseUrl: 'http://media.test/public-products' },
 }))
 
+import type { Category } from './api'
 import { HomePage } from './pages/HomePage'
 import { CATEGORY_ROOT_ID, makeCategories, makeProductSummary, makeSearchPage } from './test-fixtures'
 import { errorResponse, jsonResponse, renderAt, requestOf } from './test-utils'
@@ -16,11 +18,25 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function mockCatalog(options: { failSort?: 'newest' | 'popular'; soldCounts?: [number, number] } = {}) {
+function mockCatalog(
+  options: {
+    failSort?: 'newest' | 'popular'
+    failCategoriesCount?: number
+    categories?: Category[]
+    soldCounts?: [number, number]
+  } = {},
+) {
   const searchCalls: string[] = []
+  let categoryCalls = 0
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const req = requestOf(input, init)
-    if (req.url.pathname === '/v1/categories') return jsonResponse({ data: makeCategories() })
+    if (req.url.pathname === '/v1/categories') {
+      categoryCalls += 1
+      if (options.failCategoriesCount && categoryCalls <= options.failCategoriesCount) {
+        return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Vui lòng thử lại sau')
+      }
+      return jsonResponse({ data: options.categories ?? makeCategories() })
+    }
     if (req.url.pathname === '/v1/products' && req.method === 'GET') {
       const sort = req.url.searchParams.get('sort') ?? 'newest'
       searchCalls.push(`${sort}:${req.url.searchParams.get('pageSize')}`)
@@ -35,7 +51,7 @@ function mockCatalog(options: { failSort?: 'newest' | 'popular'; soldCounts?: [n
     }
     return errorResponse(404, 'NOT_FOUND', 'Not found')
   })
-  return { searchCalls }
+  return { searchCalls, getCategoryCalls: () => categoryCalls }
 }
 
 const route = <Route path="/" element={<HomePage />} />
@@ -73,6 +89,52 @@ describe('HomePage (T3-06)', () => {
     expect(within(section as HTMLElement).getByRole('heading', { name: 'Bán chạy' })).toBeTruthy()
     expect(await screen.findByText('Sản phẩm newest A')).toBeTruthy()
     expect(screen.queryByText('Sản phẩm popular A')).toBeNull()
+  })
+
+  it('degrades only categories on 503 and retries into icon cards (REQ-QOL-005 E3)', async () => {
+    const user = userEvent.setup()
+    const { getCategoryCalls } = mockCatalog({ failCategoriesCount: 1 })
+    renderAt('/', route)
+
+    const banner = await screen.findByText('Tạm thời chưa tải được danh mục sản phẩm.')
+    const categoriesSection = banner.closest('section') as HTMLElement
+    expect(within(categoriesSection).getByRole('heading', { name: 'Danh mục sản phẩm' })).toBeTruthy()
+    expect(await screen.findByText('Sản phẩm newest A')).toBeTruthy()
+    expect(await screen.findByText('Sản phẩm popular B')).toBeTruthy()
+
+    await user.click(within(categoriesSection).getByRole('button', { name: 'Thử tải lại khối này' }))
+    const fashionLink = await within(categoriesSection).findByRole('link', { name: 'Thời trang' })
+    expect(fashionLink.querySelector('[data-category-icon="fashion"] svg[aria-hidden="true"]')).toBeTruthy()
+    expect(getCategoryCalls()).toBe(2)
+  })
+
+  it('renders icons for every visible category card including unmapped custom categories (REQ-QOL-005 AC1-AC3)', async () => {
+    const customId = '99999999-9999-4999-8999-999999999999'
+    const categories: Category[] = [
+      ...makeCategories(),
+      {
+        categoryId: customId,
+        name: 'Bộ sưu tập độc quyền',
+        level: 1,
+        status: 'VISIBLE',
+        sortOrder: 3,
+        children: [],
+      },
+    ]
+    mockCatalog({ categories })
+    renderAt('/', route)
+
+    const heading = await screen.findByRole('heading', { name: 'Danh mục sản phẩm' })
+    const section = heading.closest('section') as HTMLElement
+    const customLink = await within(section).findByRole('link', { name: 'Bộ sưu tập độc quyền' })
+    const cards = section.querySelectorAll('[data-category-icon]')
+    expect(cards).toHaveLength(3)
+    for (const badge of cards) {
+      expect(badge.getAttribute('aria-hidden')).toBe('true')
+      expect(badge.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
+    }
+    expect(customLink.querySelector('[data-category-icon]')?.getAttribute('data-category-icon')).toBe('fallback')
+    expect(customLink.getAttribute('href')).toBe(`/products?categoryId=${customId}`)
   })
 
   it('BUG-018: hides "Bán chạy" while no product has been sold, so it never repeats "Sản phẩm mới nhất"', async () => {

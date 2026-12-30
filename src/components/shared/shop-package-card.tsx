@@ -122,6 +122,9 @@ export type ShopPackageItemProps = {
   variantLabel?: string
   /** `imageRef` của sản phẩm như API trả về (object key hoặc URL). */
   imageRef?: string | null
+  /** Alias cũ tương thích ngược cho `imageRef`. */
+  imageUrl?: string | null
+  categoryNames?: readonly (string | null | undefined)[]
   quantity: number
   /** Đơn giá VND (đơn hàng: `unitPrice` đã chụp). */
   unitPrice: number
@@ -142,6 +145,8 @@ export function ShopPackageItem({
   name,
   variantLabel,
   imageRef,
+  imageUrl,
+  categoryNames,
   quantity,
   unitPrice,
   quantityOnly = false,
@@ -152,12 +157,19 @@ export function ShopPackageItem({
   dimmed = false,
 }: ShopPackageItemProps) {
   const { t } = useTranslation('shared')
+  const resolvedRef = imageRef ?? imageUrl
 
   return (
     <li className={cn('flex items-start gap-3.5 px-4 py-3.5 transition-colors duration-120 hover:bg-background/40 sm:px-5', dimmed && 'opacity-60')}>
       {start}
       <div className="soa-zoom size-14 shrink-0 rounded-md border border-border bg-muted sm:size-16">
-        <ProductImage imageRef={imageRef} alt={name} />
+        <ProductImage
+          imageRef={resolvedRef}
+          alt={name}
+          categoryNames={categoryNames}
+          productName={name}
+          loading="lazy"
+        />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {href ? (
@@ -194,7 +206,7 @@ export function ShopPackageSummary({ itemsAmount, shippingFee, carrier, etaAt, i
   const total = itemsAmount + (shippingFee ?? 0)
 
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm tabular-nums sm:max-w-sm">
+    <dl className="grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm tabular-nums">
       <dt className="text-muted-foreground">{t('package.itemsAmount')}</dt>
       <dd className="text-right font-medium text-foreground">{formatVnd(itemsAmount)}</dd>
       {shippingFee !== undefined && (

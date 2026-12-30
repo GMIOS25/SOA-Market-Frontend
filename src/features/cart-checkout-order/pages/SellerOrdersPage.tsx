@@ -4,14 +4,16 @@ import {
   ChevronRight,
   ClipboardList,
   RefreshCw,
+  Search,
   ShieldAlert,
   Store,
   Truck,
+  X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
 import { CopyableId, ProductImage, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
@@ -96,7 +98,10 @@ function summarizeOrderItems(
 export function SellerOrdersPage() {
   const { t } = useTranslation('sellerOrders')
   const session = useAuthSession()
+  const [searchParams, setSearchParams] = useSearchParams()
 
+  const appliedQ = (searchParams.get('q') ?? '').trim()
+  const [searchInput, setSearchInput] = useState(appliedQ)
   const [statusTab, setStatusTab] = useState<StatusTab>('ALL')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -104,7 +109,7 @@ export function SellerOrdersPage() {
   const [jumpPageInput, setJumpPageInput] = useState('')
 
   const hasInvalidDateRange = Boolean(fromDate && toDate && fromDate > toDate)
-  const hasActiveFilters = statusTab !== 'ALL' || Boolean(fromDate) || Boolean(toDate)
+  const hasActiveFilters = statusTab !== 'ALL' || Boolean(appliedQ) || Boolean(fromDate) || Boolean(toDate)
 
   const fromIso = useMemo(() => {
     if (!fromDate || hasInvalidDateRange) return undefined
@@ -128,10 +133,11 @@ export function SellerOrdersPage() {
   const myShopId = myShop?.shopId
 
   const ordersQuery = useQuery({
-    queryKey: ['seller-orders', 'list', { status: statusTab, fromIso, toIso, page, limit: PAGE_LIMIT }],
+    queryKey: ['seller-orders', 'list', { status: statusTab, q: appliedQ, fromIso, toIso, page, limit: PAGE_LIMIT }],
     queryFn: () =>
       apiListSellerOrders({
         status: statusTab === 'ALL' ? undefined : statusTab,
+        q: appliedQ || undefined,
         from: fromIso,
         to: toIso,
         page,
@@ -170,7 +176,19 @@ export function SellerOrdersPage() {
     }
   }
 
+  function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmed = searchInput.trim()
+    const next = new URLSearchParams(searchParams)
+    if (trimmed) next.set('q', trimmed)
+    else next.delete('q')
+    setSearchParams(next)
+    setPage(1)
+  }
+
   function handleClearFilters() {
+    setSearchInput('')
+    setSearchParams(new URLSearchParams())
     setStatusTab('ALL')
     setFromDate('')
     setToDate('')
@@ -221,6 +239,43 @@ export function SellerOrdersPage() {
         aria-label={t('list.filters.statusGroupLabel')}
         className="space-y-4 rounded-lg border border-border bg-card p-4 shadow-xs"
       >
+        <form onSubmit={handleSearchSubmit} className="flex max-w-lg items-center gap-2">
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder={t('list.filters.searchPlaceholder')}
+              aria-label={t('list.filters.searchPlaceholder')}
+              maxLength={100}
+              className="h-9 w-full rounded-md border border-input bg-background pr-8 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                aria-label={t('list.filters.clearSearch')}
+                onClick={() => {
+                  setSearchInput('')
+                  const next = new URLSearchParams(searchParams)
+                  next.delete('q')
+                  setSearchParams(next)
+                  setPage(1)
+                }}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <Button type="submit" variant="outline" size="sm">
+            {t('list.filters.searchSubmit')}
+          </Button>
+        </form>
+
         <div className="flex gap-1.5 overflow-x-auto p-1 [scrollbar-width:thin] sm:flex-wrap" role="group" aria-label={t('list.filters.statusGroupLabel')}>
           {STATUS_TABS.map((tab) => {
             const active = statusTab === tab
@@ -360,7 +415,12 @@ export function SellerOrdersPage() {
                         {summary.first ? (
                           <div className="flex items-start gap-2.5">
                             <div className="size-10 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                              <ProductImage imageRef={summary.first.imageRef} alt={summary.firstLabel} iconClassName="p-2.5" />
+                              <ProductImage
+                                imageRef={summary.first.imageRef}
+                                alt={summary.firstLabel}
+                                productName={summary.firstLabel}
+                                loading="lazy"
+                              />
                             </div>
                             <div className="min-w-0 space-y-0.5">
                               <p className="line-clamp-2 font-medium text-foreground">{summary.firstLabel}</p>
@@ -501,7 +561,12 @@ export function SellerOrdersPage() {
                   {summary.first && (
                     <div className="flex items-start gap-2.5 border-t border-border pt-3">
                       <div className="size-12 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                        <ProductImage imageRef={summary.first.imageRef} alt={summary.firstLabel} iconClassName="p-3" />
+                        <ProductImage
+                          imageRef={summary.first.imageRef}
+                          alt={summary.firstLabel}
+                          productName={summary.firstLabel}
+                          loading="lazy"
+                        />
                       </div>
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <p className="line-clamp-2 text-sm font-medium">{summary.firstLabel}</p>

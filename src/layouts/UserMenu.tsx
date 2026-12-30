@@ -1,4 +1,16 @@
-import { ClipboardList, LogOut, MapPin, MessageSquareWarning, Star, Store, User, UserRound } from 'lucide-react'
+import {
+  ClipboardList,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  MessageSquareWarning,
+  ShieldAlert,
+  Star,
+  Store,
+  User,
+  UserRound,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { logout } from '@/api/auth-fetch'
@@ -24,6 +36,10 @@ export function UserMenu({ user, variant }: UserMenuProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const roleLabel = t(`roles.${primaryRole(user)}`)
+  const isAdmin = hasRole(user, 'ADMINISTRATOR')
+  const isCS = hasRole(user, 'CS')
+  const isSeller = hasRole(user, 'SELLER')
+  const isBuyer = hasRole(user, 'BUYER')
   const initials = user?.fullName
     ?.trim()
     .split(/\s+/)
@@ -66,7 +82,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
             {t('account.profile')}
           </Link>
         </DropdownMenuItem>
-        {variant === 'buyer' && (
+        {variant === 'buyer' && isBuyer && (
           <>
             <DropdownMenuItem asChild>
               <Link to="/account/addresses">
@@ -92,7 +108,7 @@ export function UserMenu({ user, variant }: UserMenuProps) {
                 {t('account.complaints')}
               </Link>
             </DropdownMenuItem>
-            {!hasRole(user, 'SELLER') && hasRole(user, 'BUYER') && (
+            {!isSeller && (
               <DropdownMenuItem asChild>
                 <Link to="/seller-onboarding">
                   <Store aria-hidden="true" />
@@ -100,6 +116,38 @@ export function UserMenu({ user, variant }: UserMenuProps) {
                 </Link>
               </DropdownMenuItem>
             )}
+          </>
+        )}
+        {variant === 'buyer' && isSeller && (
+          <DropdownMenuItem asChild>
+            <Link to="/seller">
+              <Store aria-hidden="true" />
+              {t('portal.toSeller')}
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {isCS && (
+          <DropdownMenuItem asChild>
+            <Link to="/admin/complaints/queue">
+              <ShieldAlert aria-hidden="true" />
+              {t('portal.toComplaintsQueue')}
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {isAdmin && (
+          <>
+            <DropdownMenuItem asChild>
+              <Link to="/admin">
+                <LayoutDashboard aria-hidden="true" />
+                {t('portal.toAdmin')}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/">
+                <Home aria-hidden="true" />
+                {t('portal.toBuyer')}
+              </Link>
+            </DropdownMenuItem>
           </>
         )}
         <DropdownMenuSeparator />

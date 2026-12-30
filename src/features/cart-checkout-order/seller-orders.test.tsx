@@ -273,6 +273,12 @@ describe('T4-08: Seller Order List (/seller/orders)', () => {
     await waitFor(() => {
       expect(listCalls.some((url) => url.includes('status=AWAITING_CONFIRMATION'))).toBe(true)
     })
+
+    await user.type(screen.getByPlaceholderText(/Tìm mã gói SO-/), 'LY4H8N')
+    await user.click(screen.getByRole('button', { name: 'Tìm' }))
+    await waitFor(() => {
+      expect(listCalls.some((url) => url.includes('q=LY4H8N'))).toBe(true)
+    })
     expect(fetchSpy).toHaveBeenCalled()
   })
 })
@@ -406,9 +412,19 @@ describe('T4-08: Seller Order Detail (/seller/orders/:id)', () => {
     const confirmBtn = await screen.findByRole('button', { name: 'Xác nhận đơn hàng' })
     await user.click(confirmBtn)
 
+    // Dialog must open first without calling confirm API (REQ-QOL-014 AC1).
+    const dialog = await screen.findByRole('dialog')
+    expect(confirmedCalled).toBe(false)
+    await user.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(confirmedCalled).toBe(false)
+
+    await user.click(confirmBtn)
+    const confirmDialog = await screen.findByRole('dialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Đồng ý xác nhận' }))
+
     await waitFor(() => expect(confirmedCalled).toBe(true))
-    expect(await screen.findByText(/Đã xác nhận đơn hàng/)).toBeTruthy()
-    expect(await screen.findByText('GHN-TRACK-8899')).toBeTruthy()
+    expect((await screen.findAllByText(/GHN-TRACK-8899/)).length).toBeGreaterThanOrEqual(1)
   })
 
   it('stops saying the shipment is being created once its tracking code is loaded (BUG-016)', async () => {
@@ -442,10 +458,62 @@ describe('T4-08: Seller Order Detail (/seller/orders/:id)', () => {
 
     renderSellerRoute(`/seller/orders/${SO_1_ID}`)
     await user.click(await screen.findByRole('button', { name: 'Xác nhận đơn hàng' }))
+    const confirmDialog = await screen.findByRole('dialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Đồng ý xác nhận' }))
 
     expect(await screen.findByText('LY4H8N')).toBeTruthy()
     await waitFor(() => expect(screen.queryByText(/đang khởi tạo vận đơn/i)).toBeNull())
     expect(screen.getByText('Đã xác nhận đơn hàng. Vận đơn đã được tạo.')).toBeTruthy()
+  })
+
+  it('stops polling for waybill after MAX_SHIPMENT_POLLS (6) and resumes on manual refresh', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let shipmentFetches = 0
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const req = requestOf(input, init)
+      if (req.url.endsWith('/v1/seller/shop')) return jsonResponse(makeShop())
+      if (req.url.endsWith(`/v1/seller-orders/${SO_1_ID}`) && req.method === 'GET') {
+        return jsonResponse(makeOrderDetail({ status: 'CONFIRMED', availableActions: ['CANCEL'] }))
+      }
+      if (req.url.includes(`/v1/shipments?sellerOrderId=${SO_1_ID}`) && req.method === 'GET') {
+        shipmentFetches += 1
+        return jsonResponse({ shipments: [] })
+      }
+      return jsonResponse({ code: 'NOT_FOUND', message: 'Not found' }, 404)
+    })
+
+    renderSellerRoute(`/seller/orders/${SO_1_ID}`)
+    expect(await screen.findByText('SO-20261124-001')).toBeTruthy()
+
+    // Wait for initial fetch + 5 interval polls (6 total).
+    for (let i = 0; i < 6; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_600)
+      })
+    }
+
+    expect(shipmentFetches).toBe(6)
+    expect(
+      screen.getByText('Đơn vị vận chuyển chưa phản hồi mã vận đơn. Bạn có thể bấm tải lại để kiểm tra sau ít phút.'),
+    ).toBeTruthy()
+
+    // Further time must not trigger additional background polls.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000)
+    })
+    expect(shipmentFetches).toBe(6)
+
+    // Manual refresh resets baseline and triggers a fresh fetch.
+    const exhaustedBanner = screen
+      .getByText('Đơn vị vận chuyển chưa phản hồi mã vận đơn. Bạn có thể bấm tải lại để kiểm tra sau ít phút.')
+      .closest('[role="status"]') as HTMLElement
+    const refreshBtn = within(exhaustedBanner).getByRole('button', { name: 'Tải lại vận đơn' })
+    await act(async () => {
+      refreshBtn.click()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(shipmentFetches).toBeGreaterThanOrEqual(7))
   })
 
   it('shows a ready notice instead of "creating shipment" when the order already carries a tracking code (BUG-016)', async () => {
@@ -496,6 +564,8 @@ describe('T4-08: Seller Order Detail (/seller/orders/:id)', () => {
 
     const confirmBtn = await screen.findByRole('button', { name: 'Xác nhận đơn hàng' })
     await user.click(confirmBtn)
+    const confirmDialog = await screen.findByRole('dialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Đồng ý xác nhận' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('HTTP 422')

@@ -427,7 +427,7 @@ export interface components {
              */
             readonly $schema?: string;
             contactName: string;
-            district: string;
+            district?: string;
             line: string;
             phone: string;
             province: string;
@@ -445,6 +445,8 @@ export interface components {
             description?: string;
             logoUrl?: string;
             name: string;
+            /** @description Tỉnh/Thành phố kho lấy hàng mặc định (nếu đã cấu hình, REQ-QOL-011) */
+            pickupProvince?: string;
             policy?: string;
             /** Format: double */
             ratingAvg: number;

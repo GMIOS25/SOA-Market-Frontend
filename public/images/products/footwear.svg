@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-footwear" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#E0E7FF"/>
+    </linearGradient>
+    <linearGradient id="shoe-fill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#3730A3"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-footwear)"/>
+  <circle cx="200" cy="198" r="126" fill="#FFFFFF" fill-opacity="0.68"/>
+  <circle cx="104" cy="112" r="20" fill="#818CF8" fill-opacity="0.2"/>
+  <circle cx="302" cy="276" r="18" fill="#3730A3" fill-opacity="0.1"/>
+  <ellipse cx="200" cy="284" rx="116" ry="13" fill="#3730A3" fill-opacity="0.14"/>
+  <path d="M90 244 L90 162 C90 156 97 152 103 156 L124 169 C136 176 150 174 160 164 L182 142 C188 136 198 137 203 144 L232 184 C244 198 262 206 286 210 C306 213 318 225 318 244 Z" fill="url(#shoe-fill)"/>
+  <path d="M84 244 L322 244 C324 244 326 246 326 249 C326 263 315 274 301 274 L106 274 C92 274 82 263 82 249 C82 246 83 244 84 244 Z" fill="#FFFFFF"/>
+  <path d="M84 258 L324 258 C321 267 312 274 301 274 L106 274 C95 274 86 267 84 258 Z" fill="#C7D2FE"/>
+  <path d="M132 244 C144 218 164 202 188 196 C206 192 222 199 242 214 L218 244 Z" fill="#818CF8" fill-opacity="0.55"/>
+  <path d="M204 162 L218 152 M219 178 L234 168 M236 193 L250 183" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+  <path d="M114 202 L114 234" stroke="#E0E7FF" stroke-width="6" stroke-linecap="round" stroke-opacity="0.5"/>
+  <circle cx="138" cy="259" r="5" fill="#6366F1" fill-opacity="0.45"/>
+  <circle cx="272" cy="259" r="5" fill="#6366F1" fill-opacity="0.45"/>
+</svg>

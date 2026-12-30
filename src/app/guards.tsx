@@ -55,3 +55,9 @@ export function AdminIndexGate({ dashboard }: { dashboard: ReactElement }) {
   const { user } = useAuthSession()
   return hasRole(user, 'ADMINISTRATOR') ? dashboard : <Redirect to={homePathFor(user)} />
 }
+
+/** Alias đường dẫn số ít `/product` → `/products`, giữ nguyên query/hash (REQ-QOL-002 A3). */
+export function ProductAliasRedirect() {
+  const { search, hash } = useLocation()
+  return <Redirect to={`/products${search}${hash}`} />
+}

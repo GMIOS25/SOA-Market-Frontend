@@ -342,6 +342,12 @@
     border-color: var(--destructive);
   }
 
+  /* Ẩn nút hiển thị mật khẩu mặc định của Edge/IE để tránh trùng lặp với PasswordInput (REQ-QOL-001). */
+  .soa-password-input::-ms-reveal,
+  .soa-password-input::-ms-clear {
+    display: none;
+  }
+
   /* Bảng rộng hơn vùng nhìn: phủ dần mép còn nội dung bị khuất để báo hiệu có thể cuộn ngang. */
   .soa-table-scroll {
     overflow-x: auto;

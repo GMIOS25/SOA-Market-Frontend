@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRight, CheckCircle2, Clock, CreditCard, Package, RefreshCw, ShieldAlert } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
@@ -17,6 +17,50 @@ import { cn } from '@/lib/utils'
 import { confirmVnPayReturn, getPayment, httpUrl, retryOrderPayment } from './api'
 
 const ORDER_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const VNPAY_META_KEY_PREFIX = 'soa-vnpay-meta:'
+
+type VnPayMeta = { bankCode?: string; cardType?: string }
+
+function parseStoredVnPayMeta(raw: string | null): VnPayMeta {
+  if (!raw) return {}
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const record = parsed as Record<string, unknown>
+    const bankCode = typeof record.bankCode === 'string' ? record.bankCode.trim() : ''
+    const cardType = typeof record.cardType === 'string' ? record.cardType.trim() : ''
+    return {
+      ...(bankCode ? { bankCode } : {}),
+      ...(cardType ? { cardType } : {}),
+    }
+  } catch {
+    return {}
+  }
+}
+
+function readStoredVnPayMeta(orderId: string): VnPayMeta {
+  try {
+    return parseStoredVnPayMeta(sessionStorage.getItem(`${VNPAY_META_KEY_PREFIX}${orderId}`))
+  } catch {
+    return {}
+  }
+}
+
+function persistVnPayMeta(orderId: string, meta: VnPayMeta): void {
+  try {
+    sessionStorage.setItem(`${VNPAY_META_KEY_PREFIX}${orderId}`, JSON.stringify(meta))
+  } catch {
+    // sessionStorage may be unavailable in restricted contexts.
+  }
+}
+
+function formatPaymentMethod(gateway: string, meta: VnPayMeta): string {
+  const label = gateway.toUpperCase() === 'VNPAY' ? 'VNPay' : gateway
+  if (!meta.bankCode && !meta.cardType) return label
+  const bank = meta.bankCode ? ` · ${meta.bankCode}` : ''
+  const card = meta.cardType ? ` (${meta.cardType})` : ''
+  return `${label}${bank}${card}`
+}
 
 function resultState(order: BuyerOrderDetailView, expired: boolean) {
   if (order.status === 'CANCELLED') {
@@ -39,7 +83,32 @@ export function CheckoutResultPage() {
   const [params] = useSearchParams()
   const orderId = params.get('orderId') ?? ''
   const validOrder = ORDER_ID.test(orderId)
+  const bankFromUrl = validOrder ? (params.get('vnp_BankCode')?.trim() || '') : ''
+  const cardFromUrl = validOrder ? (params.get('vnp_CardType')?.trim() || '') : ''
+  const hasUrlMeta = Boolean(bankFromUrl || cardFromUrl)
+  const hasVnPayParams = Array.from(params.keys()).some((key) => key.startsWith('vnp_'))
   const hasSignedVnPayReturn = validOrder && Boolean(params.get('vnp_SecureHash')) && Boolean(params.get('vnp_TxnRef'))
+  const [capturedMeta] = useState<{ orderId: string; meta: VnPayMeta }>(() => ({
+    orderId,
+    meta: !validOrder
+      ? {}
+      : hasUrlMeta
+        ? {
+            ...(bankFromUrl ? { bankCode: bankFromUrl } : {}),
+            ...(cardFromUrl ? { cardType: cardFromUrl } : {}),
+          }
+        : readStoredVnPayMeta(orderId),
+  }))
+  const vnpayMeta: VnPayMeta = !validOrder
+    ? {}
+    : hasUrlMeta
+      ? {
+          ...(bankFromUrl ? { bankCode: bankFromUrl } : {}),
+          ...(cardFromUrl ? { cardType: cardFromUrl } : {}),
+        }
+      : capturedMeta.orderId === orderId
+        ? capturedMeta.meta
+        : readStoredVnPayMeta(orderId)
   const now = useNow()
   const vnpayReturnQuery = useQuery({
     queryKey: ['checkout', 'vnpay-return', orderId, location.search],
@@ -50,12 +119,21 @@ export function CheckoutResultPage() {
     retry: false,
   })
 
+  // Ghi thông tin hiển thị (bank/card) một lần qua effect trước khi gỡ tham số vnp_* khỏi thanh địa chỉ.
+  useEffect(() => {
+    if (!validOrder || !hasUrlMeta) return
+    persistVnPayMeta(orderId, {
+      ...(bankFromUrl ? { bankCode: bankFromUrl } : {}),
+      ...(cardFromUrl ? { cardType: cardFromUrl } : {}),
+    })
+  }, [validOrder, orderId, hasUrlMeta, bankFromUrl, cardFromUrl])
+
   // Chữ ký và mã cửa hàng của cổng thanh toán không được ở lại trên thanh địa chỉ (history, ảnh chụp màn hình).
   useEffect(() => {
-    if (hasSignedVnPayReturn && !vnpayReturnQuery.isPending) {
-      navigate(`/checkout/result?orderId=${orderId}`, { replace: true })
-    }
-  }, [hasSignedVnPayReturn, vnpayReturnQuery.isPending, orderId, navigate])
+    if (!validOrder || !hasVnPayParams) return
+    if (hasSignedVnPayReturn && vnpayReturnQuery.isPending) return
+    navigate(`/checkout/result?orderId=${encodeURIComponent(orderId)}`, { replace: true })
+  }, [validOrder, hasVnPayParams, hasSignedVnPayReturn, vnpayReturnQuery.isPending, orderId, navigate])
   const query = useQuery({
     queryKey: ['checkout', 'result', orderId],
     queryFn: () => apiGetOrder(orderId),
@@ -163,6 +241,9 @@ export function CheckoutResultPage() {
             <Button asChild variant={paid ? 'default' : 'outline'}>
               <Link to={`/account/orders/${order.orderId}`}>{t('result.detail')}<ArrowRight aria-hidden="true" /></Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link to="/products">{t('result.continueShopping')}</Link>
+            </Button>
           </div>
         </div>
       </section>
@@ -178,7 +259,8 @@ export function CheckoutResultPage() {
             <DisclosurePanel title={t('result.transactionDetails')}>
               <dl className="space-y-2.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">{t('result.gateway')}</dt><dd className="font-medium">{order.payment.gateway}</dd>
+                  <dt className="text-muted-foreground">{t('result.gateway')}</dt>
+                  <dd className="font-medium">{formatPaymentMethod(order.payment.gateway, vnpayMeta)}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-muted-foreground">{t('result.transactionState')}</dt><dd><StatusBadge status={order.payment.status} /></dd>

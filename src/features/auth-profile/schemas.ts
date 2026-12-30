@@ -26,7 +26,7 @@ export const registerSchema = z
     password: passwordSchema,
     confirmPassword: z.string().min(1, 'Vui lòng nhập lại mật khẩu'),
     privacyConsented: z.boolean().refine((val) => val === true, {
-      message: 'Bạn bắt buộc phải đồng ý xử lý dữ liệu cá nhân theo NĐ 13/2023',
+      message: 'Vui lòng đồng ý với Chính sách bảo vệ dữ liệu cá nhân (NĐ 13/2023/NĐ-CP) để tiếp tục.',
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -82,9 +82,9 @@ export const addressSchema = z.object({
   receiver: z.string().trim().min(2, 'Tên người nhận tối thiểu 2 ký tự').max(150, 'Tên người nhận tối đa 150 ký tự'),
   phone: phoneSchema,
   line: z.string().trim().min(3, 'Địa chỉ chi tiết tối thiểu 3 ký tự').max(255, 'Địa chỉ chi tiết tối đa 255 ký tự'),
-  ward: z.string().trim().min(1, 'Vui lòng nhập Phường/Xã'),
-  district: z.string().trim().min(1, 'Vui lòng nhập Quận/Huyện'),
-  province: z.string().trim().min(1, 'Vui lòng nhập Tỉnh/Thành phố'),
+  ward: z.string().trim().min(1, 'Vui lòng chọn Phường/Xã'),
+  district: z.string().trim().max(100, 'Quận/Huyện tối đa 100 ký tự'),
+  province: z.string().trim().min(1, 'Vui lòng chọn Tỉnh/Thành phố'),
   isDefault: z.boolean(),
 })
 

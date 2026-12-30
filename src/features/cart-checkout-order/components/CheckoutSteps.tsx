@@ -6,18 +6,23 @@ import { cn } from '@/lib/utils'
 
 export type CheckoutStepsProps = {
   currentStep: 1 | 2 | 3
+  mode?: 'cart' | 'direct'
+  backTo?: string
   className?: string
 }
 
 /**
  * Hiển thị tiến trình 3 màn hình cốt lõi (NFR-USA-002):
- * 1. Giỏ hàng (/cart) → 2. Đặt hàng (/checkout) → 3. Thanh toán (Cổng thanh toán / /checkout/result).
+ * 1. Giỏ hàng (/cart) hoặc Sản phẩm (/products/:id) → 2. Đặt hàng (/checkout) → 3. Thanh toán.
  */
-export function CheckoutSteps({ currentStep, className }: CheckoutStepsProps) {
+export function CheckoutSteps({ currentStep, mode = 'cart', backTo, className }: CheckoutStepsProps) {
   const { t } = useTranslation('checkout')
 
+  const firstLabel = mode === 'direct' ? t('steps.shortProduct') : t('steps.shortCart')
+  const firstTo = currentStep === 2 ? (mode === 'direct' ? (backTo ?? '/products') : '/cart') : undefined
+
   const steps = [
-    { step: 1 as const, label: t('steps.shortCart'), to: currentStep === 2 ? '/cart' : undefined },
+    { step: 1 as const, label: firstLabel, to: firstTo },
     { step: 2 as const, label: t('steps.shortCheckout'), to: undefined },
     { step: 3 as const, label: t('steps.shortPayment'), to: undefined },
   ]

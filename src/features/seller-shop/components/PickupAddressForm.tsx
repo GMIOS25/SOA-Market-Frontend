@@ -2,16 +2,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { CircleCheck, Loader2, MapPin, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useForm, type FieldPath } from 'react-hook-form'
+import { useForm, useWatch, type FieldPath } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/errors'
-import { CopyableId } from '@/components/shared'
+import { CopyableId, VietnamAddressSelect } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { apiUpdatePickupAddress, type ShopDTO } from '../api'
 import {
-  PICKUP_AREA_MAX,
   PICKUP_CONTACT_MAX,
   PICKUP_LINE_MAX,
   createPickupAddressSchema,
@@ -39,6 +38,10 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
 
   const {
     register,
+    control,
+    getValues,
+    setValue,
+    clearErrors,
     handleSubmit,
     setError,
     reset,
@@ -47,6 +50,10 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
     resolver: zodResolver(schema),
     defaultValues: pickupAddressDefaults(shop.pickupAddress),
   })
+
+  const provinceValue = useWatch({ control, name: 'province' }) ?? ''
+  const districtValue = useWatch({ control, name: 'district' }) ?? ''
+  const wardValue = useWatch({ control, name: 'ward' }) ?? ''
 
   useEffect(() => {
     reset(pickupAddressDefaults(shop.pickupAddress))
@@ -76,6 +83,19 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
       }
     },
   })
+
+  function handleAddressChange(next: { province: string; district: string; ward: string }) {
+    const currentProvince = getValues('province')
+    if (next.province !== currentProvince) {
+      setValue('province', next.province, { shouldValidate: true, shouldDirty: true })
+      setValue('district', next.district, { shouldValidate: false, shouldDirty: true })
+      setValue('ward', next.ward, { shouldValidate: false, shouldDirty: true })
+      clearErrors(['district', 'ward'])
+      return
+    }
+    setValue('district', next.district, { shouldValidate: false, shouldDirty: true })
+    setValue('ward', next.ward, { shouldValidate: true, shouldDirty: true })
+  }
 
   const submitting = mutation.isPending
 
@@ -158,52 +178,20 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
           {errors.line && <p className="text-xs text-status-danger-foreground">{errors.line.message}</p>}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pickup-ward">
-              {t('sellerShop.pickup.ward')} <span aria-hidden="true" className="text-status-danger-foreground">*</span>
-            </Label>
-            <input
-              id="pickup-ward"
-              maxLength={PICKUP_AREA_MAX}
-              disabled={submitting || locked}
-              aria-invalid={errors.ward ? true : undefined}
-              className={inputClass}
-              {...register('ward')}
-            />
-            {errors.ward && <p className="text-xs text-status-danger-foreground">{errors.ward.message}</p>}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pickup-district">
-              {t('sellerShop.pickup.district')} <span aria-hidden="true" className="text-status-danger-foreground">*</span>
-            </Label>
-            <input
-              id="pickup-district"
-              maxLength={PICKUP_AREA_MAX}
-              disabled={submitting || locked}
-              aria-invalid={errors.district ? true : undefined}
-              className={inputClass}
-              {...register('district')}
-            />
-            {errors.district && <p className="text-xs text-status-danger-foreground">{errors.district.message}</p>}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pickup-province">
-              {t('sellerShop.pickup.province')} <span aria-hidden="true" className="text-status-danger-foreground">*</span>
-            </Label>
-            <input
-              id="pickup-province"
-              maxLength={PICKUP_AREA_MAX}
-              disabled={submitting || locked}
-              aria-invalid={errors.province ? true : undefined}
-              className={inputClass}
-              {...register('province')}
-            />
-            {errors.province && <p className="text-xs text-status-danger-foreground">{errors.province.message}</p>}
-          </div>
-        </div>
+        <VietnamAddressSelect
+          idPrefix="pickup"
+          disabled={submitting || locked}
+          value={{ province: provinceValue, district: districtValue, ward: wardValue }}
+          onChange={handleAddressChange}
+          errors={{
+            province: errors.province?.message,
+            ward: errors.ward?.message,
+          }}
+          labels={{
+            province: t('sellerShop.pickup.province'),
+            ward: t('sellerShop.pickup.ward'),
+          }}
+        />
 
         {submitError && (
           <div

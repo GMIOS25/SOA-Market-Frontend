@@ -27,6 +27,7 @@ export type DesktopOrderSummaryProps = {
   isLoading?: boolean
   loadingLabel?: string
   notice?: ReactNode
+  statusNotice?: ReactNode
   footerNote?: ReactNode
   className?: string
 }
@@ -47,6 +48,7 @@ export function DesktopOrderSummary({
   isLoading = false,
   loadingLabel,
   notice,
+  statusNotice,
   footerNote,
   className,
 }: DesktopOrderSummaryProps) {
@@ -90,6 +92,7 @@ export function DesktopOrderSummary({
       </div>
 
       {notice && <div className="mt-4">{notice}</div>}
+      {statusNotice && <div className="mt-3">{statusNotice}</div>}
 
       <Button
         type="button"
@@ -112,6 +115,13 @@ export type MobileStickyBottomBarProps = {
   totalLabel: string
   /** `null` = chưa tính được (VD chưa chọn địa chỉ) → hiện "—". */
   totalAmount: number | null
+  breakdown?: {
+    itemsLabel: string
+    itemsTotal: number
+    shippingLabel: string
+    shippingTotal: number
+  }
+  statusNotice?: ReactNode
   ctaLabel: string
   onAction: () => void
   disabled?: boolean
@@ -132,6 +142,8 @@ export type MobileStickyBottomBarProps = {
 export function MobileStickyBottomBar({
   totalLabel,
   totalAmount,
+  breakdown,
+  statusNotice,
   ctaLabel,
   onAction,
   disabled = false,
@@ -151,35 +163,50 @@ export function MobileStickyBottomBar({
         className,
       )}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5">
-        {leading && <div className="shrink-0">{leading}</div>}
+      <div className="mx-auto max-w-7xl space-y-1.5">
+        {breakdown && (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
+            <span>
+              {breakdown.itemsLabel}:{' '}
+              <strong className="font-medium text-foreground">{formatVnd(breakdown.itemsTotal)}</strong>
+            </span>
+            <span>
+              {breakdown.shippingLabel}:{' '}
+              <strong className="font-medium text-foreground">{formatVnd(breakdown.shippingTotal)}</strong>
+            </span>
+          </div>
+        )}
+        {statusNotice}
+        <div className="flex items-center justify-between gap-2.5">
+          {leading && <div className="shrink-0">{leading}</div>}
 
-        <div className="min-w-0 flex-1 text-right">
-          <p className="truncate text-xs text-muted-foreground">{totalLabel}</p>
-          {isLoading ? (
-            <>
-              <p className="sr-only" role="status">
-                {loadingLabel}
-              </p>
-              <Skeleton className="ml-auto h-5 w-24" aria-hidden="true" />
-            </>
-          ) : totalAmount === null ? (
-            <p className="truncate text-base font-bold text-muted-foreground">—</p>
-          ) : (
-            <p className="truncate text-base font-bold text-price tabular-nums">{formatVnd(totalAmount)}</p>
-          )}
+          <div className="min-w-0 flex-1 text-right">
+            <p className="truncate text-xs text-muted-foreground">{totalLabel}</p>
+            {isLoading ? (
+              <>
+                <p className="sr-only" role="status">
+                  {loadingLabel}
+                </p>
+                <Skeleton className="ml-auto h-5 w-24" aria-hidden="true" />
+              </>
+            ) : totalAmount === null ? (
+              <p className="truncate text-base font-bold text-muted-foreground">—</p>
+            ) : (
+              <p className="truncate text-base font-bold text-price tabular-nums">{formatVnd(totalAmount)}</p>
+            )}
+          </div>
+
+          <Button
+            type="button"
+            variant="cta"
+            disabled={disabled || isPending}
+            onClick={onAction}
+            className="h-11 shrink-0 px-3.5 text-sm font-semibold"
+          >
+            {isPending && <Loader2 aria-hidden="true" className="animate-spin" />}
+            {isPending && pendingLabel ? pendingLabel : ctaLabel}
+          </Button>
         </div>
-
-        <Button
-          type="button"
-          variant="cta"
-          disabled={disabled || isPending}
-          onClick={onAction}
-          className="h-11 shrink-0 px-3.5 text-sm font-semibold"
-        >
-          {isPending && <Loader2 aria-hidden="true" className="animate-spin" />}
-          {isPending && pendingLabel ? pendingLabel : ctaLabel}
-        </Button>
       </div>
     </div>
   )

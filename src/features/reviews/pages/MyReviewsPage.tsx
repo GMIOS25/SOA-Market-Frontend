@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, PackageCheck, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { ProductImage, ServiceFallbackBanner } from '@/components/shared'
+import { AccountNav, ProductImage, ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -31,9 +31,12 @@ export function MyReviewsPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <div className="border-b border-border pb-4">
-        <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('mine.title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('mine.subtitle')}</p>
+      <div className="flex flex-col gap-3 border-b border-border pb-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('mine.title')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('mine.subtitle')}</p>
+        </div>
+        <AccountNav className="self-start max-w-full" />
       </div>
       {orderId ? (
         <OrderItemsToReview
@@ -155,7 +158,11 @@ function PackageReviewSection({
             <li key={item.orderItemId} className="flex flex-col gap-4 p-4">
               <div className="flex items-center gap-3">
                 <div className="size-14 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                  <ProductImage imageRef={item.imageRef} alt={item.productName} />
+                  <ProductImage
+                    imageRef={item.imageRef}
+                    alt={item.productName}
+                    productName={item.productName}
+                  />
                 </div>
                 <div className="min-w-0">
                   <Link to={`/products/${encodeURIComponent(item.productId)}`} className="line-clamp-2 font-medium hover:underline">

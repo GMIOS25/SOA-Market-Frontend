@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-watches" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0FDFA"/>
+      <stop offset="100%" stop-color="#CCFBF1"/>
+    </linearGradient>
+    <linearGradient id="watch-face" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#115E59"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-watches)"/>
+  <circle cx="200" cy="200" r="126" fill="#FFFFFF" fill-opacity="0.65"/>
+  <circle cx="106" cy="272" r="20" fill="#14B8A6" fill-opacity="0.16"/>
+  <ellipse cx="200" cy="322" rx="56" ry="10" fill="#115E59" fill-opacity="0.14"/>
+  <rect x="160" y="76" width="80" height="72" rx="18" fill="#0F766E"/>
+  <rect x="160" y="252" width="80" height="72" rx="18" fill="#0F766E"/>
+  <rect x="268" y="178" width="14" height="36" rx="6" fill="#115E59"/>
+  <rect x="128" y="128" width="144" height="144" rx="34" fill="#115E59"/>
+  <rect x="142" y="142" width="116" height="116" rx="24" fill="url(#watch-face)"/>
+  <circle cx="200" cy="200" r="40" fill="none" stroke="#99F6E4" stroke-width="6" stroke-opacity="0.45"/>
+  <path d="M200 164 A36 36 0 0 1 234 212" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M200 200 L200 176 M200 200 L220 210" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="200" cy="200" r="6" fill="#CCFBF1"/>
+</svg>

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, LockKeyhole, PauseCircle, PlayCircle, Star, Store } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -7,7 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime, formatDecimal } from '@/lib/format'
 import { shopLogoUrl } from '@/lib/media'
-import type { ShopDTO, ShopStatus } from '../api'
+import { apiListShopProducts, sellerShopKeys, type ShopDTO, type ShopStatus } from '../api'
 
 const TARGET_STATUSES: ShopStatus[] = ['ACTIVE', 'SUSPENDED', 'LOCKED']
 
@@ -21,6 +22,24 @@ type AdminShopDetailSheetProps = {
 export function AdminShopDetailSheet({ shop, onOpenChange, onChangeStatus }: AdminShopDetailSheetProps) {
   const { t } = useTranslation('sellerShop')
   const logoUrl = shopLogoUrl(shop?.logoUrl)
+
+  const productsCountQuery = useQuery({
+    queryKey: sellerShopKeys.publicShopProducts(shop?.shopId ?? '', { page: 1, pageSize: 1 }),
+    queryFn: () => apiListShopProducts({ shopId: shop!.shopId, page: 1, pageSize: 1 }),
+    enabled: Boolean(shop?.shopId),
+    staleTime: 60_000,
+    retry: false,
+  })
+  const activeProductCount = productsCountQuery.data?.pagination?.totalItems ?? 0
+  const pickup = shop?.pickupAddress
+  const fullPickupText = pickup
+    ? [
+        [pickup.contactName, pickup.phone].filter(Boolean).join(' · '),
+        [pickup.line, pickup.ward, pickup.district, pickup.province].filter(Boolean).join(', '),
+      ]
+        .filter(Boolean)
+        .join(' — ')
+    : ''
 
   return (
     <Sheet open={Boolean(shop)} onOpenChange={onOpenChange}>
@@ -47,7 +66,12 @@ export function AdminShopDetailSheet({ shop, onOpenChange, onChangeStatus }: Adm
                     <StatusBadge status={shop.status} />
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
                       <Star aria-hidden="true" className="size-3.5 text-status-warning-foreground" />
-                      {formatDecimal(shop.ratingAvg)} ({shop.ratingCount})
+                      {shop.ratingCount > 0
+                        ? t('adminShops.detail.ratingFormat', {
+                            avg: formatDecimal(shop.ratingAvg),
+                            count: shop.ratingCount,
+                          })
+                        : t('adminShops.detail.noRating')}
                     </span>
                   </div>
                 </div>
@@ -92,6 +116,19 @@ export function AdminShopDetailSheet({ shop, onOpenChange, onChangeStatus }: Adm
                 <Field label={t('adminShops.detail.contactPhone')}>
                   <span className="font-mono">{shop.contactPhone || '—'}</span>
                 </Field>
+                <Field label={t('adminShops.detail.pickupProvince')}>
+                  {pickup?.province || t('adminShops.detail.pickupNotSet')}
+                </Field>
+                <Field label={t('adminShops.detail.activeProducts')}>
+                  <span className="font-medium tabular-nums">
+                    {t('adminShops.detail.productsCount', { count: activeProductCount })}
+                  </span>
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field label={t('adminShops.detail.pickupAddress')}>
+                    {fullPickupText || t('adminShops.detail.pickupNotSet')}
+                  </Field>
+                </div>
                 <Field label={t('adminShops.detail.createdAt')}>
                   <span className="tabular-nums">{formatDateTime(shop.createdAt)}</span>
                 </Field>

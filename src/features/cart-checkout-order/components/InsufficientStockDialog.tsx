@@ -20,6 +20,7 @@ export type InsufficientStockDialogProps = {
   items: ConflictItemDisplay[]
   correlationId?: string
   onBackToCart: () => void
+  backLabel?: string
   onRefreshSummary?: () => void
 }
 
@@ -35,6 +36,7 @@ export function InsufficientStockDialog({
   items,
   correlationId,
   onBackToCart,
+  backLabel,
   onRefreshSummary,
 }: InsufficientStockDialogProps) {
   const { t } = useTranslation('checkout')
@@ -64,7 +66,11 @@ export function InsufficientStockDialog({
               {items.map((item) => (
                 <li key={item.key} className="flex items-start gap-3 p-3">
                   <div className="size-12 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                    <ProductImage imageRef={item.imageRef} alt={item.productName} iconClassName="p-3" />
+                    <ProductImage
+                      imageRef={item.imageRef}
+                      alt={item.productName}
+                      productName={item.productName}
+                    />
                   </div>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="text-sm font-medium text-foreground">{item.productName}</p>
@@ -114,7 +120,7 @@ export function InsufficientStockDialog({
               onBackToCart()
             }}
           >
-            {t('checkout.stockModal.backToCart')}
+            {backLabel ?? t('checkout.stockModal.backToCart')}
           </Button>
         </DialogFooter>
       </DialogContent>

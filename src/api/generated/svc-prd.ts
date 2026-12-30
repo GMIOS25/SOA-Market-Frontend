@@ -253,7 +253,7 @@ export interface paths {
         };
         /**
          * Xem tồn kho theo biến thể của gian hàng (FR-PRD-007)
-         * @description Mỗi biến thể một dòng: `onHand` (tồn vật lý), `reserved` (đang giữ chỗ), `available` (= onHand − reserved, không bao giờ âm) và `version` để gửi lại khi chỉnh tồn. Bao gồm cả biến thể đã ngừng bán (`isActive`); chỉ biến thể của sản phẩm chưa xóa, sản phẩm mới nhất đứng trước. Biến thể chưa có dòng tồn kho hiện 0.
+         * @description Mỗi biến thể một dòng: `onHand` (tồn vật lý), `reserved` (đang giữ chỗ), `available` (= onHand − reserved, không bao giờ âm) và `version` để gửi lại khi chỉnh tồn. Hỗ trợ lọc theo `productId`, từ khóa `q`, và tình trạng tồn kho `stockStatus` (`LOW_STOCK`/`OUT_OF_STOCK`). Kèm `categoryId`, `imageRef` (ảnh đại diện) và `imageCount`.
          */
         get: operations["seller-inventory-list"];
         put?: never;
@@ -315,6 +315,11 @@ export interface paths {
         /**
          * Cập nhật sản phẩm và giá biến thể (FR-PRD-002)
          * @description Yêu cầu version hiện tại; lệch version trả 409 VERSION_CONFLICT.
+         *
+         *     `status` quyết định trạng thái sau khi sửa:
+         *     - Bỏ trống: giữ nguyên trạng thái hiện tại. Sản phẩm đang hiển thị được kiểm duyệt lại như một lần đăng mới (từ ngữ cấm hoặc `PRE_MODERATION_ENABLED` đưa nó về PENDING_REVIEW); sản phẩm đang ẩn, nháp, bị từ chối hoặc đang chờ duyệt giữ nguyên trạng thái đó.
+         *     - `DRAFT`: đưa sản phẩm về nháp.
+         *     - `ACTIVE`: gửi lại sản phẩm để hiển thị; sản phẩm DRAFT, HIDDEN, REJECTED đi qua kiểm duyệt.
          */
         put: operations["seller-products-update"];
         post?: never;
@@ -387,10 +392,12 @@ export interface components {
             readonly $schema?: string;
             categoryId: string;
             children: components["schemas"]["Category"][] | null;
+            icon?: string;
             /** Format: int32 */
             level: number;
             name: string;
             parentId?: string;
+            slug?: string;
             /** Format: int32 */
             sortOrder: number;
             status: string;
@@ -402,6 +409,8 @@ export interface components {
              * @example https://example.com/schemas/CategoryBody.json
              */
             readonly $schema?: string;
+            /** @description Khóa biểu tượng danh mục (tùy chọn, REQ-QOL-018) */
+            icon?: string;
             /**
              * Format: int64
              * @description Cấp danh mục; phải khớp với danh mục cha
@@ -415,6 +424,8 @@ export interface components {
              * @description Mã danh mục cha (bỏ trống nếu là danh mục cấp 1)
              */
             parentId?: string;
+            /** @description Đường dẫn thân thiện (tự sinh từ tên nếu bỏ trống) */
+            slug?: string;
             /**
              * Format: int32
              * @description Thứ tự sắp xếp
@@ -585,7 +596,7 @@ export interface components {
             /** @description Tên sản phẩm */
             name: string;
             /**
-             * @description Trạng thái mong muốn (mặc định DRAFT)
+             * @description Trạng thái mong muốn. POST: bỏ trống = DRAFT. PUT: bỏ trống = giữ nguyên trạng thái hiện tại (sản phẩm đang hiển thị được kiểm duyệt lại như một lần đăng mới)
              * @enum {string}
              */
             status?: "DRAFT" | "ACTIVE";
@@ -762,6 +773,10 @@ export interface components {
             };
             /** Format: int32 */
             available: number;
+            categoryId: string;
+            /** Format: int32 */
+            imageCount: number;
+            imageRef?: string;
             isActive: boolean;
             /** Format: int32 */
             onHand: number;
@@ -1314,6 +1329,12 @@ export interface operations {
                 pageSize?: number;
                 /** @description Mã sản phẩm cần lọc (bỏ trống để xem mọi biến thể của gian hàng) */
                 productId?: string;
+                /** @description Tìm theo tên sản phẩm hoặc mã SKU */
+                q?: string;
+                /** @description Lọc tình trạng tồn kho: LOW_STOCK (0 < available <= ngưỡng) hoặc OUT_OF_STOCK (available = 0) */
+                stockStatus?: "LOW_STOCK" | "OUT_OF_STOCK";
+                /** @description Ngưỡng sắp hết hàng (mặc định 10) */
+                lowStockThreshold?: number;
             };
             header?: never;
             path?: never;

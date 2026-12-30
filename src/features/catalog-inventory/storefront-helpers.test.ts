@@ -12,6 +12,7 @@ import {
 import {
   categoryHref,
   checkPriceRange,
+  clampSliderRange,
   countActiveFilters,
   createVariantPicker,
   DEFAULT_SEARCH,
@@ -20,10 +21,16 @@ import {
   findVariant,
   hasSearchCriteria,
   parseMaxAddable,
+  parseUrlPrice,
   pickVariant,
+  PRICE_SLIDER_MAX,
+  PRICE_SLIDER_MIN,
+  PRICE_SLIDER_STEP,
+  priceStringsToSlider,
   reconcileSelection,
   searchFromParams,
   searchToParams,
+  sliderToPriceStrings,
   toSearchQuery,
   variantLabel,
   variantOptions,
@@ -106,6 +113,50 @@ describe('price range (FR-PRD-006 E1)', () => {
       page: 2,
       pageSize: 20,
     })
+  })
+})
+
+describe('price slider helpers (REQ-QOL-003)', () => {
+  it('normalizes negative, zero, non-numeric and overflowing URL prices', () => {
+    expect(parseUrlPrice('-50000')).toBe('')
+    expect(parseUrlPrice(' -10000 ')).toBe('')
+    expect(parseUrlPrice('0')).toBe('')
+    expect(parseUrlPrice('abc')).toBe('')
+    expect(parseUrlPrice('99999999999999999999')).toBe('')
+    expect(parseUrlPrice('1.000.000')).toBe('1000000')
+    expect(searchFromParams(new URLSearchParams('minPrice=-50000&maxPrice=-10000'))).toEqual(DEFAULT_SEARCH)
+    expect(searchFromParams(new URLSearchParams('minPrice=0&maxPrice=0'))).toEqual(DEFAULT_SEARCH)
+  })
+
+  it('converts between price strings and clamped slider values', () => {
+    expect(priceStringsToSlider('', '')).toEqual([PRICE_SLIDER_MIN, PRICE_SLIDER_MAX])
+    expect(priceStringsToSlider('200000', '1500000')).toEqual([200_000, 1_500_000])
+    expect(priceStringsToSlider('9000000', '')).toEqual([PRICE_SLIDER_MAX, PRICE_SLIDER_MAX])
+    // Inverted URL input is sorted safely for Radix Slider rendering.
+    expect(priceStringsToSlider('500000', '100000')).toEqual([100_000, 500_000])
+  })
+
+  it('treats upper ceiling as unbounded and prevents upper thumb from collapsing to 0', () => {
+    expect(sliderToPriceStrings([PRICE_SLIDER_MIN, PRICE_SLIDER_MAX])).toEqual({
+      minPrice: '',
+      maxPrice: '',
+    })
+    expect(sliderToPriceStrings([500_000, PRICE_SLIDER_MAX])).toEqual({
+      minPrice: '500000',
+      maxPrice: '',
+    })
+    expect(sliderToPriceStrings([PRICE_SLIDER_MAX, PRICE_SLIDER_MAX])).toEqual({
+      minPrice: String(PRICE_SLIDER_MAX),
+      maxPrice: '',
+    })
+    expect(sliderToPriceStrings([250_000, 1_250_000])).toEqual({
+      minPrice: '250000',
+      maxPrice: '1250000',
+    })
+    // Dragging upper thumb to 0 clamps to one step so maxPrice=0 never flips to unbounded.
+    expect(clampSliderRange([0, 0], 500_000)).toEqual([0, PRICE_SLIDER_STEP])
+    expect(clampSliderRange([0, 0], 25_000)).toEqual([0, 25_000])
+    expect(clampSliderRange([700_000, 500_000], 500_000)).toEqual([500_000, 500_000])
   })
 })
 

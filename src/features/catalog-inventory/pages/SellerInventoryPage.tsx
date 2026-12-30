@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Boxes, ChevronLeft, ChevronRight, CircleCheck, RotateCw, TriangleAlert, X } from 'lucide-react'
+import { Boxes, ChevronLeft, ChevronRight, CircleCheck, HelpCircle, RotateCw, Search, TriangleAlert, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -18,31 +18,55 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TableScroll } from '@/components/ui/table-scroll'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatNumber, formatVnd } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import {
   apiListSellerInventory,
   apiUpdateVariantStock,
   catalogKeys,
   type SellerInventoryEntry,
 } from '../api'
-import { ReservedStockHint } from '../components/ReservedStockHint'
 import { textFieldClass } from '../components/form-field'
+import { SellerProductThumbnail } from '../components/SellerProductThumbnail'
 import { formatAttributesText } from '../management-helpers'
 
 const PAGE_SIZE = 20
+type StockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK'
+const STOCK_FILTERS: StockFilter[] = ['ALL', 'LOW_STOCK', 'OUT_OF_STOCK']
 
-/** S4 `/seller/inventory` — tồn vật lý (`onHand`), giữ chỗ (`reserved`), khả dụng (`available`) (FR-PRD-007). */
+function parseStockFilter(raw: string | null): StockFilter {
+  return raw === 'LOW_STOCK' || raw === 'OUT_OF_STOCK' ? raw : 'ALL'
+}
+
+/** S4 `/seller/inventory` — tồn vật lý (`onHand`), giữ chỗ (`reserved`), khả dụng (`available`) (FR-PRD-007, REQ-QOL-015). */
 export function SellerInventoryPage() {
   const { t } = useTranslation('catalog')
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const productId = searchParams.get('productId')?.trim() || ''
+  const appliedQ = (searchParams.get('q') ?? '').trim()
+  const stockFilter = parseStockFilter(searchParams.get('stock'))
   const page = Math.max(1, Number(searchParams.get('page') ?? 1) || 1)
   const fieldId = useId()
+  const [searchInput, setSearchInput] = useState(appliedQ)
 
   const inventoryQuery = useQuery({
-    queryKey: catalogKeys.sellerInventory({ page, pageSize: PAGE_SIZE, productId: productId || undefined }),
-    queryFn: () => apiListSellerInventory({ page, pageSize: PAGE_SIZE, productId: productId || undefined }),
+    queryKey: catalogKeys.sellerInventory({
+      page,
+      pageSize: PAGE_SIZE,
+      productId: productId || undefined,
+      q: appliedQ || undefined,
+      stockStatus: stockFilter === 'ALL' ? undefined : stockFilter,
+    }),
+    queryFn: () =>
+      apiListSellerInventory({
+        page,
+        pageSize: PAGE_SIZE,
+        productId: productId || undefined,
+        q: appliedQ || undefined,
+        stockStatus: stockFilter === 'ALL' ? undefined : stockFilter,
+      }),
   })
 
   const [editing, setEditing] = useState<SellerInventoryEntry | null>(null)
@@ -128,6 +152,26 @@ export function SellerInventoryPage() {
     setSearchParams(next)
   }
 
+  function handleSearchSubmit(event: FormEvent) {
+    event.preventDefault()
+    const trimmed = searchInput.trim()
+    const next = new URLSearchParams(searchParams)
+    if (trimmed) next.set('q', trimmed)
+    else next.delete('q')
+    next.delete('page')
+    setSearchParams(next)
+  }
+
+  function handleStockFilterChange(nextFilter: StockFilter) {
+    const next = new URLSearchParams(searchParams)
+    if (nextFilter === 'ALL') next.delete('stock')
+    else next.set('stock', nextFilter)
+    next.delete('page')
+    setSearchParams(next)
+  }
+
+  const hasFilters = Boolean(productId || appliedQ || stockFilter !== 'ALL')
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
@@ -146,6 +190,63 @@ export function SellerInventoryPage() {
           </div>
         )}
       </div>
+
+      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <form onSubmit={handleSearchSubmit} className="flex w-full max-w-md items-center gap-2">
+          <div className="relative flex-1">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder={t('sellerInventory.searchPlaceholder')}
+              aria-label={t('sellerInventory.searchPlaceholder')}
+              className="h-9 w-full rounded-md border border-input bg-background pr-8 pl-9 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                aria-label={t('sellerInventory.clearFilter')}
+                onClick={() => {
+                  setSearchInput('')
+                  const next = new URLSearchParams(searchParams)
+                  next.delete('q')
+                  next.delete('page')
+                  setSearchParams(next)
+                }}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <Button type="submit" size="sm" variant="outline">
+            {t('sellerInventory.searchSubmit')}
+          </Button>
+        </form>
+
+        <div role="group" aria-label={t('sellerProducts.stockFilterLabel')} className="flex flex-wrap gap-1.5">
+          {STOCK_FILTERS.map((filter) => {
+            const active = stockFilter === filter
+            return (
+              <button
+                key={filter}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleStockFilterChange(filter)}
+                className={cn(
+                  'inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  active
+                    ? 'border-primary bg-primary-soft text-primary'
+                    : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {t(`sellerInventory.stockTabs.${filter}`)}
+              </button>
+            )
+          })}
+        </div>
+      </section>
 
       {successNotice && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-status-success-border bg-status-success px-4 py-3 text-sm font-medium text-status-success-foreground">
@@ -174,8 +275,21 @@ export function SellerInventoryPage() {
       {!inventoryQuery.isPending && !inventoryQuery.isError && entries.length === 0 && (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-card p-8 text-center">
           <Boxes aria-hidden="true" className="size-10 text-muted-foreground" />
-          <h2 className="text-base font-semibold">{t('sellerInventory.emptyTitle')}</h2>
-          <p className="text-sm text-muted-foreground">{t('sellerInventory.emptyDescription')}</p>
+          <h2 className="text-base font-semibold">{hasFilters ? t('sellerInventory.emptyFilteredTitle') : t('sellerInventory.emptyTitle')}</h2>
+          <p className="text-sm text-muted-foreground">{hasFilters ? t('sellerInventory.emptyFilteredDesc') : t('sellerInventory.emptyDescription')}</p>
+          {hasFilters && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setSearchInput('')
+                setSearchParams(new URLSearchParams())
+              }}
+            >
+              {t('sellerProducts.emptyFilteredReset')}
+            </Button>
+          )}
         </div>
       )}
 
@@ -188,9 +302,22 @@ export function SellerInventoryPage() {
                 <th className="px-4 py-3 font-medium">{t('sellerInventory.columns.price')}</th>
                 <th className="px-4 py-3 text-right font-medium">{t('sellerInventory.columns.onHand')}</th>
                 <th className="px-4 py-3 text-right font-medium">
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center justify-end gap-1">
                     {t('sellerInventory.columns.reserved')}
-                    <ReservedStockHint className="size-5" />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={t('sellerInventory.stockTooltipAria')}
+                          className="rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        >
+                          <HelpCircle aria-hidden="true" className="size-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs text-left leading-relaxed">
+                        {t('sellerInventory.stockTooltip')}
+                      </TooltipContent>
+                    </Tooltip>
                   </span>
                 </th>
                 <th className="px-4 py-3 text-right font-medium">{t('sellerInventory.columns.available')}</th>
@@ -205,14 +332,24 @@ export function SellerInventoryPage() {
                 return (
                   <tr key={entry.variantId} className="group hover:bg-muted/20">
                     <td className="min-w-56 px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-foreground">{entry.productName}</span>
-                        <StatusBadge status={entry.productStatus} />
+                      <div className="flex items-start gap-3">
+                        <SellerProductThumbnail
+                          imageRef={entry.imageRef}
+                          imageCount={entry.imageCount}
+                          productName={entry.productName}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-foreground">{entry.productName}</span>
+                            <StatusBadge status={entry.productStatus} />
+                          </div>
+                          <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                            {entry.sku}
+                            {attrs ? ` · ${attrs}` : ''}
+                          </p>
+                        </div>
                       </div>
-                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                        {entry.sku}
-                        {attrs ? ` · ${attrs}` : ''}
-                      </p>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap tabular-nums">{formatVnd(entry.price)}</td>
                     <td className="px-4 py-3 text-right font-medium tabular-nums">{formatNumber(entry.onHand)}</td>

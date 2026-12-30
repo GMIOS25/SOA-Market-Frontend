@@ -1,11 +1,22 @@
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { MapPin, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { SvcIdn } from '@/api/generated'
+import { VietnamAddressSelect, type VietnamAddressValue } from '@/components/shared'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { formatAddressLine, type ProvincesLoader, type WardsLoader } from '@/lib/vietnam-addresses'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import {
   AuthApiError,
@@ -19,7 +30,13 @@ import { useAuthSession } from '../session'
 
 type AddressItem = SvcIdn.components['schemas']['AddressDTO']
 
-export function AddressesPage() {
+export type AddressesPageProps = {
+  /** Cho phép truyền loader tùy chỉnh (phục vụ kiểm thử luồng tải lỗi / thử tải lại). */
+  provincesLoader?: ProvincesLoader
+  wardsLoader?: WardsLoader
+}
+
+export function AddressesPage({ provincesLoader, wardsLoader }: AddressesPageProps = {}) {
   const { t } = useTranslation()
   const session = useAuthSession()
   const queryClient = useQueryClient()
@@ -47,6 +64,11 @@ export function AddressesPage() {
     },
   })
 
+  const [provinceValue, districtValue, wardValue] = useWatch({
+    control: form.control,
+    name: ['province', 'district', 'ward'],
+  })
+
   const openCreateModal = () => {
     setEditing(null)
     setBannerError(null)
@@ -70,7 +92,7 @@ export function AddressesPage() {
       phone: addr.phone,
       line: addr.line,
       ward: addr.ward,
-      district: addr.district,
+      district: addr.district ?? '',
       province: addr.province,
       isDefault: addr.isDefault,
     })
@@ -84,13 +106,34 @@ export function AddressesPage() {
       }
       return apiCreateAddress(values)
     },
+    onMutate: () => {
+      setBannerError(null)
+    },
     onSuccess: () => {
       setModalOpen(false)
       setEditing(null)
       void queryClient.invalidateQueries({ queryKey: ['auth', 'addresses'] })
     },
     onError: (err) => {
-      setBannerError(err instanceof AuthApiError ? err.parsed.message : 'Không thể lưu địa chỉ.')
+      if (err instanceof AuthApiError) {
+        const fieldKeys = new Set<keyof AddressFormValues>([
+          'receiver',
+          'phone',
+          'line',
+          'ward',
+          'district',
+          'province',
+          'isDefault',
+        ])
+        for (const detail of err.parsed.details) {
+          if (fieldKeys.has(detail.field as keyof AddressFormValues)) {
+            form.setError(detail.field as keyof AddressFormValues, { message: detail.reason })
+          }
+        }
+        setBannerError(err.parsed.message)
+        return
+      }
+      setBannerError('Không thể lưu địa chỉ.')
     },
   })
 
@@ -111,7 +154,7 @@ export function AddressesPage() {
         phone: addr.phone,
         line: addr.line,
         ward: addr.ward,
-        district: addr.district,
+        district: addr.district ?? '',
         province: addr.province,
         isDefault: true,
       }),
@@ -120,7 +163,23 @@ export function AddressesPage() {
     },
   })
 
+  function handleAddressChange(next: VietnamAddressValue) {
+    const currentProvince = form.getValues('province')
+
+    if (next.province !== currentProvince) {
+      form.setValue('province', next.province, { shouldDirty: true, shouldValidate: true })
+      form.setValue('district', next.district ?? '', { shouldDirty: true, shouldValidate: false })
+      form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: false })
+      form.clearErrors(['district', 'ward'])
+      return
+    }
+
+    form.setValue('district', next.district ?? '', { shouldDirty: true, shouldValidate: false })
+    form.setValue('ward', next.ward, { shouldDirty: true, shouldValidate: true })
+  }
+
   const addresses = addressesQuery.data?.data ?? []
+  const { errors } = form.formState
 
   return (
     <AuthAccountShell
@@ -182,7 +241,7 @@ export function AddressesPage() {
                   )}
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-foreground">
-                  {addr.line}, {addr.ward}, {addr.district}, {addr.province}
+                  {formatAddressLine(addr)}
                 </p>
               </div>
 
@@ -223,165 +282,139 @@ export function AddressesPage() {
         </div>
       )}
 
-      {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"
-        >
-          <div className="w-full max-w-lg rounded-lg border border-border bg-card p-6 shadow-[var(--shadow-overlay)]">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="text-lg font-semibold">
-                {editing ? 'Cập nhật địa chỉ' : 'Thêm địa chỉ giao hàng mới'}
-              </h2>
-              <button
-                type="button"
-                aria-label="Đóng hộp thoại"
-                onClick={() => setModalOpen(false)}
-                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </div>
+      <Dialog
+        open={modalOpen}
+        onOpenChange={(next) => {
+          if (!saveMutation.isPending) {
+            setBannerError(null)
+            setModalOpen(next)
+            if (!next) setEditing(null)
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {editing ? 'Cập nhật địa chỉ' : 'Thêm địa chỉ giao hàng mới'}
+            </DialogTitle>
+            <DialogDescription>
+              Chọn Tỉnh/Thành phố, Phường/Xã và địa chỉ chi tiết để giao hàng chính xác.
+            </DialogDescription>
+          </DialogHeader>
 
-            {bannerError && (
-              <p
-                role="alert"
-                className="mt-3 rounded-md border border-status-danger-border bg-status-danger px-3 py-2 text-xs text-status-danger-foreground"
-              >
-                {bannerError}
-              </p>
-            )}
-
-            <form
-              onSubmit={(e) => void form.handleSubmit((values) => saveMutation.mutate(values))(e)}
-              className="mt-4 space-y-3"
+          {bannerError && (
+            <p
+              role="alert"
+              className="rounded-md border border-status-danger-border bg-status-danger px-3 py-2 text-xs text-status-danger-foreground"
             >
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="addr-receiver" className="block text-sm font-medium text-foreground">
-                    Người nhận
-                  </label>
-                  <input
-                    id="addr-receiver"
-                    type="text"
-                    {...form.register('receiver')}
-                    className="soa-input mt-1"
-                  />
-                  {form.formState.errors.receiver && (
-                    <p className="mt-1 text-xs text-status-danger-foreground">
-                      {form.formState.errors.receiver.message}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label htmlFor="addr-phone" className="block text-sm font-medium text-foreground">
-                    Số điện thoại
-                  </label>
-                  <input
-                    id="addr-phone"
-                    type="tel"
-                    {...form.register('phone')}
-                    className="soa-input mt-1"
-                  />
-                  {form.formState.errors.phone && (
-                    <p className="mt-1 text-xs text-status-danger-foreground">
-                      {form.formState.errors.phone.message}
-                    </p>
-                  )}
-                </div>
-              </div>
+              {bannerError}
+            </p>
+          )}
 
-              <div>
-                <label htmlFor="addr-line" className="block text-sm font-medium text-foreground">
-                  Số nhà, tên đường
-                </label>
+          <form
+            onSubmit={(e) => void form.handleSubmit((values) => saveMutation.mutate(values))(e)}
+            className="space-y-3"
+            noValidate
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="addr-receiver">Người nhận</Label>
                 <input
-                  id="addr-line"
+                  id="addr-receiver"
                   type="text"
-                  {...form.register('line')}
-                  className="soa-input mt-1"
+                  aria-invalid={Boolean(errors.receiver)}
+                  aria-describedby={errors.receiver ? 'addr-receiver-err' : undefined}
+                  {...form.register('receiver')}
+                  className="soa-input"
                 />
-                {form.formState.errors.line && (
-                  <p className="mt-1 text-xs text-status-danger-foreground">
-                    {form.formState.errors.line.message}
+                {errors.receiver && (
+                  <p id="addr-receiver-err" className="text-xs text-status-danger-foreground">
+                    {errors.receiver.message}
                   </p>
                 )}
               </div>
-
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label htmlFor="addr-ward" className="block text-sm font-medium text-foreground">
-                    Phường/Xã
-                  </label>
-                  <input
-                    id="addr-ward"
-                    type="text"
-                    {...form.register('ward')}
-                    className="soa-input mt-1"
-                  />
-                  {form.formState.errors.ward && (
-                    <p className="mt-1 text-xs text-status-danger-foreground">
-                      {form.formState.errors.ward.message}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label htmlFor="addr-district" className="block text-sm font-medium text-foreground">
-                    Quận/Huyện
-                  </label>
-                  <input
-                    id="addr-district"
-                    type="text"
-                    {...form.register('district')}
-                    className="soa-input mt-1"
-                  />
-                  {form.formState.errors.district && (
-                    <p className="mt-1 text-xs text-status-danger-foreground">
-                      {form.formState.errors.district.message}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label htmlFor="addr-province" className="block text-sm font-medium text-foreground">
-                    Tỉnh/Thành phố
-                  </label>
-                  <input
-                    id="addr-province"
-                    type="text"
-                    {...form.register('province')}
-                    className="soa-input mt-1"
-                  />
-                  {form.formState.errors.province && (
-                    <p className="mt-1 text-xs text-status-danger-foreground">
-                      {form.formState.errors.province.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <label htmlFor="addr-default" className="flex items-center gap-2 pt-1 text-sm">
+              <div className="space-y-1">
+                <Label htmlFor="addr-phone">Số điện thoại</Label>
                 <input
-                  id="addr-default"
-                  type="checkbox"
-                  {...form.register('isDefault')}
-                  className="size-4 rounded border-input accent-primary"
+                  id="addr-phone"
+                  type="tel"
+                  aria-invalid={Boolean(errors.phone)}
+                  aria-describedby={errors.phone ? 'addr-phone-err' : undefined}
+                  {...form.register('phone')}
+                  className="soa-input"
                 />
-                <span>Đặt làm địa chỉ giao hàng mặc định</span>
-              </label>
-
-              <div className="flex justify-end gap-2 pt-3">
-                <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
-                  Hủy bỏ
-                </Button>
-                <Button type="submit" disabled={saveMutation.isPending}>
-                  {saveMutation.isPending ? 'Đang lưu...' : 'Lưu địa chỉ'}
-                </Button>
+                {errors.phone && (
+                  <p id="addr-phone-err" className="text-xs text-status-danger-foreground">
+                    {errors.phone.message}
+                  </p>
+                )}
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </div>
+
+            <VietnamAddressSelect
+              idPrefix="addr"
+              value={{
+                province: provinceValue ?? '',
+                district: districtValue ?? '',
+                ward: wardValue ?? '',
+              }}
+              onChange={handleAddressChange}
+              errors={{
+                province: errors.province?.message,
+                ward: errors.ward?.message,
+              }}
+              disabled={saveMutation.isPending}
+              provincesLoader={provincesLoader}
+              wardsLoader={wardsLoader}
+            />
+
+            <div className="space-y-1">
+              <Label htmlFor="addr-line">Số nhà, tên đường</Label>
+              <input
+                id="addr-line"
+                type="text"
+                aria-invalid={Boolean(errors.line)}
+                aria-describedby={errors.line ? 'addr-line-err' : undefined}
+                {...form.register('line')}
+                className="soa-input"
+              />
+              {errors.line && (
+                <p id="addr-line-err" className="text-xs text-status-danger-foreground">
+                  {errors.line.message}
+                </p>
+              )}
+            </div>
+
+            <label htmlFor="addr-default" className="flex items-center gap-2 pt-1 text-sm">
+              <input
+                id="addr-default"
+                type="checkbox"
+                {...form.register('isDefault')}
+                className="size-4 rounded border-input accent-primary"
+              />
+              <span>Đặt làm địa chỉ giao hàng mặc định</span>
+            </label>
+
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saveMutation.isPending}
+                onClick={() => {
+                  setBannerError(null)
+                  setModalOpen(false)
+                  setEditing(null)
+                }}
+              >
+                Hủy bỏ
+              </Button>
+              <Button type="submit" disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? 'Đang lưu...' : 'Lưu địa chỉ'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </AuthAccountShell>
   )
 }

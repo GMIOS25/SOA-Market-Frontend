@@ -53,15 +53,22 @@ export function resolveMediaUrl(ref?: string | null, bucket: string = 'public-pr
     } catch {
       return undefined
     }
-    const sameHost = typeof window !== 'undefined' && window.location.hostname === url.hostname
-    if (!INTERNAL_HOSTS.has(url.hostname) || sameHost) return value
+    const sameOrigin = typeof window !== 'undefined' && window.location.origin === url.origin
+    if (!INTERNAL_HOSTS.has(url.hostname) || sameOrigin) return value
     return root ? joinRoot(root, url.pathname) : undefined
   }
 
   // Scheme lạ (`javascript:`, `data:`) hoặc protocol-relative (`//host`) không được đưa vào src.
   if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('//') || value.startsWith('/\\')) return undefined
   const key = value.replace(/^\/+/, '')
-  const withoutBucket = key.toLowerCase().startsWith(`${bucket.toLowerCase()}/`) ? key.slice(bucket.length + 1) : key
+  const bucketPrefix = `${bucket.toLowerCase()}/`
+  const fullPrefix = root?.prefix ? `${root.prefix.toLowerCase()}/${bucketPrefix}` : ''
+  const withoutBucket =
+    fullPrefix && key.toLowerCase().startsWith(fullPrefix)
+      ? key.slice(fullPrefix.length)
+      : key.toLowerCase().startsWith(bucketPrefix)
+        ? key.slice(bucketPrefix.length)
+        : key
   return root && withoutBucket ? `${joinRoot(root, `/${bucket}`)}/${withoutBucket}` : undefined
 }
 

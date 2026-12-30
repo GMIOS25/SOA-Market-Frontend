@@ -175,4 +175,32 @@ describe('authFetch', () => {
     expect(session.getAuthSession().accessToken).toBeNull()
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
+
+  it('forwards request AbortSignal and unwrap preserves AbortError', async () => {
+    const { fetchMock, authFetch } = await setup()
+    const { isAbortError, unwrap } = await import('./errors')
+    const controller = new AbortController()
+    const abortErr = Object.assign(new Error('Aborted'), { name: 'AbortError' })
+
+    fetchMock.mockImplementationOnce(async (input) => {
+      const req = input as Request
+      expect(req.signal).toBeDefined()
+      expect(req.signal.aborted).toBe(false)
+      controller.abort()
+      expect(req.signal.aborted).toBe(true)
+      throw abortErr
+    })
+
+    const call = authFetch(new Request(`${API}/v1/products?q=ao`, { signal: controller.signal })).then(
+      (response) => ({ response }),
+    )
+    let caught: unknown
+    try {
+      await unwrap(call)
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBe(abortErr)
+    expect(isAbortError(caught)).toBe(true)
+  })
 })

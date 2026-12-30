@@ -129,11 +129,12 @@ describe('ProductImage', () => {
     expect(screen.getByRole('img', { name: 'Bình giữ nhiệt' }).getAttribute('src')).toBe(`${env.mediaBaseUrl}/products/s1/a.png`)
   })
 
-  it('shows the placeholder icon when there is no image or the image fails to load', () => {
-    const { container, rerender } = renderWithProviders(<ProductImage imageRef="products/s1/a.png" alt="Bình giữ nhiệt" />)
+  it('shows the category SVG fallback when there is no image or the image fails to load', () => {
+    const { rerender } = renderWithProviders(<ProductImage imageRef="products/s1/a.png" alt="Bình giữ nhiệt" />)
     fireEvent.error(screen.getByRole('img', { name: 'Bình giữ nhiệt' }))
-    expect(screen.queryByRole('img')).toBeNull()
-    expect(container.querySelector('.lucide-image-off')).toBeTruthy()
+    const fallbackOnError = screen.getByRole('img', { name: 'Bình giữ nhiệt' })
+    expect(fallbackOnError.getAttribute('src')).toBe('/images/products/home.svg')
+    expect(fallbackOnError.getAttribute('data-product-image-fallback')).toBe('home')
 
     rerender(
       <MemoryRouter>
@@ -142,7 +143,9 @@ describe('ProductImage', () => {
         </TooltipProvider>
       </MemoryRouter>,
     )
-    expect(screen.queryByRole('img')).toBeNull()
+    const fallbackWhenMissing = screen.getByRole('img', { name: 'Bình giữ nhiệt' })
+    expect(fallbackWhenMissing.getAttribute('src')).toBe('/images/products/home.svg')
+    expect(fallbackWhenMissing.getAttribute('data-product-image-fallback')).toBe('home')
   })
 })
 

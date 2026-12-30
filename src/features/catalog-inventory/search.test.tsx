@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +15,7 @@ import {
   makeProductSummary,
   makeSearchPage,
 } from './test-fixtures'
+import { formatVnd } from '@/lib/format'
 import { LocationProbe, errorResponse, jsonResponse, renderAt, requestOf } from './test-utils'
 
 afterEach(() => {
@@ -99,6 +100,22 @@ describe('ProductSearchPage (T3-06)', () => {
     )
     await waitFor(() => expect(calls.at(-1)?.searchParams.get('categoryId')).toBe(CATEGORY_LEAF_ID))
     expect(calls.at(-1)?.searchParams.get('page')).toBe('1')
+  })
+
+  it('shows active filter chips and removes a single chip independently (REQ-QOL-010)', async () => {
+    const calls = mockSearch(() => resultPage())
+    const user = userEvent.setup()
+    renderAt(`/products?categoryId=${CATEGORY_LEAF_ID}&inStock=true`, route)
+    await screen.findByText('Áo thun Cotton Compact')
+
+    const chipsBar = screen.getByLabelText('Bộ lọc đang áp dụng')
+    expect(within(chipsBar).getByText('Danh mục: Thời trang > Áo')).toBeTruthy()
+    expect(within(chipsBar).getByText('Còn hàng')).toBeTruthy()
+
+    await user.click(within(chipsBar).getByRole('button', { name: 'Gỡ bộ lọc Còn hàng' }))
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`/products?categoryId=${CATEGORY_LEAF_ID}`))
+    expect(calls.at(-1)?.searchParams.get('categoryId')).toBe(CATEGORY_LEAF_ID)
+    expect(calls.at(-1)?.searchParams.get('inStock')).toBeNull()
   })
 
   it('reports an inverted price range in place and sends nothing (D2)', async () => {
@@ -222,5 +239,106 @@ describe('ProductSearchPage (T3-06)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
     expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('syncs slider thumbs, VND label and inputs from URL price params (REQ-QOL-003)', async () => {
+    mockSearch(() => resultPage())
+    renderAt('/products?minPrice=500000&maxPrice=2000000', route)
+    await screen.findByText('Áo thun Cotton Compact')
+
+    expect(screen.getByRole('slider', { name: 'Giá tối thiểu' }).getAttribute('aria-valuenow')).toBe(
+      '500000',
+    )
+    expect(screen.getByRole('slider', { name: 'Giá tối đa' }).getAttribute('aria-valuenow')).toBe(
+      '2000000',
+    )
+    expect(screen.getByTestId('price-range-display').textContent).toBe(
+      `${formatVnd(500_000)} – ${formatVnd(2_000_000)}`,
+    )
+    expect((screen.getByLabelText('Giá từ') as HTMLInputElement).value).toBe('500000')
+    expect((screen.getByLabelText('Giá đến') as HTMLInputElement).value).toBe('2000000')
+  })
+
+  it('normalizes negative URL prices before calling GET /v1/products (REQ-QOL-003 E2)', async () => {
+    const calls = mockSearch(() => resultPage())
+    renderAt('/products?minPrice=-50000&maxPrice=500000', route)
+    await screen.findByText('Áo thun Cotton Compact')
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.searchParams.get('minPrice')).toBeNull()
+    expect(calls[0]!.searchParams.get('maxPrice')).toBe('500000')
+    expect(screen.getByRole('slider', { name: 'Giá tối thiểu' }).getAttribute('aria-valuenow')).toBe('0')
+  })
+
+  it('resets page=1 and sends one request on release, omitting maxPrice at ceiling (AC3, AC4)', async () => {
+    const calls = mockSearch(() => resultPage())
+    renderAt('/products?page=3&maxPrice=2000000', route)
+    await screen.findByText('Áo thun Cotton Compact')
+    const callsBefore = calls.length
+
+    const sliderRoot = document.querySelector('[data-slot="slider"]') as HTMLElement
+    vi.spyOn(sliderRoot, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      right: 1000,
+      top: 0,
+      bottom: 20,
+      width: 1000,
+      height: 20,
+      toJSON: () => ({}),
+    })
+    const maxThumb = screen.getByRole('slider', { name: 'Giá tối đa' })
+    fireEvent.pointerDown(maxThumb, { pointerId: 1, clientX: 400, button: 0 })
+    fireEvent.pointerMove(maxThumb, { pointerId: 1, clientX: 700 })
+    fireEvent.pointerMove(maxThumb, { pointerId: 1, clientX: 1000 })
+    expect(calls).toHaveLength(callsBefore)
+
+    fireEvent.pointerUp(maxThumb, { pointerId: 1, clientX: 1000 })
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/products'))
+    await waitFor(() => expect(calls).toHaveLength(callsBefore + 1))
+    expect(calls.at(-1)!.searchParams.get('page')).toBe('1')
+    expect(calls.at(-1)!.searchParams.get('maxPrice')).toBeNull()
+  })
+
+  it('keeps selected slider positions when search returns 503 and retries cleanly (REQ-QOL-003 E3)', async () => {
+    let failing = false
+    const calls = mockSearch(() =>
+      failing ? errorResponse(503, 'SERVICE_UNAVAILABLE', 'Vui lòng thử lại sau') : resultPage(),
+    )
+    const user = userEvent.setup()
+    renderAt('/products', route)
+    await screen.findByText('Áo thun Cotton Compact')
+
+    failing = true
+    const sliderRoot = document.querySelector('[data-slot="slider"]') as HTMLElement
+    vi.spyOn(sliderRoot, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      right: 1000,
+      top: 0,
+      bottom: 20,
+      width: 1000,
+      height: 20,
+      toJSON: () => ({}),
+    })
+    const minThumb = screen.getByRole('slider', { name: 'Giá tối thiểu' })
+    fireEvent.pointerDown(minThumb, { pointerId: 1, clientX: 0, button: 0 })
+    fireEvent.pointerMove(minThumb, { pointerId: 1, clientX: 200 })
+    fireEvent.pointerUp(minThumb, { pointerId: 1, clientX: 200 })
+
+    const retry = await screen.findByRole('button', { name: 'Thử tải lại khối này' })
+    expect(screen.getByRole('slider', { name: 'Giá tối thiểu' }).getAttribute('aria-valuenow')).toBe(
+      '1000000',
+    )
+
+    failing = false
+    await user.click(retry)
+    await screen.findByText('Áo thun Cotton Compact')
+    expect(calls.at(-1)!.searchParams.get('minPrice')).toBe('1000000')
+    expect(screen.getByRole('slider', { name: 'Giá tối thiểu' }).getAttribute('aria-valuenow')).toBe(
+      '1000000',
+    )
   })
 })

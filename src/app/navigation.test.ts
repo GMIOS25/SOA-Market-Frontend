@@ -2,7 +2,7 @@ import { isValidElement } from 'react'
 import { matchRoutes, type RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { ADMIN_NAV, SELLER_NAV, findActiveNav, navForRoles } from './navigation'
-import { safeRedirect } from './redirects'
+import { postLoginPathFor, resolveInternalRedirect, safeRedirect } from './redirects'
 import { routes } from './router'
 import { AdminIndexGate, RequireRole } from './guards'
 
@@ -30,6 +30,10 @@ describe('navigation ↔ router', () => {
     const matches = matchRoutes(routes, to) ?? []
     expect(matches.at(-1)?.route.path).not.toBe('*')
     expect(guardRolesFor(to)).toEqual(item.roles)
+  })
+
+  it('maps /product alias to the product redirect route instead of 404 (REQ-QOL-002 A3)', () => {
+    expect(matchRoutes(routes, '/product')?.at(-1)?.route.path).toBe('product')
   })
 
   it('unknown paths fall through to 404', () => {
@@ -69,7 +73,72 @@ describe('safeRedirect', () => {
     ['https://evil.example', '/'],
     ['//evil.example', '/'],
     ['/\\evil.example', '/'],
+    ['javascript:alert(1)', '/'],
+    ['/\t/evil.example', '/'],
+    ['products', '/'],
+    ['/login', '/'],
+    ['/login/', '/'],
+    ['/login///', '/'],
+    ['/login/?redirect=/cart', '/'],
+    ['/LOGIN/', '/'],
   ])('%s → %s', (input, expected) => {
     expect(safeRedirect(input)).toBe(expected)
+  })
+
+  it('supports a custom fallback and exposes resolveInternalRedirect', () => {
+    expect(safeRedirect('https://evil.example', '/products')).toBe('/products')
+    expect(resolveInternalRedirect('/cart')).toBe('/cart')
+    expect(resolveInternalRedirect('/login?redirect=/cart')).toBeNull()
+    expect(resolveInternalRedirect('/login/')).toBeNull()
+    expect(resolveInternalRedirect('/login///')).toBeNull()
+    expect(resolveInternalRedirect('/login/?redirect=/cart')).toBeNull()
+    expect(resolveInternalRedirect('/LOGIN/')).toBeNull()
+  })
+})
+
+describe('postLoginPathFor (REQ-QOL-002)', () => {
+  it.each([
+    [{ roles: ['BUYER'] }, null, '/products'],
+    [{ roles: ['BUYER', 'SELLER'] }, null, '/products'],
+    [{ roles: ['SELLER'] }, null, '/products'],
+    [{ roles: ['ADMINISTRATOR'] }, null, '/admin'],
+    [{ roles: ['BUYER', 'ADMINISTRATOR'] }, null, '/admin'],
+    [{ roles: ['CS'] }, null, '/admin'],
+    [{ roles: ['BUYER', 'CS'] }, null, '/admin'],
+    [null, null, '/products'],
+    [{ roles: [] }, undefined, '/products'],
+  ])('without redirect, roles %o → %s', (user, redirect, expected) => {
+    expect(postLoginPathFor(user, redirect)).toBe(expected)
+  })
+
+  it.each([
+    [{ roles: ['BUYER'] }, '/cart', '/cart'],
+    [{ roles: ['BUYER'] }, '/products/prd-1?variant=v1', '/products/prd-1?variant=v1'],
+    [{ roles: ['BUYER'] }, '/checkout', '/checkout'],
+    [{ roles: ['ADMINISTRATOR'] }, '/admin/orders?page=2', '/admin/orders?page=2'],
+    [{ roles: ['CS'] }, '/admin/orders?page=2', '/admin/orders?page=2'],
+  ])('honors valid internal redirect %s for %o', (user, redirect, expected) => {
+    expect(postLoginPathFor(user, redirect)).toBe(expected)
+  })
+
+  it.each([
+    'https://example.com',
+    'https://evil.example',
+    '//evil.example',
+    '/\\evil.example',
+    'javascript:alert(1)',
+    '/\t/evil.example',
+    'products',
+    '/login',
+    '/login/',
+    '/login///',
+    '/login/?redirect=/cart',
+    '/LOGIN/',
+    '/login?redirect=/cart',
+  ])('ignores invalid or unsafe redirect %s', (unsafe) => {
+    expect(postLoginPathFor({ roles: ['BUYER'] }, unsafe)).toBe('/products')
+    expect(postLoginPathFor({ roles: ['SELLER'] }, unsafe)).toBe('/products')
+    expect(postLoginPathFor({ roles: ['ADMINISTRATOR'] }, unsafe)).toBe('/admin')
+    expect(postLoginPathFor({ roles: ['CS'] }, unsafe)).toBe('/admin')
   })
 })

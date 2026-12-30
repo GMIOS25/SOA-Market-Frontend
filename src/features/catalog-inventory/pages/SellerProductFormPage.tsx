@@ -4,14 +4,13 @@ import { useId, useMemo, useState, type ChangeEvent, type FormEvent } from 'reac
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '@/api/errors'
-import { CopyableId } from '@/components/shared'
+import { CopyableId, ProductImage } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { productImageUrl } from '@/lib/media'
 import {
   apiCreateProduct,
   apiGetProduct,
@@ -19,6 +18,7 @@ import {
   apiUpdateProduct,
   apiUploadProductImage,
   catalogKeys,
+  type Category,
   type Product,
   type ProductBody,
   type VariantInput,
@@ -31,6 +31,7 @@ import {
   validateProductImageFile,
   type LeafCategoryOption,
 } from '../management-helpers'
+import { resolveCategoryNamesFromTree } from '../use-category-names'
 
 type AttributeDraft = { key: string; value: string }
 
@@ -93,11 +94,12 @@ function initialFormValues(product?: Product) {
 type EditorProps = {
   productId?: string
   initialProduct?: Product
+  categories: readonly Category[]
   leafCategories: LeafCategoryOption[]
   onReloadLatest: () => Promise<unknown>
 }
 
-function ProductFormEditor({ productId, initialProduct, leafCategories, onReloadLatest }: EditorProps) {
+function ProductFormEditor({ productId, initialProduct, categories, leafCategories, onReloadLatest }: EditorProps) {
   const isEdit = Boolean(productId)
   const { t } = useTranslation('catalog')
   const navigate = useNavigate()
@@ -377,30 +379,27 @@ function ProductFormEditor({ productId, initialProduct, leafCategories, onReload
 
           {images.length > 0 && (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {images.map((ref, idx) => {
-                const src = productImageUrl(ref)
-                return (
-                  <li key={ref} className="relative overflow-hidden rounded-lg border border-border bg-muted/40 p-2">
-                    {src ? (
-                      <img src={src} alt={`${name || 'Product'} ${idx + 1}`} className="aspect-square w-full rounded object-cover" />
-                    ) : (
-                      <div className="flex aspect-square items-center justify-center text-xs text-muted-foreground break-all">
-                        {ref}
-                      </div>
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      aria-label={t('productForm.removeImage', { index: idx + 1 })}
-                      className="mt-2 w-full"
-                      onClick={() => setImages((prev) => prev.filter((_, j) => j !== idx))}
-                    >
-                      <Trash2 aria-hidden="true" className="size-3.5" />
-                    </Button>
-                  </li>
-                )
-              })}
+              {images.map((ref, idx) => (
+                <li key={ref} className="relative overflow-hidden rounded-lg border border-border bg-muted/40 p-2">
+                  <ProductImage
+                    imageRef={ref}
+                    alt={`${name || 'Product'} ${idx + 1}`}
+                    categoryNames={resolveCategoryNamesFromTree(categories, categoryId)}
+                    productName={name}
+                    className="aspect-square w-full rounded object-cover"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={t('productForm.removeImage', { index: idx + 1 })}
+                    className="mt-2 w-full"
+                    onClick={() => setImages((prev) => prev.filter((_, j) => j !== idx))}
+                  >
+                    <Trash2 aria-hidden="true" className="size-3.5" />
+                  </Button>
+                </li>
+              ))}
             </ul>
           )}
         </section>
@@ -646,6 +645,7 @@ export function SellerProductFormPage() {
         key={editorKey}
         productId={id}
         initialProduct={productQuery.data}
+        categories={categoriesQuery.data ?? []}
         leafCategories={leafCategories}
         onReloadLatest={() => productQuery.refetch()}
       />

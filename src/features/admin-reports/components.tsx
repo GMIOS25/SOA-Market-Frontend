@@ -312,42 +312,77 @@ export type JsonDiffViewerProps = {
   afterState?: Record<string, unknown>
 }
 
-/** Trạng thái trước/sau của bản ghi kiểm toán: nút mở modal rộng thay vì ép khối JSON vào ô bảng. */
+function renderColoredJsonLines(
+  source: Record<string, unknown> | undefined,
+  other: Record<string, unknown> | undefined,
+  tone: 'before' | 'after',
+) {
+  if (!source || Object.keys(source).length === 0) return null
+  const otherSet = new Set(
+    other && Object.keys(other).length > 0 ? JSON.stringify(other, null, 2).split('\n') : [],
+  )
+  const lines = JSON.stringify(source, null, 2).split('\n')
+  return lines.map((line, index) => {
+    const changed = !otherSet.has(line)
+    const highlightClass = changed
+      ? tone === 'before'
+        ? 'bg-status-danger/60 text-status-danger-foreground'
+        : 'bg-status-success/60 text-status-success-foreground'
+      : ''
+    return (
+      <div key={`${tone}-${index}`} className={cn('px-2 leading-5 whitespace-pre', highlightClass)}>
+        {line}
+      </div>
+    )
+  })
+}
+
+/** Trạng thái trước/sau của bản ghi kiểm toán: nút mở modal rộng kèm tô màu dòng thay đổi. */
 export function JsonDiffViewer({ beforeState, afterState }: JsonDiffViewerProps) {
   const { t } = useTranslation('adminReports')
   const [open, setOpen] = useState(false)
-  const blocks = [
-    beforeState && Object.keys(beforeState).length > 0
-      ? { key: 'before', title: t('auditLogs.beforeState'), state: beforeState }
-      : null,
-    afterState && Object.keys(afterState).length > 0
-      ? { key: 'after', title: t('auditLogs.afterState'), state: afterState }
-      : null,
-  ].filter((block): block is NonNullable<typeof block> => block !== null)
+  const hasBefore = Boolean(beforeState && Object.keys(beforeState).length > 0)
+  const hasAfter = Boolean(afterState && Object.keys(afterState).length > 0)
 
-  if (blocks.length === 0) return null
+  if (!hasBefore && !hasAfter) return null
 
   return (
     <>
       <Button type="button" variant="outline" size="xs" onClick={() => setOpen(true)}>
-        <FileDiff aria-hidden="true" />
+        <FileDiff aria-hidden="true" className="size-3.5" />
         {t('auditLogs.toggleDiff')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle>{t('auditLogs.diffTitle')}</DialogTitle>
-            <DialogDescription>{t('auditLogs.diffDescription')}</DialogDescription>
+            <DialogTitle>{t('auditLogs.diffDialogTitle')}</DialogTitle>
+            <DialogDescription>{t('auditLogs.diffDialogDesc')}</DialogDescription>
           </DialogHeader>
-          <div className={cn('grid gap-4', blocks.length > 1 && 'sm:grid-cols-2')}>
-            {blocks.map((block) => (
-              <div key={block.key} className="min-w-0">
-                <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{block.title}</p>
-                <pre className="max-h-[55vh] overflow-auto rounded-md bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground">
-                  {JSON.stringify(block.state, null, 2)}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1.5">
+              <p className="text-xs font-semibold text-muted-foreground">{t('auditLogs.beforeState')}</p>
+              {hasBefore ? (
+                <pre className="max-h-[55vh] overflow-auto rounded-md border border-border bg-muted/30 py-2 font-mono text-xs text-foreground">
+                  {renderColoredJsonLines(beforeState, afterState, 'before')}
                 </pre>
-              </div>
-            ))}
+              ) : (
+                <div className="flex h-24 items-center justify-center rounded-md border border-dashed border-border bg-muted/20 p-3 text-center text-xs text-muted-foreground">
+                  {t('auditLogs.emptyBeforeState')}
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <p className="text-xs font-semibold text-muted-foreground">{t('auditLogs.afterState')}</p>
+              {hasAfter ? (
+                <pre className="max-h-[55vh] overflow-auto rounded-md border border-border bg-muted/30 py-2 font-mono text-xs text-foreground">
+                  {renderColoredJsonLines(afterState, beforeState, 'after')}
+                </pre>
+              ) : (
+                <div className="flex h-24 items-center justify-center rounded-md border border-dashed border-border bg-muted/20 p-3 text-center text-xs text-muted-foreground">
+                  {t('auditLogs.emptyAfterState')}
+                </div>
+              )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>

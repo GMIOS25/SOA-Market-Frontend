@@ -3,26 +3,22 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
-  MapPin,
   MessageSquareWarning,
   Plus,
   RefreshCw,
   Search,
-  User,
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
-import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
+import { AccountNav, CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { apiGetPublicShop, fallbackShopName } from '@/features/cart-checkout-order/api'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import { apiListComplaints, complaintKeys } from '../api'
 import { ComplaintActionErrorAlert } from '../components/ComplaintActionErrorAlert'
 import { ComplaintFilterBar } from '../components/ComplaintFilterBar'
@@ -38,13 +34,6 @@ import {
 } from '../helpers'
 
 const PAGE_LIMIT = 10
-
-function navPillClass(active: boolean) {
-  return cn(
-    'inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-    active ? 'border-primary bg-primary-soft text-primary' : 'border-input bg-card text-foreground hover:bg-muted',
-  )
-}
 
 function BuyerComplaintsSkeleton() {
   return (
@@ -210,24 +199,7 @@ export function BuyerComplaintsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <nav aria-label={t('nav.ariaLabel')} className="flex flex-wrap items-center gap-2">
-            <Link to="/account/profile" className={navPillClass(false)}>
-              <User className="size-4" aria-hidden="true" />
-              <span>{t('nav.profile')}</span>
-            </Link>
-            <Link to="/account/addresses" className={navPillClass(false)}>
-              <MapPin className="size-4" aria-hidden="true" />
-              <span>{t('nav.addresses')}</span>
-            </Link>
-            <Link to="/account/orders" className={navPillClass(false)}>
-              <ClipboardList className="size-4" aria-hidden="true" />
-              <span>{t('nav.orders')}</span>
-            </Link>
-            <Link to="/account/complaints" aria-current="page" className={navPillClass(true)}>
-              <MessageSquareWarning className="size-4" aria-hidden="true" />
-              <span>{t('nav.complaints')}</span>
-            </Link>
-          </nav>
+          <AccountNav className="max-w-full" />
 
           <Button type="button" variant="cta" size="sm" onClick={() => setManualCreateOpen(true)}>
             <Plus aria-hidden="true" />

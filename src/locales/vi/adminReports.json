@@ -26,7 +26,11 @@
       "days": "{{count}} ngày"
     },
     "view": "Xem chi tiết",
-    "hide": "Thu gọn"
+    "hide": "Thu gọn",
+    "exportCsv": "Xuất CSV",
+    "exportingCsv": "Đang xuất CSV...",
+    "exportError": "Không thể tải đầy đủ dữ liệu để xuất CSV. Vui lòng thử lại.",
+    "exportTooLarge": "Số lượng bản ghi vượt quá {{max}} dòng. Vui lòng thu hẹp khoảng ngày hoặc bộ lọc trước khi xuất CSV."
   },
   "dashboard": {
     "title": "Báo cáo tổng quan toàn sàn",
@@ -91,7 +95,7 @@
     "emptyTitle": "Không tìm thấy đơn hàng phù hợp",
     "emptyHint": "Hãy thử thay đổi trạng thái hoặc khoảng thời gian tìm kiếm.",
     "filters": {
-      "searchCode": "Tìm theo mã đơn (VD: ORD-...)",
+      "searchCode": "Tìm ORD-..., SO-..., tên/email người mua, tên shop hoặc UUID",
       "statusLabel": "Trạng thái đơn",
       "lookupType": "Trường UUID",
       "orderId": "UUID Đơn tổng",
@@ -104,9 +108,32 @@
       "grandTotal": "Tổng tiền",
       "sellerOrders": "Gói theo nhà bán"
     },
+    "viewDetail": "Chi tiết",
     "buyerLabel": "UUID người mua",
     "paidAt": "Thanh toán: {{time}}",
-    "createdAt": "Tạo lúc: {{time}}"
+    "createdAt": "Tạo lúc: {{time}}",
+    "detail": {
+      "title": "Chi tiết đơn hàng {{code}}",
+      "subtitle": "Tổng hợp thông tin đơn hàng, gói hàng theo gian hàng, giao dịch thanh toán và vận đơn.",
+      "loadError": "Không thể tải chi tiết đơn hàng.",
+      "degradedNotice": "Đang hiển thị dữ liệu từ bản sao đọc (SVC-RPT) do dịch vụ đơn hàng hoặc thanh toán tạm gián đoạn.",
+      "buyerSection": "Người mua & Giao nhận",
+      "totalsSection": "Tổng quan thanh toán",
+      "itemsTotal": "Tổng tiền hàng",
+      "shippingTotal": "Tổng phí vận chuyển",
+      "grandTotal": "Tổng thanh toán",
+      "paymentDueAt": "Hạn thanh toán",
+      "packagesSection": "Gói hàng theo gian hàng ({{count}})",
+      "noItems": "Không có chi tiết sản phẩm trong chế độ bản sao đọc.",
+      "trackingCode": "Mã vận đơn",
+      "carrier": "Đơn vị vận chuyển",
+      "transactionsSection": "Giao dịch thanh toán ({{count}})",
+      "noTransactions": "Chưa ghi nhận giao dịch thanh toán.",
+      "shipmentsSection": "Vận đơn ({{count}})",
+      "noShipments": "Chưa có vận đơn nào.",
+      "historySection": "Lịch sử trạng thái ({{count}})",
+      "noHistory": "Chưa có lịch sử trạng thái chi tiết."
+    }
   },
   "transactions": {
     "title": "Giám sát giao dịch thanh toán",
@@ -196,7 +223,12 @@
     "correlationLabel": "mã truy vết",
     "beforeState": "Trước thay đổi",
     "afterState": "Sau thay đổi",
+    "emptyBeforeState": "Không có trạng thái trước (tạo mới).",
+    "emptyAfterState": "Không có trạng thái sau.",
+    "diffDialogTitle": "Chi tiết thay đổi trạng thái",
+    "diffDialogDesc": "So sánh dữ liệu JSON trước và sau thao tác quản trị (dòng đỏ: cũ/xóa, dòng xanh: mới/thay đổi).",
     "toggleDiff": "Xem diff trạng thái",
+    "hideDiff": "Đóng",
     "diffTitle": "Trạng thái trước và sau thay đổi",
     "diffDescription": "Nội dung bản ghi ngay trước và ngay sau hành động được ghi nhận."
   },

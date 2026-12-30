@@ -1,12 +1,26 @@
 import { authFetch } from '@/api/auth-fetch'
 import { createApiClient } from '@/api/client'
 import { networkError, toApiError, unwrap } from '@/api/errors'
-import type { SvcOrd, SvcPay, SvcShp } from '@/api/generated'
+import type { SvcOrd, SvcPay, SvcRpt, SvcShp } from '@/api/generated'
 import { env } from '@/lib/env'
 
-const ord = createApiClient<SvcOrd.paths>()
+type OrdPathsWithRetry = SvcOrd.paths & {
+  '/v1/orders/{id}/payment/retry': {
+    post: {
+      parameters: { path: { id: string } }
+      requestBody: { content: { 'application/json': { previousPaymentId: string } } }
+      responses: {
+        200: { content: { 'application/json': SvcOrd.components['schemas']['CheckoutPaymentView'] } }
+        201: { content: { 'application/json': SvcOrd.components['schemas']['CheckoutPaymentView'] } }
+      }
+    }
+  }
+}
+
+const ord = createApiClient<OrdPathsWithRetry>()
 const pay = createApiClient<SvcPay.paths>()
 const shp = createApiClient<SvcShp.paths>()
+const rpt = createApiClient<SvcRpt.paths>()
 
 export type Shipment = SvcShp.components['schemas']['Shipment']
 export type TrackingEvent = SvcShp.components['schemas']['TrackingEvent']
@@ -75,6 +89,19 @@ export type RptExceptionsResponse = {
   data: RptExceptionItem[]
   pagination?: PaginationMeta
   syncedAt?: string | null
+}
+
+export type ExceptionActionType = SvcRpt.components['schemas']['ExecuteExceptionActionInputBody']['action']
+export type ExceptionActionInput = SvcRpt.components['schemas']['ExecuteExceptionActionInputBody']
+export type ExceptionActionResult = SvcRpt.components['schemas']['ExceptionActionResult']
+
+export function executeRptExceptionAction(exceptionId: string, body: ExceptionActionInput) {
+  return unwrap(
+    rpt.POST('/v1/admin/exceptions/{id}/actions', {
+      params: { path: { id: exceptionId } },
+      body,
+    }),
+  )
 }
 
 export const paymentShippingKeys = {
@@ -181,11 +208,22 @@ export function canManuallyConfirmRefund(refund: Refund): boolean {
  * Đọc tổng hợp ngoại lệ từ SVC-RPT (T1-10) nếu đã sẵn sàng.
  * Khi SVC-RPT chưa triển khai hoặc đang gián đoạn (404/502/503/504), component hiển thị ServiceFallbackBanner cục bộ.
  */
-export async function listRptExceptions(signal?: AbortSignal): Promise<RptExceptionsResponse> {
+export async function listRptExceptions(
+  queryOrSignal?: { page?: number; pageSize?: number } | AbortSignal,
+  maybeSignal?: AbortSignal,
+): Promise<RptExceptionsResponse> {
+  const isAbortSignal = (value: unknown): value is AbortSignal =>
+    typeof AbortSignal !== 'undefined' && value instanceof AbortSignal
+  const query = isAbortSignal(queryOrSignal) ? undefined : queryOrSignal
+  const signal = isAbortSignal(queryOrSignal) ? queryOrSignal : maybeSignal
   const base = env.apiBaseUrl.replace(/\/$/, '')
+  const search = new URLSearchParams()
+  if (query?.page !== undefined) search.set('page', String(query.page))
+  if (query?.pageSize !== undefined) search.set('pageSize', String(query.pageSize))
+  const qs = search.toString()
   let response: Response
   try {
-    response = await authFetch(new Request(`${base}/v1/admin/exceptions`, { method: 'GET', signal }))
+    response = await authFetch(new Request(`${base}/v1/admin/exceptions${qs ? `?${qs}` : ''}`, { method: 'GET', signal }))
   } catch {
     throw networkError()
   }

@@ -3,16 +3,13 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { postLoginPathFor } from '@/app/redirects'
 import { Button } from '@/components/ui/button'
+import { PasswordInput } from '@/components/ui/password-input'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { AuthApiError, apiLogin } from '../api'
 import { loginSchema, type LoginFormValues } from '../schemas'
-import { clearLockNotice, hasRole, setAuthSession, useAuthSession } from '../session'
-
-function resolveSafeRedirect(raw: string | null): string | null {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null
-  return raw
-}
+import { clearLockNotice, setAuthSession, useAuthSession } from '../session'
 
 export function LoginPage() {
   const { t } = useTranslation()
@@ -22,10 +19,10 @@ export function LoginPage() {
 
   const verifiedSuccess = searchParams.get('verified') === '1'
   const resetSuccess = searchParams.get('reset') === '1'
-  const redirectParam = resolveSafeRedirect(searchParams.get('redirect'))
 
   const [bannerError, setBannerError] = useState<string | null>(null)
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
 
   const {
     register,
@@ -51,15 +48,7 @@ export function LoginPage() {
         refreshToken: res.refreshToken,
         user: res.user ?? null,
       })
-      if (redirectParam) {
-        void navigate(redirectParam, { replace: true })
-        return
-      }
-      if (hasRole(res.user, 'ADMINISTRATOR')) {
-        void navigate('/admin/users', { replace: true })
-      } else {
-        void navigate('/account/profile', { replace: true })
-      }
+      void navigate(postLoginPathFor(res.user, searchParams.get('redirect')), { replace: true })
     } catch (err) {
       if (err instanceof AuthApiError) {
         if (err.parsed.code === 'EMAIL_NOT_VERIFIED') {
@@ -73,6 +62,8 @@ export function LoginPage() {
         return
       }
       setBannerError('Không thể đăng nhập lúc này. Vui lòng thử lại sau.')
+    } finally {
+      setShowPassword(false)
     }
   }
 
@@ -151,13 +142,14 @@ export function LoginPage() {
                 {t('authProfile.login.forgotLink')}
               </Link>
             </div>
-            <input
+            <PasswordInput
               id="login-password"
-              type="password"
               autoComplete="current-password"
               aria-invalid={Boolean(errors.password)}
+              visible={showPassword}
+              onVisibleChange={setShowPassword}
+              wrapperClassName="mt-1.5"
               {...register('password')}
-              className="soa-input mt-1.5"
             />
             {errors.password && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.password.message}</p>

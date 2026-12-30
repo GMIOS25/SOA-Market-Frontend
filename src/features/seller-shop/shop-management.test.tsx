@@ -146,7 +146,23 @@ function renderAt(pathPattern: string, initialEntry: string, element: React.Reac
 }
 
 describe('SellerShopPage (/seller/shop — FR-SEL-003, FR-SEL-004, TC-SEL-03..04)', () => {
-  beforeEach(() => setAuthSession({ accessToken: 'access-seller', refreshToken: 'r-1', user: user(['BUYER', 'SELLER']) }))
+  beforeEach(() => {
+    setAuthSession({ accessToken: 'access-seller', refreshToken: 'r-1', user: user(['BUYER', 'SELLER']) })
+    on('GET', '/v1/locations/provinces', () =>
+      json({
+        data: [
+          { code: '30', name: 'Hồ Chí Minh', fullName: 'Thành phố Hồ Chí Minh', slug: 'ho-chi-minh', type: 'city', isCentral: true },
+        ],
+      }),
+    )
+    on('GET', '/v1/locations/provinces/30/wards', () =>
+      json({
+        data: [
+          { code: '00001', provinceCode: '30', name: 'Bến Thành', fullName: 'Phường Bến Thành', displayFullName: 'Phường Bến Thành, Thành phố Hồ Chí Minh', slug: 'ben-thanh', type: 'ward' },
+        ],
+      }),
+    )
+  })
 
   it('TC-SEL-03: shows missing pickup alert, updates shop profile multipart, and updates pickup address', async () => {
     const u = userEvent.setup()
@@ -157,7 +173,9 @@ describe('SellerShopPage (/seller/shop — FR-SEL-003, FR-SEL-004, TC-SEL-03..04
     on('PUT', '/v1/seller/shop', () => json(makeShop({ name: 'Shop Khánh Pro', pickupAddress: undefined, version: 2 })))
     on('PUT', '/v1/seller/shop/pickup-address', async (req) => {
       const body = (await req.json()) as Record<string, string>
-      expect(body.province).toBe('TP.HCM')
+      expect(body.province).toBe('Thành phố Hồ Chí Minh')
+      expect(body.ward).toBe('Phường Bến Thành')
+      expect(body.district).toBe('')
       return json(makeShop({ name: 'Shop Khánh Pro', version: 2 }))
     })
 
@@ -177,13 +195,57 @@ describe('SellerShopPage (/seller/shop — FR-SEL-003, FR-SEL-004, TC-SEL-03..04
     await u.type(screen.getByLabelText(/Tên người liên hệ lấy hàng/), 'Nguyễn Nhật Khánh')
     await u.type(screen.getByLabelText(/Số điện thoại lấy hàng/), '0901234567')
     await u.type(screen.getByLabelText(/Địa chỉ chi tiết/), '123 Lê Lợi')
-    await u.type(screen.getByLabelText(/Phường \/ Xã/), 'Bến Thành')
-    await u.type(screen.getByLabelText(/Quận \/ Huyện/), 'Quận 1')
-    await u.type(screen.getByLabelText(/Tỉnh \/ Thành phố/), 'TP.HCM')
+    await u.click(screen.getByLabelText(/Tỉnh \/ Thành phố/))
+    await u.click(await screen.findByRole('option', { name: /Thành phố Hồ Chí Minh/ }))
+    await u.click(screen.getByLabelText(/Phường \/ Xã/))
+    await u.click(await screen.findByRole('option', { name: /Phường Bến Thành/ }))
     await u.click(screen.getByRole('button', { name: 'Lưu địa chỉ lấy hàng' }))
 
     expect(await screen.findByText('Đã cập nhật địa chỉ lấy hàng mặc định.')).toBeTruthy()
     expect(screen.queryByText('Chưa cấu hình địa chỉ lấy hàng')).toBeNull()
+  })
+
+  it('does not show a premature ward validation error immediately after changing province', async () => {
+    const u = userEvent.setup()
+    on('GET', '/v1/locations/provinces', () =>
+      json({
+        data: [
+          { code: '30', name: 'Hồ Chí Minh', fullName: 'Thành phố Hồ Chí Minh', slug: 'ho-chi-minh', type: 'city', isCentral: true },
+          { code: '01', name: 'Hà Nội', fullName: 'Thành phố Hà Nội', slug: 'ha-noi', type: 'city', isCentral: true },
+        ],
+      }),
+    )
+    on('GET', '/v1/locations/provinces/01/wards', () =>
+      json({
+        data: [
+          { code: '00002', provinceCode: '01', name: 'Ba Đình', fullName: 'Phường Ba Đình', displayFullName: 'Phường Ba Đình, Thành phố Hà Nội', slug: 'ba-dinh', type: 'ward' },
+        ],
+      }),
+    )
+    on('GET', '/v1/seller/shop', () =>
+      json(
+        makeShop({
+          pickupAddress: {
+            contactName: 'Nguyễn Nhật Khánh',
+            phone: '0901234567',
+            line: '123 Lê Lợi',
+            ward: 'Phường Bến Thành',
+            district: '',
+            province: 'Thành phố Hồ Chí Minh',
+            updatedAt: '2026-11-21T04:00:00Z',
+          },
+        }),
+      ),
+    )
+
+    renderAt('/seller/shop', '/seller/shop', <SellerShopPage />)
+    const provinceTrigger = await screen.findByLabelText(/Tỉnh \/ Thành phố/)
+    await u.click(provinceTrigger)
+    await u.click(await screen.findByRole('option', { name: /Thành phố Hà Nội/ }))
+
+    const wardInput = screen.getByLabelText(/Phường \/ Xã/)
+    expect(wardInput.getAttribute('aria-invalid')).not.toBe('true')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('maps 409 SHOP_NAME_TAKEN onto the shop name input', async () => {
@@ -315,6 +377,25 @@ describe('AdminShopsPage (/admin/shops — FR-SEL-004, TC-SEL-04)', () => {
 })
 
 describe('PublicShopPage (/shops/:id — FR-SEL-005, TC-SEL-05, NFR-REL-005)', () => {
+  const CAT_PARENT = '66666666-6666-4666-8666-666666666666'
+  const CAT_LEAF = '55555555-5555-4555-8555-555555555555'
+
+  beforeEach(() => {
+    on('GET', '/v1/categories', () =>
+      json({
+        data: [
+          {
+            categoryId: CAT_PARENT,
+            name: 'Điện tử',
+            status: 'ACTIVE',
+            sortOrder: 1,
+            children: [{ categoryId: CAT_LEAF, name: 'Bàn phím', parentId: CAT_PARENT, status: 'ACTIVE', sortOrder: 1, children: [] }],
+          },
+        ],
+      }),
+    )
+  })
+
   it('TC-SEL-05: renders public shop and products normally while degrading gracefully when SVC-REV is unavailable', async () => {
     const u = userEvent.setup()
     on('GET', `/v1/shops/${SHOP_ID}`, () => json(makePublicShop()))
@@ -369,5 +450,48 @@ describe('PublicShopPage (/shops/:id — FR-SEL-005, TC-SEL-05, NFR-REL-005)', (
     renderAt('/shops/:id', `/shops/${SHOP_ID}`, <PublicShopPage />)
     expect(await screen.findByRole('heading', { name: 'Shop Nhật Khánh' })).toBeTruthy()
     expect(await screen.findByText('Tạm thời không thể tải danh sách sản phẩm của gian hàng.')).toBeTruthy()
+  })
+
+  it('renders semantic breadcrumb and filters shop products by keyword and category (REQ-QOL-010)', async () => {
+    const u = userEvent.setup()
+    on('GET', `/v1/shops/${SHOP_ID}`, () => json(makePublicShop()))
+    on('GET', `/v1/shops/${SHOP_ID}/reviews/summary`, () => json({ avgStars: 4.8, totalCount: 12, starCounts: {} }))
+    on('GET', '/v1/products', () =>
+      json({ data: [makeProduct()], pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 } }),
+    )
+
+    renderAt('/shops/:id', `/shops/${SHOP_ID}`, <PublicShopPage />)
+
+    const nav = await screen.findByRole('navigation', { name: 'Điều hướng' })
+    expect(within(nav).getByRole('link', { name: 'Trang chủ' }).getAttribute('href')).toBe('/')
+    expect(within(nav).getByRole('link', { name: 'Gian hàng' }).getAttribute('href')).toBe('/products')
+    expect(within(nav).getByText('Shop Nhật Khánh')).toBeTruthy()
+
+    await u.type(screen.getByPlaceholderText('Tìm sản phẩm trong gian hàng...'), 'bàn phím')
+    await u.click(screen.getByRole('button', { name: 'Tìm' }))
+
+    await waitFor(() =>
+      expect(
+        calls.some((r) => {
+          const url = new URL(r.url)
+          return url.pathname === '/v1/products' && url.searchParams.get('shopId') === SHOP_ID && url.searchParams.get('q') === 'bàn phím'
+        }),
+      ).toBe(true),
+    )
+
+    const catSelect = await screen.findByLabelText('Danh mục')
+    await u.selectOptions(catSelect, CAT_LEAF)
+    await waitFor(() =>
+      expect(
+        calls.some((r) => {
+          const url = new URL(r.url)
+          return (
+            url.pathname === '/v1/products' &&
+            url.searchParams.get('shopId') === SHOP_ID &&
+            url.searchParams.get('categoryId') === CAT_LEAF
+          )
+        }),
+      ).toBe(true),
+    )
   })
 })

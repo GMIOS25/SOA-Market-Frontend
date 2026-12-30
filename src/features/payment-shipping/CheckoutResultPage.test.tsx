@@ -93,6 +93,67 @@ describe('Checkout payment result', () => {
     )
     expect(await screen.findByText('SO-01')).toBeTruthy()
   })
+
+  it('displays formatted VNPay bank/card, Continue Shopping link, and visible copy confirmation (REQ-QOL-012)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+
+    vi.mocked(confirmVnPayReturn).mockResolvedValue({ RspCode: '00', Message: 'Confirm success' })
+    vi.mocked(apiGetOrder).mockResolvedValue(
+      order({ status: 'PAID', payment: { paymentId, status: 'SUCCEEDED', gateway: 'VNPAY' } as BuyerOrderDetailView['payment'] }),
+    )
+    const search = `?orderId=${orderId}&vnp_TxnRef=abc123&vnp_BankCode=NCB&vnp_CardType=ATM&vnp_SecureHash=deadbeef`
+    mount(search)
+
+    expect(await screen.findByRole('heading', { name: 'Thanh toán thành công' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Tiếp tục mua sắm' }).getAttribute('href')).toBe('/products')
+
+    fireEvent.click(screen.getByRole('button', { name: /Chi tiết giao dịch/ }))
+    expect(await screen.findByText('VNPay · NCB (ATM)')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /Sao chép/ }))
+    expect((await screen.findAllByText('Đã sao chép')).length).toBeGreaterThanOrEqual(1)
+    expect(writeText).toHaveBeenCalledWith('ORD-20261124-01')
+  })
+
+  it('persists VNPay display metadata via effect once instead of writing sessionStorage on every 1s tick', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    sessionStorage.clear()
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
+    vi.mocked(confirmVnPayReturn).mockResolvedValue({ RspCode: '00', Message: 'Confirm success' })
+    vi.mocked(apiGetOrder).mockResolvedValue(
+      order({ status: 'PENDING_PAYMENT', payment: { paymentId, status: 'PENDING', gateway: 'VNPAY' } as BuyerOrderDetailView['payment'] }),
+    )
+
+    mount(`?orderId=${orderId}&vnp_TxnRef=abc123&vnp_BankCode=NCB&vnp_CardType=ATM&vnp_SecureHash=deadbeef`)
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(`/checkout/result?orderId=${orderId}`),
+    )
+
+    const initialMetaWrites = setItemSpy.mock.calls.filter(([k]) => String(k).startsWith('soa-vnpay-meta:')).length
+    expect(initialMetaWrites).toBeLessThanOrEqual(1)
+
+    await vi.advanceTimersByTimeAsync(5_000)
+
+    const afterTicksMetaWrites = setItemSpy.mock.calls.filter(([k]) => String(k).startsWith('soa-vnpay-meta:')).length
+    expect(afterTicksMetaWrites).toBe(initialMetaWrites)
+    vi.useRealTimers()
+  })
+
+  it.each(['null', '123', '[]', '{bad-json'])(
+    'does not crash when stored VNPay metadata is corrupted (%s)',
+    async (corrupted) => {
+      sessionStorage.setItem(`soa-vnpay-meta:${orderId}`, corrupted)
+      vi.mocked(apiGetOrder).mockResolvedValue(
+        order({ status: 'PAID', payment: { paymentId, status: 'SUCCEEDED', gateway: 'VNPAY' } as BuyerOrderDetailView['payment'] }),
+      )
+      mount()
+      expect(await screen.findByRole('heading', { name: 'Thanh toán thành công' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /Chi tiết giao dịch/ }))
+      expect(await screen.findByText('VNPay')).toBeTruthy()
+      sessionStorage.removeItem(`soa-vnpay-meta:${orderId}`)
+    },
+  )
 })
 
 function LocationProbe() {

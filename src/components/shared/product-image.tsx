@@ -1,32 +1,50 @@
-import { ImageOff } from 'lucide-react'
 import { useState } from 'react'
 import { productImageUrl } from '@/lib/media'
+import { resolveDefaultProductImage } from '@/lib/product-media'
 import { cn } from '@/lib/utils'
 
 export type ProductImageProps = {
-  /** `imageRef` của sản phẩm như API trả về (object key hoặc URL). */
   imageRef?: string | null
   alt: string
+  categoryNames?: readonly (string | null | undefined)[]
+  productName?: string | null
   className?: string
-  /** Lớp của icon giữ chỗ — VD `size-10 p-0` cho ô ảnh lớn. */
+  /** Kept optional for backwards compatibility; fallback uses category SVG. */
   iconClassName?: string
+  loading?: 'lazy' | 'eager'
+  decoding?: 'async' | 'sync' | 'auto'
 }
 
-/** Ảnh sản phẩm: ghép `imageRef` thành URL và tự thay bằng icon giữ chỗ khi không có ảnh hoặc tải lỗi. */
-export function ProductImage({ imageRef, alt, className, iconClassName }: ProductImageProps) {
-  const [failedFor, setFailedFor] = useState<string | null>(null)
-  const src = failedFor === (imageRef ?? '') ? undefined : productImageUrl(imageRef)
+/**
+ * Hiển thị ảnh sản phẩm với fallback tự động sang ảnh mặc định theo danh mục / loại sản phẩm
+ * khi thiếu `imageRef`, chưa cấu hình nguồn ảnh, URL không an toàn hoặc tải ảnh bị lỗi.
+ */
+export function ProductImage({
+  imageRef,
+  alt,
+  categoryNames,
+  productName,
+  className,
+  loading = 'lazy',
+  decoding = 'async',
+}: ProductImageProps) {
+  const resolvedSrc = productImageUrl(imageRef)
+  const fallback = resolveDefaultProductImage({
+    categoryNames,
+    productName: productName ?? (alt || undefined),
+  })
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const isUsingFallback = !resolvedSrc || failedSrc === resolvedSrc
 
-  return src ? (
+  return (
     <img
-      src={src}
+      src={isUsingFallback ? fallback.src : resolvedSrc}
       alt={alt}
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailedFor(imageRef ?? '')}
+      loading={loading}
+      decoding={decoding}
+      data-product-image-fallback={isUsingFallback ? fallback.key : undefined}
+      onError={isUsingFallback ? undefined : () => setFailedSrc(resolvedSrc)}
       className={cn('size-full object-cover', className)}
     />
-  ) : (
-    <ImageOff aria-hidden="true" className={cn('m-auto size-full p-4 text-muted-foreground', iconClassName)} />
   )
 }

@@ -9,6 +9,37 @@ import { formatVnd } from '@/lib/format'
 import '@/lib/dayjs'
 import '@/lib/i18n'
 
+/** Radix Slider cần ResizeObserver và Pointer Capture API mà jsdom không cài sẵn. */
+function installSliderDomStubs() {
+  if (typeof Element === 'undefined') return
+  if (typeof globalThis.ResizeObserver === 'undefined') {
+    globalThis.ResizeObserver = class ResizeObserverStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+  }
+  if (typeof Element.prototype.setPointerCapture === 'undefined') {
+    const captures = new WeakMap<Element, Set<number>>()
+    Element.prototype.setPointerCapture = function setPointerCapture(pointerId: number) {
+      let ids = captures.get(this)
+      if (!ids) {
+        ids = new Set()
+        captures.set(this, ids)
+      }
+      ids.add(pointerId)
+    }
+    Element.prototype.hasPointerCapture = function hasPointerCapture(pointerId: number) {
+      return captures.get(this)?.has(pointerId) ?? false
+    }
+    Element.prototype.releasePointerCapture = function releasePointerCapture(pointerId: number) {
+      captures.get(this)?.delete(pointerId)
+    }
+  }
+}
+
+installSliderDomStubs()
+
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,

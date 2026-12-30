@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { PackageSearch, Store } from 'lucide-react'
+import { MapPin, PackageSearch, Store } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -65,13 +65,14 @@ type ProductViewProps = {
   product: Product
   categories: Category[]
   isLoggedIn: boolean
+  canBuy: boolean
   isOwner: boolean
   /** Đang kiểm tra người xem có phải chủ gian hàng (xem PurchasePanel). */
   checkingOwnership: boolean
 }
 
 /** Thân trang chi tiết: breadcrumb, ảnh, khối mua hàng, mô tả, thông tin, đánh giá. */
-function ProductView({ product, categories, isLoggedIn, isOwner, checkingOwnership }: ProductViewProps) {
+function ProductView({ product, categories, isLoggedIn, canBuy, isOwner, checkingOwnership }: ProductViewProps) {
   const { t } = useTranslation('catalog')
   const descriptionId = useId()
   const detailsId = useId()
@@ -86,10 +87,9 @@ function ProductView({ product, categories, isLoggedIn, isOwner, checkingOwnersh
 
   // D14: breadcrumb qua cây danh mục công khai; danh mục đang ẩn thì bỏ vế đó.
   const categoryPath = findCategoryPath(categories, product.categoryId)
-  // D12: `imageRef` là object key → ghép thành URL; thiếu thì gallery vẽ nền thay thế.
-  const imageUrls = (product.images ?? [])
-    .map(productImageUrl)
-    .filter((url): url is string => url !== undefined)
+  const categoryNames = [...categoryPath].reverse().map((node) => node.name)
+  // D12: chỉ lọc `imageRef` hợp lệ, giữ nguyên raw ref để ProductImage resolve đúng 1 lần (tránh nhân đôi prefix).
+  const imageRefs = (product.images ?? []).filter((ref): ref is string => productImageUrl(ref) !== undefined)
   const weights = activeVariants(product.variants ?? []).map((variant) => variant.weightGram)
   const minWeight = weights.length > 0 ? Math.min(...weights) : 0
   const maxWeight = weights.length > 0 ? Math.max(...weights) : 0
@@ -134,7 +134,12 @@ function ProductView({ product, categories, isLoggedIn, isOwner, checkingOwnersh
       <div className="soa-surface p-4 sm:p-6 lg:p-8">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <ProductGallery images={imageUrls} productName={product.name} />
+            <ProductGallery
+              key={product.productId}
+              images={imageRefs}
+              productName={product.name}
+              categoryNames={categoryNames}
+            />
           </div>
           <div className="min-w-0 space-y-6 lg:col-span-7">
             <div className="space-y-2.5 border-b border-border pb-4">
@@ -146,8 +151,10 @@ function ProductView({ product, categories, isLoggedIn, isOwner, checkingOwnersh
             </div>
 
             <PurchasePanel
+              key={product.productId}
               product={product}
               isLoggedIn={isLoggedIn}
+              canBuy={canBuy}
               isOwner={isOwner}
               isPreview={isPreview}
               checkingOwnership={checkingOwnership}
@@ -164,6 +171,16 @@ function ProductView({ product, categories, isLoggedIn, isOwner, checkingOwnersh
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">{t('detail.shopLabel')}</p>
                   <p className="truncate font-semibold text-foreground">{shopName}</p>
+                  {shopQuery.data?.pickupProvince && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+                      <span>
+                        {t('detail.shipFrom', { province: shopQuery.data.pickupProvince })}
+                        {' · '}
+                        {t('detail.shipFeeNote')}
+                      </span>
+                    </p>
+                  )}
                 </div>
               </div>
               <Button asChild variant="outline" size="sm">
@@ -225,6 +242,7 @@ export function ProductDetailPage() {
   const { id: productId = '' } = useParams()
   const { accessToken, user } = useAuthSession()
   const isSeller = hasRole(user, 'SELLER')
+  const canBuy = hasRole(user, 'BUYER')
 
   const productQuery = useQuery({
     queryKey: catalogKeys.product(productId),
@@ -274,6 +292,7 @@ export function ProductDetailPage() {
       product={product}
       categories={categoriesQuery.data ?? []}
       isLoggedIn={Boolean(accessToken)}
+      canBuy={canBuy}
       isOwner={isOwner}
       checkingOwnership={checkingOwnership}
     />

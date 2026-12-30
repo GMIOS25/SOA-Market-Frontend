@@ -1,11 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Inbox, Lock, X } from 'lucide-react'
+import { Download, Inbox, Lock, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TableScroll } from '@/components/ui/table-scroll'
+import { exportPaginatedToCsv } from '@/lib/csv-export'
 import { formatDateTime } from '@/lib/format'
 import { adminReportsKeys, listAuditLogs, UUID_RE, type AuditLogsFilter } from './api'
 import { JsonDiffViewer, PaginationBar } from './components'
@@ -32,6 +33,8 @@ export function AdminAuditLogsPage() {
   const [to, setTo] = useState('')
   const [uuidError, setUuidError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
+  const [exportingCsv, setExportingCsv] = useState(false)
+  const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const [applied, setApplied] = useState<{
     actor?: string
@@ -94,6 +97,42 @@ export function AdminAuditLogsPage() {
 
   const logs = auditQuery.data?.data ?? []
 
+  async function handleExportCsv() {
+    setExportWarning(null)
+    setExportingCsv(true)
+    try {
+      const baseFilter: AuditLogsFilter = {
+        ...applied,
+        role: role || undefined,
+        from: from || undefined,
+        to: to || undefined,
+      }
+      const res = await exportPaginatedToCsv({
+        filename: 'nhat-ky-kiem-toan.csv',
+        knownTotalCount: auditQuery.data?.pagination?.totalItems,
+        fetchPage: (targetPage, targetPageSize) =>
+          listAuditLogs({ ...baseFilter, page: targetPage, pageSize: targetPageSize }),
+        columns: [
+          { header: 'Thời điểm', value: (l) => l.at },
+          { header: 'Actor', value: (l) => l.actor },
+          { header: 'Vai trò', value: (l) => l.role },
+          { header: 'Hành động', value: (l) => l.action },
+          { header: 'Loại thực thể', value: (l) => l.entityType },
+          { header: 'Mã thực thể', value: (l) => l.entityId },
+          { header: 'Lý do', value: (l) => l.reason ?? '' },
+          { header: 'Correlation ID', value: (l) => l.correlationId },
+        ],
+      })
+      if (res.status === 'too_large') {
+        setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+      }
+    } catch {
+      setExportWarning(t('common.exportError'))
+    } finally {
+      setExportingCsv(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -107,12 +146,29 @@ export function AdminAuditLogsPage() {
           </div>
           <p className="text-sm text-muted-foreground">{t('auditLogs.subtitle')}</p>
         </div>
-        <SyncTimestampBadge
-          syncedAt={auditQuery.data?.syncedAt ?? null}
-          onRefresh={() => void auditQuery.refetch()}
-          isRefreshing={auditQuery.isFetching}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={logs.length === 0 || exportingCsv}
+            onClick={() => void handleExportCsv()}
+          >
+            <Download aria-hidden="true" className="size-3.5" />
+            {exportingCsv ? t('common.exportingCsv') : t('common.exportCsv')}
+          </Button>
+          <SyncTimestampBadge
+            syncedAt={auditQuery.data?.syncedAt ?? null}
+            onRefresh={() => void auditQuery.refetch()}
+            isRefreshing={auditQuery.isFetching}
+          />
+        </div>
       </div>
+      {exportWarning && (
+        <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
+          {exportWarning}
+        </p>
+      )}
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmit} className="space-y-3">

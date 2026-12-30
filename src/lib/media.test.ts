@@ -88,9 +88,26 @@ describe('resolveMediaUrl with a root-relative media base (SPA served behind Tra
     expect(shopLogoUrl('http://minio:9000/public-shops/shop-1/logo.png')).toBe('/minio/public-shops/shop-1/logo.png')
   })
 
-  it('still refuses unsafe values', () => {
+  it('is idempotent when a root-relative path is already prefixed with the base path or prefix+bucket', () => {
+    mockedEnv.mediaBaseUrl = '/public-products'
+    expect(productImageUrl('/public-products/products/shop-1/a.jpg')).toBe('/public-products/products/shop-1/a.jpg')
+    expect(productImageUrl('public-products/products/shop-1/a.jpg')).toBe('/public-products/products/shop-1/a.jpg')
+
+    mockedEnv.mediaBaseUrl = '/minio/public-products/'
+    expect(productImageUrl('/minio/public-products/products/shop-1/a.jpg')).toBe(
+      '/minio/public-products/products/shop-1/a.jpg',
+    )
+    expect(productImageUrl('minio/public-products/products/shop-1/a.jpg')).toBe(
+      '/minio/public-products/products/shop-1/a.jpg',
+    )
+  })
+
+  it('still refuses unsafe values including data: and blob: URIs', () => {
     mockedEnv.mediaBaseUrl = '/public-products'
     expect(productImageUrl('//evil.test/a.jpg')).toBeUndefined()
     expect(productImageUrl('javascript:alert(1)')).toBeUndefined()
+    expect(productImageUrl('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>')).toBeUndefined()
+    expect(productImageUrl('data:image/png;base64,AAAA')).toBeUndefined()
+    expect(productImageUrl('blob:http://localhost/123')).toBeUndefined()
   })
 })

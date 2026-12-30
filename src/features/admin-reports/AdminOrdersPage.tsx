@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Inbox, Search, X } from 'lucide-react'
+import { Download, Inbox, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TableScroll } from '@/components/ui/table-scroll'
+import { exportPaginatedToCsv } from '@/lib/csv-export'
 import { formatDateTime, formatVnd } from '@/lib/format'
+import { AdminOrderDetailSheet } from './AdminOrderDetailSheet'
 import { adminReportsKeys, listAdminOrders, UUID_RE, type AdminOrdersFilter } from './api'
 import { PaginationBar } from './components'
 
@@ -32,6 +34,9 @@ export function AdminOrdersPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
+  const [exportingCsv, setExportingCsv] = useState(false)
+  const [exportWarning, setExportWarning] = useState<string | null>(null)
 
   const rangeValid = !from || !to || from <= to
 
@@ -80,6 +85,44 @@ export function AdminOrdersPage() {
 
   const orders = ordersQuery.data?.data ?? []
 
+  async function handleExportCsv() {
+    setExportWarning(null)
+    setExportingCsv(true)
+    try {
+      const baseFilter: AdminOrdersFilter = {
+        status: status || undefined,
+        q: appliedQ || undefined,
+        ...(appliedUuid ? { [appliedUuid.field]: appliedUuid.value } : {}),
+        from: from || undefined,
+        to: to || undefined,
+      }
+      const res = await exportPaginatedToCsv({
+        filename: 'don-hang-toan-san.csv',
+        knownTotalCount: ordersQuery.data?.pagination?.totalItems,
+        fetchPage: (targetPage, targetPageSize) =>
+          listAdminOrders({ ...baseFilter, page: targetPage, pageSize: targetPageSize }),
+        columns: [
+          { header: 'Mã đơn', value: (o) => o.orderCode },
+          { header: 'Order ID', value: (o) => o.orderId },
+          { header: 'Người mua', value: (o) => o.buyerName || o.buyerEmail || o.buyerId },
+          { header: 'Email người mua', value: (o) => o.buyerEmail ?? '' },
+          { header: 'Trạng thái', value: (o) => o.status },
+          { header: 'Tổng tiền (VND)', value: (o) => o.grandTotal },
+          { header: 'Gói hàng', value: (o) => (o.sellerOrders ?? []).map((s) => s.sellerOrderCode || s.sellerOrderId).join('; ') },
+          { header: 'Tạo lúc', value: (o) => o.createdAt },
+          { header: 'Thanh toán lúc', value: (o) => o.paidAt ?? '' },
+        ],
+      })
+      if (res.status === 'too_large') {
+        setExportWarning(t('common.exportTooLarge', { max: res.maxRows }))
+      }
+    } catch {
+      setExportWarning(t('common.exportError'))
+    } finally {
+      setExportingCsv(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -87,12 +130,29 @@ export function AdminOrdersPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('orders.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('orders.subtitle')}</p>
         </div>
-        <SyncTimestampBadge
-          syncedAt={ordersQuery.data?.syncedAt ?? null}
-          onRefresh={() => void ordersQuery.refetch()}
-          isRefreshing={ordersQuery.isFetching}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={orders.length === 0 || exportingCsv}
+            onClick={() => void handleExportCsv()}
+          >
+            <Download aria-hidden="true" className="size-3.5" />
+            {exportingCsv ? t('common.exportingCsv') : t('common.exportCsv')}
+          </Button>
+          <SyncTimestampBadge
+            syncedAt={ordersQuery.data?.syncedAt ?? null}
+            onRefresh={() => void ordersQuery.refetch()}
+            isRefreshing={ordersQuery.isFetching}
+          />
+        </div>
       </div>
+      {exportWarning && (
+        <p role="alert" className="rounded-lg border border-status-warning-border bg-status-warning px-4 py-2 text-xs text-status-warning-foreground">
+          {exportWarning}
+        </p>
+      )}
 
       <section className="soa-surface space-y-4 p-4 sm:p-5">
         <form onSubmit={handleSubmitFilters} className="space-y-3">
@@ -219,9 +279,19 @@ export function AdminOrdersPage() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {orders.map((order) => (
-                    <tr key={order.orderId} className="hover:bg-muted/30">
-                      <td className="px-2.5 py-3 align-top">
-                        <p className="font-mono font-semibold text-foreground">{order.orderCode || t('common.none')}</p>
+                    <tr
+                      key={order.orderId}
+                      onClick={() => setSelectedOrderId(order.orderId)}
+                      className="cursor-pointer hover:bg-muted/30"
+                    >
+                      <td className="px-2.5 py-3 align-top" onClick={(event) => event.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrderId(order.orderId)}
+                          className="font-mono font-semibold text-primary hover:underline"
+                        >
+                          {order.orderCode || t('common.none')}
+                        </button>
                         <div className="mt-1 text-xs text-muted-foreground whitespace-nowrap tabular-nums">
                           <p>{t('orders.createdAt', { time: formatDateTime(order.createdAt) })}</p>
                           {order.paidAt && <p>{t('orders.paidAt', { time: formatDateTime(order.paidAt) })}</p>}
@@ -232,7 +302,15 @@ export function AdminOrdersPage() {
                             label={order.orderCode || order.orderId}
                             className="max-w-40"
                           />
-                          <CopyableId value={order.buyerId} label={t('orders.buyerLabel')} className="max-w-40" />
+                          {order.buyerName || order.buyerEmail ? (
+                            <div className="space-y-0.5 text-xs">
+                              {order.buyerName && <p className="font-medium text-foreground">{order.buyerName}</p>}
+                              {order.buyerEmail && <p className="text-muted-foreground">{order.buyerEmail}</p>}
+                              <CopyableId value={order.buyerId} label={order.buyerEmail || t('orders.buyerLabel')} className="max-w-40" />
+                            </div>
+                          ) : (
+                            <CopyableId value={order.buyerId} label={t('orders.buyerLabel')} className="max-w-40" />
+                          )}
                         </div>
                       </td>
                       <td className="px-2.5 py-3 align-top">
@@ -248,8 +326,11 @@ export function AdminOrdersPage() {
                               key={so.sellerOrderId}
                               className="inline-flex flex-col gap-0.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
                             >
-                              <span className="inline-flex items-center gap-1.5">
-                                <span className="font-mono">{so.sellerOrderId.slice(0, 8)}</span>
+                              <span className="inline-flex flex-wrap items-center gap-1.5">
+                                <span className="font-mono font-medium text-foreground">
+                                  {so.sellerOrderCode || so.sellerOrderId.slice(0, 8)}
+                                </span>
+                                {so.shopName && <span className="text-muted-foreground">· {so.shopName}</span>}
                                 {typeof so.totalAmount === 'number' && so.totalAmount > 0 && (
                                   <span className="font-medium whitespace-nowrap tabular-nums">{formatVnd(so.totalAmount)}</span>
                                 )}
@@ -258,6 +339,18 @@ export function AdminOrdersPage() {
                             </span>
                           ))}
                         </div>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="link"
+                          className="mt-1 h-auto p-0 text-xs"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setSelectedOrderId(order.orderId)
+                          }}
+                        >
+                          {t('orders.viewDetail')}
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -270,23 +363,37 @@ export function AdminOrdersPage() {
                 <article key={order.orderId} className="space-y-2 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-mono font-semibold text-foreground">{order.orderCode || t('common.none')}</p>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrderId(order.orderId)}
+                        className="font-mono font-semibold text-primary hover:underline"
+                      >
+                        {order.orderCode || t('common.none')}
+                      </button>
                       <CopyableId value={order.orderId} label={order.orderId} />
                     </div>
                     <StatusBadge status={order.status} />
                   </div>
+                  {(order.buyerName || order.buyerEmail) && (
+                    <p className="text-xs text-muted-foreground">
+                      {order.buyerName}
+                      {order.buyerName && order.buyerEmail ? ' · ' : ''}
+                      {order.buyerEmail}
+                    </p>
+                  )}
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">{formatDateTime(order.createdAt)}</span>
                     <span className="font-semibold tabular-nums">{formatVnd(order.grandTotal)}</span>
                   </div>
                   {(order.sellerOrders ?? []).length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-1">
+                    <div className="flex flex-col gap-1 pt-1">
                       {(order.sellerOrders ?? []).map((so) => (
                         <span
                           key={so.sellerOrderId}
-                          className="inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-xs"
+                          className="inline-flex flex-wrap items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-xs"
                         >
-                          <span className="font-mono">{so.sellerOrderId.slice(0, 8)}</span>
+                          <span className="font-mono">{so.sellerOrderCode || so.sellerOrderId.slice(0, 8)}</span>
+                          {so.shopName && <span className="text-muted-foreground">· {so.shopName}</span>}
                           {so.status && <StatusBadge status={so.status} />}
                         </span>
                       ))}
@@ -300,6 +407,13 @@ export function AdminOrdersPage() {
 
         <PaginationBar pagination={ordersQuery.data?.pagination} onPageChange={setPage} />
       </section>
+
+      <AdminOrderDetailSheet
+        orderId={selectedOrderId}
+        onOpenChange={(open) => {
+          if (!open) setSelectedOrderId(null)
+        }}
+      />
     </div>
   )
 }

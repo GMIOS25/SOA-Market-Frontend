@@ -23,6 +23,7 @@ export type PickupAddressDTO = SvcSel.components['schemas']['PickupAddressDTO']
 export type SellerOrderListParams = {
   shopId?: string
   status?: string
+  q?: string
   from?: string
   to?: string
   page?: number
@@ -55,6 +56,7 @@ export function apiListSellerOrders(params: SellerOrderListParams = {}): Promise
         query: {
           shopId: params.shopId || undefined,
           status: params.status || undefined,
+          q: params.q || undefined,
           from: params.from || undefined,
           to: params.to || undefined,
           page: params.page,
@@ -110,7 +112,6 @@ export function hasValidPickupAddress(addr?: PickupAddressDTO | null): boolean {
       addr.phone?.trim() &&
       addr.line?.trim() &&
       addr.ward?.trim() &&
-      addr.district?.trim() &&
       addr.province?.trim(),
   )
 }

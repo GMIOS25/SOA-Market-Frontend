@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClockAlert,
   CreditCard,
+  Download,
   Inbox,
   PackageX,
   RefreshCw,
@@ -16,16 +17,18 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/errors'
-import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
+import { AuditReasonDialog, CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TableScroll } from '@/components/ui/table-scroll'
+import { exportPaginatedToCsv } from '@/lib/csv-export'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
 import type { StatusTone } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import {
   canManuallyConfirmRefund,
+  executeRptExceptionAction,
   listAdminPayments,
   listAdminRefunds,
   listFailedShipments,
@@ -33,8 +36,10 @@ import {
   paymentShippingKeys,
   retryShipment,
   type AdminRefundFilter,
+  type ExceptionActionType,
   type Refund,
   type RefundSource,
+  type RptExceptionItem,
 } from './api'
 import { entityTypeLabel, exceptionTypeLabel, humanizeExceptionSummary } from './exception-labels'
 import { formatShipmentFailureReason } from './tracking'
@@ -86,6 +91,9 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
   const [refundPage, setRefundPage] = useState(1)
   const [shipmentPage, setShipmentPage] = useState(1)
   const [shipmentNotice, setShipmentNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [exceptionTarget, setExceptionTarget] = useState<{ item: RptExceptionItem; action: ExceptionActionType } | null>(null)
+  const [exceptionNotice, setExceptionNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null)
+  const [exportingCsv, setExportingCsv] = useState(false)
 
   const refundFilter: AdminRefundFilter = {
     ...(preset === 'FAILED' ? { status: 'FAILED' } : {}),
@@ -765,12 +773,78 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
         <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">{t('exceptions.stuckOrReconcile.heading')}</h2>
-            <SyncTimestampBadge
-              syncedAt={rptQuery.data?.syncedAt ?? null}
-              onRefresh={() => void rptQuery.refetch()}
-              isRefreshing={rptQuery.isFetching}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={(rptQuery.data?.data ?? []).length === 0 || exportingCsv}
+                onClick={async () => {
+                  setExportingCsv(true)
+                  try {
+                    const res = await exportPaginatedToCsv({
+                      filename: 'ngoai-le-don-ket.csv',
+                      knownTotalCount: rptQuery.data?.pagination?.totalItems,
+                      fetchPage: (targetPage, targetPageSize) =>
+                        listRptExceptions({ page: targetPage, pageSize: targetPageSize }),
+                      columns: [
+                        { header: 'Exception ID', value: (item) => item.exceptionId },
+                        { header: 'Loại', value: (item) => item.type },
+                        { header: 'Trạng thái', value: (item) => item.status },
+                        { header: 'Loại đối tượng', value: (item) => item.entityType },
+                        { header: 'Mã đối tượng', value: (item) => item.entityId },
+                        { header: 'Mô tả', value: (item) => item.summary },
+                        { header: 'Phát hiện lúc', value: (item) => item.createdAt },
+                      ],
+                    })
+                    if (res.status === 'too_large') {
+                      setExceptionNotice({
+                        kind: 'error',
+                        message: `Số lượng bản ghi vượt quá ${res.maxRows} dòng. Vui lòng thu hẹp bộ lọc.`,
+                      })
+                    }
+                  } catch {
+                    setExceptionNotice({
+                      kind: 'error',
+                      message: 'Không thể tải đầy đủ dữ liệu để xuất CSV. Vui lòng thử lại.',
+                    })
+                  } finally {
+                    setExportingCsv(false)
+                  }
+                }}
+              >
+                <Download aria-hidden="true" className="size-3.5" />
+                {exportingCsv ? 'Đang xuất CSV...' : 'Xuất CSV'}
+              </Button>
+              <SyncTimestampBadge
+                syncedAt={rptQuery.data?.syncedAt ?? null}
+                onRefresh={() => void rptQuery.refetch()}
+                isRefreshing={rptQuery.isFetching}
+              />
+            </div>
           </div>
+
+          {exceptionNotice && (
+            <div
+              role={exceptionNotice.kind === 'error' ? 'alert' : 'status'}
+              className={cn(
+                'flex items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm',
+                exceptionNotice.kind === 'error'
+                  ? 'border-status-danger-border bg-status-danger text-status-danger-foreground'
+                  : 'border-status-success-border bg-status-success text-status-success-foreground',
+              )}
+            >
+              <span>{exceptionNotice.message}</span>
+              <button
+                type="button"
+                aria-label={t('exceptions.filters.clear')}
+                onClick={() => setExceptionNotice(null)}
+                className="rounded p-0.5 hover:bg-card/50"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+          )}
 
           {rptQuery.isError ? (
             <ServiceFallbackBanner
@@ -785,7 +859,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
           ) : (
             <div className="space-y-2.5">
               {(rptQuery.data?.data ?? []).map((item) => (
-                <article key={item.exceptionId} className="space-y-1.5 rounded-lg border border-border p-3.5 text-sm">
+                <article key={item.exceptionId} className="space-y-2 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
@@ -796,16 +870,95 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                     <span className="text-xs text-muted-foreground tabular-nums">{formatDateTime(item.createdAt)}</span>
                   </div>
                   <p>{humanizeExceptionSummary(item.summary)}</p>
-                  <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                    {entityTypeLabel(item.entityType)}:{' '}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                      {entityTypeLabel(item.entityType)}:{' '}
                       <CopyableId value={item.entityId} label={entityTypeLabel(item.entityType)} />
-                  </p>
+                    </p>
+                    {isAdmin && item.status === 'OPEN' && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {item.entityType.toLowerCase() === 'order' && (
+                          <>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => setExceptionTarget({ item, action: 'INQUIRE_PAYMENT' })}
+                            >
+                              {t('exceptions.stuckOrReconcile.actions.inquirePayment')}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="destructive-outline"
+                              onClick={() => setExceptionTarget({ item, action: 'CANCEL_EXPIRED' })}
+                            >
+                              {t('exceptions.stuckOrReconcile.actions.cancelExpired')}
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="secondary"
+                          onClick={() => setExceptionTarget({ item, action: 'MARK_RESOLVED' })}
+                        >
+                          {t('exceptions.stuckOrReconcile.actions.markResolved')}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
           )}
         </section>
       )}
+
+      <AuditReasonDialog
+        open={exceptionTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setExceptionTarget(null)
+        }}
+        variant={exceptionTarget?.action === 'CANCEL_EXPIRED' ? 'destructive' : 'default'}
+        title={
+          exceptionTarget?.action === 'INQUIRE_PAYMENT'
+            ? t('exceptions.stuckOrReconcile.actions.inquireTitle')
+            : exceptionTarget?.action === 'CANCEL_EXPIRED'
+              ? t('exceptions.stuckOrReconcile.actions.cancelTitle')
+              : t('exceptions.stuckOrReconcile.actions.resolveTitle')
+        }
+        description={
+          exceptionTarget
+            ? t(
+                exceptionTarget.action === 'INQUIRE_PAYMENT'
+                  ? 'exceptions.stuckOrReconcile.actions.inquireDesc'
+                  : exceptionTarget.action === 'CANCEL_EXPIRED'
+                    ? 'exceptions.stuckOrReconcile.actions.cancelDesc'
+                    : 'exceptions.stuckOrReconcile.actions.resolveDesc',
+                { entity: `${exceptionTarget.item.entityType} ${exceptionTarget.item.entityId.slice(0, 8)}` },
+              )
+            : ''
+        }
+        confirmLabel={t('exceptions.stuckOrReconcile.actions.confirm')}
+        minLength={10}
+        onConfirm={async (reason) => {
+          if (!exceptionTarget) return
+          try {
+            const res = await executeRptExceptionAction(exceptionTarget.item.exceptionId, {
+              action: exceptionTarget.action,
+              reason,
+            })
+            setExceptionNotice({ kind: 'success', message: res.message })
+            await queryClient.invalidateQueries({ queryKey: paymentShippingKeys.all })
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : t('exceptions.stuckOrReconcile.actions.errorFallback')
+            setExceptionNotice({ kind: 'error', message })
+            throw error
+          }
+        }}
+      />
     </div>
   )
 }

@@ -36,8 +36,13 @@ export const catalogKeys = {
   product: (productId: string) => ['catalog', 'product', productId] as const,
   sellerProductsList: ['catalog', 'seller-products'] as const,
   sellerInventoryRoot: ['catalog', 'seller-inventory'] as const,
-  sellerInventory: (params: { page?: number; pageSize?: number; productId?: string }) =>
-    ['catalog', 'seller-inventory', params] as const,
+  sellerInventory: (params: {
+    page?: number
+    pageSize?: number
+    productId?: string
+    q?: string
+    stockStatus?: 'LOW_STOCK' | 'OUT_OF_STOCK'
+  }) => ['catalog', 'seller-inventory', params] as const,
   adminCategories: ['catalog', 'admin-categories'] as const,
   adminReviewQueueRoot: ['catalog', 'admin-review-queue'] as const,
   adminReviewQueue: (params: { page?: number; pageSize?: number }) =>
@@ -45,8 +50,11 @@ export const catalogKeys = {
 }
 
 /** `GET /v1/products` — tìm kiếm, lọc, sắp xếp sản phẩm đang bán (FR-PRD-006). */
-export function apiSearchProducts(params: SearchProductsParams): Promise<ProductSearchPage> {
-  return unwrap(prdClient.GET('/v1/products', { params: { query: params } }))
+export function apiSearchProducts(
+  params: SearchProductsParams,
+  options?: { signal?: AbortSignal },
+): Promise<ProductSearchPage> {
+  return unwrap(prdClient.GET('/v1/products', { params: { query: params }, signal: options?.signal }))
 }
 
 /** `GET /v1/products/{id}` — người mua chỉ nhận sản phẩm hiển thị được; chủ gian hàng xem được cả sản phẩm nháp/ẩn (FR-PRD-004). */
@@ -69,6 +77,8 @@ export function apiListSellerInventory(params: {
   page?: number
   pageSize?: number
   productId?: string
+  q?: string
+  stockStatus?: 'LOW_STOCK' | 'OUT_OF_STOCK'
 }): Promise<PageSellerInventoryEntry> {
   return unwrap(
     prdClient.GET('/v1/seller/inventory', {
@@ -76,7 +86,9 @@ export function apiListSellerInventory(params: {
         query: {
           page: params.page ?? 1,
           pageSize: params.pageSize ?? 20,
-          ...(params.productId ? { productId: params.productId } : {}),
+          productId: params.productId || undefined,
+          q: params.q || undefined,
+          stockStatus: params.stockStatus || undefined,
         },
       },
     }),

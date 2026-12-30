@@ -1,13 +1,38 @@
 {
   "appName": "SOA-Market",
   "skipToContent": "Bỏ qua đến nội dung chính",
+  "passwordInput": {
+    "show": "Hiện mật khẩu",
+    "hide": "Ẩn mật khẩu"
+  },
+  "vietnamAddress": {
+    "province": "Tỉnh/Thành phố",
+    "district": "Quận/Huyện",
+    "ward": "Phường/Xã",
+    "provincePlaceholder": "Chọn Tỉnh/Thành phố",
+    "districtPlaceholder": "Chọn Quận/Huyện",
+    "districtDisabledPlaceholder": "Chọn Tỉnh/Thành phố trước",
+    "wardPlaceholder": "Chọn Phường/Xã",
+    "wardDisabledPlaceholder": "Chọn Tỉnh/Thành phố trước",
+    "searchPlaceholder": "Gõ để tìm nhanh (có dấu hoặc không dấu)...",
+    "searchAriaLabel": "Tìm kiếm {{label}}",
+    "clearSearch": "Xóa từ khóa tìm kiếm",
+    "emptyResult": "Không tìm thấy kết quả phù hợp",
+    "loading": "Đang tải danh sách...",
+    "loadingProvinces": "Đang tải danh sách Tỉnh/Thành phố...",
+    "loadingWards": "Đang tải danh sách Phường/Xã...",
+    "loadError": "Không thể tải danh sách Tỉnh/Thành phố. Vui lòng thử lại.",
+    "loadWardsError": "Không thể tải danh sách Phường/Xã. Vui lòng thử lại.",
+    "retryLoad": "Thử tải lại danh sách"
+  },
   "portal": {
     "buyer": "Cổng Người mua",
     "seller": "Kênh Người bán",
     "admin": "Quản trị – CSKH",
     "toSeller": "Kênh Người bán",
     "toBuyer": "Về sàn mua sắm",
-    "toAdmin": "Trang quản trị"
+    "toAdmin": "Bảng điều khiển Quản trị",
+    "toComplaintsQueue": "Hàng chờ khiếu nại"
   },
   "roles": {
     "BUYER": "Người mua",
@@ -114,7 +139,8 @@
       "submit": "Đăng ký",
       "submitting": "Đang tạo tài khoản...",
       "hasAccount": "Đã có tài khoản?",
-      "consentLabel": "Tôi đã đọc và đồng ý cho phép SOA-Market xử lý dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP (Phiên bản 2026-11-v1)."
+      "consentLabel": "Tôi đã đọc và đồng ý cho phép SOA-Market xử lý dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP (Phiên bản 2026-11-v1).",
+      "consentHint": "Bắt buộc tích chọn để hoàn tất đăng ký theo Nghị định 13/2023/NĐ-CP."
     },
     "verifyOtp": {
       "title": "Xác thực mã OTP Email",

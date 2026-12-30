@@ -2,27 +2,23 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import {
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   CreditCard,
-  MapPin,
   Package,
   RefreshCw,
   Search,
   ShoppingBag,
-  User,
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
-import { CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
+import { AccountNav, CopyableId, ServiceFallbackBanner, SlaCountdownPill } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime, formatVnd } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import { useNow } from '@/lib/use-now'
 import {
   apiGetPublicShop,
@@ -56,13 +52,6 @@ function buildPageNumbers(current: number, totalPages: number): (number | 'ellip
   if (end < totalPages - 1) pages.push('ellipsis')
   pages.push(totalPages)
   return pages
-}
-
-function navPillClass(active: boolean) {
-  return cn(
-    'inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-    active ? 'border-primary bg-primary-soft text-primary' : 'border-input bg-card text-foreground hover:bg-muted',
-  )
 }
 
 function OrdersListSkeleton() {
@@ -109,10 +98,11 @@ export function BuyerOrdersPage() {
   const customFrom = searchParams.get('from') ?? ''
   const customTo = searchParams.get('to') ?? ''
 
+  const appliedQ = (searchParams.get('q') ?? '').trim()
   const parsedPage = Number.parseInt(searchParams.get('page') ?? '1', 10)
   const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1
 
-  const [searchKeyword, setSearchKeyword] = useState('')
+  const [searchInput, setSearchInput] = useState(appliedQ)
   const [jumpPageInput, setJumpPageInput] = useState('')
 
   const dateRange = useMemo(
@@ -123,12 +113,13 @@ export function BuyerOrdersPage() {
   const queryParams = useMemo(
     () => ({
       status: status === 'ALL' ? undefined : status,
+      q: appliedQ || undefined,
       from: dateRange.from,
       to: dateRange.to,
       page,
       limit: PAGE_LIMIT,
     }),
-    [status, dateRange.from, dateRange.to, page],
+    [status, appliedQ, dateRange.from, dateRange.to, page],
   )
 
   const ordersQuery = useQuery({
@@ -137,11 +128,11 @@ export function BuyerOrdersPage() {
     enabled: !dateRange.invalidRange,
   })
 
-  const rawOrders = useMemo(() => ordersQuery.data?.items ?? [], [ordersQuery.data])
+  const orders = useMemo(() => ordersQuery.data?.items ?? [], [ordersQuery.data])
   const total = ordersQuery.data?.total ?? 0
   const totalPages = Math.max(1, ordersQuery.data?.totalPages ?? 1)
 
-  const shopIds = useMemo(() => getOrderSellerIds(rawOrders), [rawOrders])
+  const shopIds = useMemo(() => getOrderSellerIds(orders), [orders])
   const shopQueries = useQueries({
     queries: shopIds.map((shopId) => ({
       queryKey: ['shop', 'public', shopId],
@@ -159,18 +150,6 @@ export function BuyerOrdersPage() {
     })
     return map
   }, [shopIds, shopQueries])
-
-  const normalizedKeyword = searchKeyword.trim().toLowerCase()
-  const orders = useMemo(() => {
-    if (!normalizedKeyword) return rawOrders
-    return rawOrders.filter((order) => {
-      if (order.orderCode.toLowerCase().includes(normalizedKeyword)) return true
-      return (order.sellerOrders ?? []).some((so) => {
-        const shopName = (shopNameMap.get(so.shopId) ?? fallbackShopName(so.shopId)).toLowerCase()
-        return shopName.includes(normalizedKeyword)
-      })
-    })
-  }, [rawOrders, normalizedKeyword, shopNameMap])
 
   function updateParams(mutate: (next: URLSearchParams) => void) {
     const next = new URLSearchParams(searchParams)
@@ -213,8 +192,18 @@ export function BuyerOrdersPage() {
   }
 
   function handleClearFilters() {
-    setSearchKeyword('')
+    setSearchInput('')
     setSearchParams(new URLSearchParams())
+  }
+
+  function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmed = searchInput.trim()
+    updateParams((next) => {
+      if (trimmed) next.set('q', trimmed)
+      else next.delete('q')
+      next.delete('page')
+    })
   }
 
   function handleJumpPageSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -242,30 +231,17 @@ export function BuyerOrdersPage() {
     timePreset !== 'ALL' ||
     Boolean(customFrom) ||
     Boolean(customTo) ||
-    Boolean(normalizedKeyword)
+    Boolean(appliedQ)
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t('list.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('list.subtitle')}</p>
         </div>
 
-        <nav aria-label={t('nav.ariaLabel')} className="flex flex-wrap items-center gap-2">
-          <Link to="/account/profile" className={navPillClass(false)}>
-            <User className="size-4" aria-hidden="true" />
-            <span>{t('nav.profile')}</span>
-          </Link>
-          <Link to="/account/addresses" className={navPillClass(false)}>
-            <MapPin className="size-4" aria-hidden="true" />
-            <span>{t('nav.addresses')}</span>
-          </Link>
-          <Link to="/account/orders" aria-current="page" className={navPillClass(true)}>
-            <ClipboardList className="size-4" aria-hidden="true" />
-            <span>{t('nav.orders')}</span>
-          </Link>
-        </nav>
+        <AccountNav className="self-start max-w-full" />
       </div>
 
       <OrderFilterBar
@@ -280,30 +256,42 @@ export function BuyerOrdersPage() {
         onClearFilters={handleClearFilters}
       />
 
-      <div className="relative max-w-md">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <input
-          type="search"
-          value={searchKeyword}
-          onChange={(event) => setSearchKeyword(event.target.value)}
-          placeholder={t('list.searchPlaceholder')}
-          aria-label={t('list.searchPlaceholder')}
-          className="h-9 w-full rounded-md border border-input bg-card pr-8 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        />
-        {searchKeyword && (
-          <button
-            type="button"
-            aria-label={t('list.clearSearch')}
-            onClick={() => setSearchKeyword('')}
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X aria-hidden="true" className="size-3.5" />
-          </button>
-        )}
-      </div>
+      <form onSubmit={handleSearchSubmit} className="flex max-w-lg items-center gap-2">
+        <div className="relative flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder={t('list.searchPlaceholder')}
+            aria-label={t('list.searchPlaceholder')}
+            maxLength={100}
+            className="h-9 w-full rounded-md border border-input bg-card pr-8 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              aria-label={t('list.clearSearch')}
+              onClick={() => {
+                setSearchInput('')
+                updateParams((next) => {
+                  next.delete('q')
+                  next.delete('page')
+                })
+              }}
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          )}
+        </div>
+        <Button type="submit" variant="outline" size="sm">
+          {t('list.searchSubmit')}
+        </Button>
+      </form>
 
       {dateRange.invalidRange ? null : ordersQuery.isLoading ? (
         <OrdersListSkeleton />

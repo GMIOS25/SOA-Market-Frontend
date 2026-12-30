@@ -71,6 +71,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/exceptions/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thực hiện thao tác khắc phục đơn kẹt / đánh dấu xử lý ngoại lệ (ADMINISTRATOR, ghi AuditLog) */
+        post: operations["admin-execute-exception-action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/orders": {
         parameters: {
             query?: never;
@@ -80,6 +97,23 @@ export interface paths {
         };
         /** Giám sát danh sách đơn hàng toàn sàn (Read Model) */
         get: operations["admin-list-orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết đơn hàng tổng hợp cho Quản trị viên & CSKH */
+        get: operations["admin-get-order-detail"];
         put?: never;
         post?: never;
         delete?: never;
@@ -253,8 +287,88 @@ export interface components {
             /** Format: date-time */
             syncedAt: string | null;
         };
-        AdminOrderView: {
+        AdminOrderDetailSellerOrder: {
+            cancelCause?: string;
+            cancelReason?: string;
+            carrier?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            deliveredAt?: string;
+            /** Format: int64 */
+            discountAmount?: number;
+            hasOpenComplaint: boolean;
+            items: components["schemas"]["OrderItemSnapshot"][] | null;
+            /** Format: int64 */
+            itemsAmount?: number;
+            /** Format: int64 */
+            refundAmount?: number;
+            refundStatus?: string;
+            sellerOrderCode?: string;
+            sellerOrderId: string;
+            /** Format: int64 */
+            shippingFee?: number;
+            shopId?: string;
+            shopName?: string;
+            status: string;
+            /** Format: int64 */
+            totalAmount: number;
+            trackingCode?: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminOrderDetailShipment: {
+            carrier: string;
+            /** Format: date-time */
+            createdAt: string;
+            kind: string;
+            sellerOrderId: string;
+            shipmentId: string;
+            status: string;
+            trackingCode: string;
+        };
+        AdminOrderDetailView: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AdminOrderDetailView.json
+             */
+            readonly $schema?: string;
+            buyerEmail?: string;
             buyerId: string;
+            buyerName?: string;
+            /** Format: date-time */
+            createdAt: string;
+            degraded: boolean;
+            deliveryAddress?: components["schemas"]["OrderAddressSnapshot"];
+            /** Format: int64 */
+            grandTotal: number;
+            history: components["schemas"]["OrderStatusHistorySnapshot"][] | null;
+            /** Format: int64 */
+            itemsTotal?: number;
+            orderCode: string;
+            orderId: string;
+            /** Format: date-time */
+            paidAt?: string;
+            /** Format: date-time */
+            paymentDueAt?: string;
+            sellerOrders: components["schemas"]["AdminOrderDetailSellerOrder"][] | null;
+            shipments: components["schemas"]["AdminOrderDetailShipment"][] | null;
+            /** Format: int64 */
+            shippingTotal?: number;
+            /** @enum {string} */
+            source: "live" | "read_model";
+            status: string;
+            /** Format: date-time */
+            syncedAt?: string;
+            transactions: components["schemas"]["AdminTransactionView"][] | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminOrderView: {
+            buyerEmail?: string;
+            buyerId: string;
+            buyerName?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: int64 */
@@ -478,16 +592,91 @@ export interface components {
             /** Format: int64 */
             refundTotal: number;
         };
+        ExceptionActionResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ExceptionActionResult.json
+             */
+            readonly $schema?: string;
+            action: string;
+            exception: components["schemas"]["AdminExceptionView"];
+            message: string;
+            orderAction?: components["schemas"]["OrderActionSnapshot"];
+            resolved: boolean;
+        };
+        ExecuteExceptionActionInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ExecuteExceptionActionInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Hành động khắc phục
+             * @enum {string}
+             */
+            action: "INQUIRE_PAYMENT" | "CANCEL_EXPIRED" | "MARK_RESOLVED";
+            /** @description Lý do xử lý bắt buộc (tối thiểu 10 ký tự, BR-GEN-04) */
+            reason: string;
+        };
         FieldDetail: {
             field: string;
             reason: string;
         };
+        OrderActionSnapshot: {
+            message: string;
+            orderCode: string;
+            orderId: string;
+            outcome: string;
+            paymentStatus?: string;
+            status: string;
+        };
+        OrderAddressSnapshot: {
+            contactName: string;
+            district: string;
+            line: string;
+            phone: string;
+            province: string;
+            ward: string;
+        };
+        OrderItemSnapshot: {
+            imageRef?: string;
+            /** Format: int64 */
+            lineTotal: number;
+            orderItemId: string;
+            productId: string;
+            productName: string;
+            /** Format: int32 */
+            quantity: number;
+            sellerOrderId: string;
+            /** Format: int64 */
+            unitPrice: number;
+            variantId: string;
+            variantLabel: string;
+            /** Format: int32 */
+            weightGram: number;
+        };
         OrderSellerRefView: {
+            sellerOrderCode?: string;
             sellerOrderId: string;
             shopId?: string;
+            shopName?: string;
             status?: string;
             /** Format: int64 */
             totalAmount?: number;
+        };
+        OrderStatusHistorySnapshot: {
+            actor: string;
+            /** Format: date-time */
+            at: string;
+            cause: string;
+            fromStatus?: string;
+            historyId: string;
+            note?: string;
+            orderId: string;
+            sellerOrderId?: string;
+            toStatus: string;
         };
         PaginationMeta: {
             /** Format: int64 */
@@ -792,6 +981,42 @@ export interface operations {
             };
         };
     };
+    "admin-execute-exception-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID ngoại lệ cần xử lý */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExecuteExceptionActionInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionActionResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
     "admin-list-orders": {
         parameters: {
             query?: {
@@ -801,7 +1026,7 @@ export interface operations {
                 buyerId?: string;
                 /** @description Lọc theo UUID đơn hàng */
                 orderId?: string;
-                /** @description Tìm theo mã đơn (orderCode) */
+                /** @description Tìm theo mã đơn ORD-..., mã gói SO-..., tên/email người mua, tên gian hàng hoặc UUID */
                 q?: string;
                 /** @description Từ thời điểm (RFC3339 hoặc YYYY-MM-DD UTC+7) */
                 from?: string;
@@ -823,6 +1048,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrdersResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "admin-get-order-detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID đơn hàng tổng */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderDetailView"];
                 };
             };
             /** @description Error */

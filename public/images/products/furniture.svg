@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-furniture" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F5F4"/>
+      <stop offset="100%" stop-color="#E7E5E4"/>
+    </linearGradient>
+    <linearGradient id="chair-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#78716C"/>
+      <stop offset="100%" stop-color="#57534E"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-furniture)"/>
+  <circle cx="200" cy="200" r="126" fill="#FFFFFF" fill-opacity="0.68"/>
+  <circle cx="302" cy="112" r="24" fill="#FDE68A" fill-opacity="0.45"/>
+  <ellipse cx="200" cy="306" rx="108" ry="12" fill="#57534E" fill-opacity="0.14"/>
+  <rect x="128" y="258" width="16" height="42" rx="6" fill="#44403C"/>
+  <rect x="256" y="258" width="16" height="42" rx="6" fill="#44403C"/>
+  <path d="M122 146 C122 120 144 108 200 108 C256 108 278 120 278 146 L278 214 L122 214 Z" fill="url(#chair-fill)"/>
+  <rect x="92" y="176" width="40" height="90" rx="18" fill="#44403C"/>
+  <rect x="268" y="176" width="40" height="90" rx="18" fill="#44403C"/>
+  <rect x="116" y="206" width="168" height="42" rx="16" fill="#A8A29E"/>
+  <rect x="108" y="242" width="184" height="28" rx="12" fill="#57534E"/>
+  <rect x="150" y="156" width="54" height="50" rx="14" fill="#D6D3D1"/>
+  <path d="M170 142 L230 142" stroke="#D6D3D1" stroke-width="5" stroke-linecap="round" stroke-opacity="0.5"/>
+</svg>

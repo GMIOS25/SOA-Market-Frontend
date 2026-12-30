@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { SearchX, SlidersHorizontal } from 'lucide-react'
+import { SearchX, SlidersHorizontal, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -15,7 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
-import { formatNumber } from '@/lib/format'
+import { formatNumber, formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
   apiListPublicCategories,
@@ -29,6 +29,7 @@ import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid'
 import { SearchFilterPanel } from '../components/SearchFilterPanel'
 import { StorefrontMessage } from '../components/StorefrontState'
 import { textFieldClass } from '../components/form-field'
+import { findCategoryName } from '../management-helpers'
 import {
   CLEAR_SEARCH_CRITERIA,
   CLEAR_SEARCH_FILTERS,
@@ -219,12 +220,58 @@ export function ProductSearchPage() {
     )
   }
 
-  const filterPanel = (onApplied?: () => void) => (
+  const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data])
+
+  const activeChips = useMemo(() => {
+    const chips: Array<{ key: string; label: string; onRemove: () => void }> = []
+    if (state.categoryId) {
+      const catName = findCategoryName(categories, state.categoryId)
+      chips.push({
+        key: 'category',
+        label: t('search.activeChips.category', { name: catName }),
+        onRemove: () => update({ categoryId: '', page: 1 }),
+      })
+    }
+    if (state.minPrice || state.maxPrice) {
+      const minNum = state.minPrice ? Number(state.minPrice) : null
+      const maxNum = state.maxPrice ? Number(state.maxPrice) : null
+      const label =
+        minNum !== null && maxNum !== null
+          ? t('search.activeChips.priceRange', { min: formatVnd(minNum), max: formatVnd(maxNum) })
+          : minNum !== null
+            ? t('search.activeChips.priceMin', { min: formatVnd(minNum) })
+            : t('search.activeChips.priceMax', { max: formatVnd(maxNum ?? 0) })
+      chips.push({
+        key: 'price',
+        label,
+        onRemove: () => update({ minPrice: '', maxPrice: '', page: 1 }),
+      })
+    }
+    if (state.minRating) {
+      chips.push({
+        key: 'rating',
+        label: t('search.activeChips.rating', { stars: state.minRating }),
+        onRemove: () => update({ minRating: '', page: 1 }),
+      })
+    }
+    if (state.inStock) {
+      chips.push({
+        key: 'inStock',
+        label: t('search.activeChips.inStock'),
+        onRemove: () => update({ inStock: false, page: 1 }),
+      })
+    }
+    return chips
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories, state.categoryId, state.minPrice, state.maxPrice, state.minRating, state.inStock, t])
+
+  const filterPanel = (onApplied?: () => void, showInlineClear = true) => (
     <SearchFilterPanel
-      categories={categoriesQuery.data ?? []}
+      categories={categories}
       value={state}
       onChange={update}
       onApplied={onApplied}
+      showClearButton={showInlineClear}
     />
   )
 
@@ -281,18 +328,68 @@ export function ProductSearchPage() {
               </div>
             </div>
 
+            {activeChips.length > 0 && (
+              <div
+                aria-label={t('search.activeChips.label')}
+                className="flex flex-wrap items-center gap-2"
+              >
+                {activeChips.map((chip) => (
+                  <span
+                    key={chip.key}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-soft px-3 py-1 text-xs font-medium text-primary"
+                  >
+                    <span>{chip.label}</span>
+                    <button
+                      type="button"
+                      onClick={chip.onRemove}
+                      aria-label={t('search.activeChips.remove', { label: chip.label })}
+                      className="inline-flex size-4 items-center justify-center rounded-full hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <X aria-hidden="true" className="size-3" />
+                    </button>
+                  </span>
+                ))}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => update(CLEAR_SEARCH_FILTERS)}
+                >
+                  {t('search.clearAllFilters')}
+                </Button>
+              </div>
+            )}
+
             <div aria-busy={resultsQuery.isPlaceholderData}>{content}</div>
           </div>
         </div>
       </div>
 
-      {/* Mobile: cùng một bảng bộ lọc trong bottom sheet (Brief §5.2). */}
-      <SheetContent side="bottom" className="max-h-[85dvh] gap-0 overflow-y-auto p-0">
-        <SheetHeader className="border-b border-border">
+      {/* Mobile: cùng một bảng bộ lọc trong bottom sheet với sticky footer (Brief §5.2, REQ-QOL-010). */}
+      <SheetContent side="bottom" className="flex max-h-[85dvh] flex-col gap-0 p-0">
+        <SheetHeader className="shrink-0 border-b border-border">
           <SheetTitle>{t('search.filtersLabel')}</SheetTitle>
           <SheetDescription>{t('search.filtersDescription')}</SheetDescription>
         </SheetHeader>
-        <div className="p-4">{filterPanel(() => setFiltersOpen(false))}</div>
+        <div className="flex-1 overflow-y-auto p-4">{filterPanel(() => setFiltersOpen(false), false)}</div>
+        <div className="sticky bottom-0 flex shrink-0 items-center gap-2 border-t border-border bg-card p-3">
+          {filterCount > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={() => {
+                update(CLEAR_SEARCH_FILTERS)
+                setFiltersOpen(false)
+              }}
+            >
+              {t('search.filters.clearAll')}
+            </Button>
+          )}
+          <Button type="button" className="flex-1" onClick={() => setFiltersOpen(false)}>
+            {t('search.activeChips.applyMobile')}
+          </Button>
+        </div>
       </SheetContent>
     </Sheet>
   )

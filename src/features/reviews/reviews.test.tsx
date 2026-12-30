@@ -505,28 +505,61 @@ describe('SellerReviewsPage — /seller/reviews (FR-REV-003)', () => {
     )
   }
 
-  it('lists each product once and loads reviews for the chosen one', async () => {
+  function sellerReviews(reviews: Array<ReturnType<typeof makeReview> & { status?: string; orderItemId?: string }>) {
+    on('GET', '/v1/seller/reviews', () =>
+      json({
+        data: reviews.map((rv) => ({ orderItemId: ITEM_A, status: 'PUBLISHED', ...rv })),
+        pagination: { page: 1, pageSize: 10, totalItems: reviews.length, totalPages: 1 },
+      }),
+    )
+  }
+
+  it('defaults to all shop products, filters by unreplied/stars, and shows positive empty state (REQ-QOL-015)', async () => {
     const u = userEvent.setup()
     inventory()
-    on('GET', reviewsPath, () => reviewsPage([makeReview()]))
+    const seenSearches: string[] = []
+    on('GET', '/v1/seller/reviews', (req) => {
+      const search = new URL(req.url).search
+      seenSearches.push(search)
+      const list = search.includes('replied=false') ? [] : [makeReview()]
+      return json({
+        data: list.map((rv) => ({ orderItemId: ITEM_A, status: 'PUBLISHED', ...rv })),
+        pagination: { page: 1, pageSize: 10, totalItems: list.length, totalPages: 1 },
+      })
+    })
     renderAt('/seller/reviews', '/seller/reviews', <SellerReviewsPage />)
+
+    // Loads all-shop reviews immediately without forcing product dropdown selection.
+    expect(await screen.findByText('Áo mặc mát, đúng mô tả.')).toBeTruthy()
 
     const select = await screen.findByLabelText('Sản phẩm')
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      '— Chọn sản phẩm —',
+      'Tất cả sản phẩm',
       'Áo thun Cotton',
       'Balo du lịch',
     ])
+
+    await u.click(screen.getByLabelText('Chưa phản hồi'))
+    expect(await screen.findByText('Bạn đã phản hồi tất cả đánh giá!')).toBeTruthy()
+    expect(seenSearches.some((s) => s.includes('replied=false'))).toBe(true)
+
     await u.selectOptions(select, PRODUCT_ID)
-    expect(await screen.findByText('Áo mặc mát, đúng mô tả.')).toBeTruthy()
+    await waitFor(() => expect(seenSearches.some((s) => s.includes(`productId=${PRODUCT_ID}`))).toBe(true))
   })
 
   it('replies once: the button disappears for reviews that already have a reply', async () => {
     const u = userEvent.setup()
     inventory()
     let replied = false
-    on('GET', reviewsPath, () =>
-      reviewsPage([makeReview(replied ? { reply: { content: 'Cảm ơn bạn đã ủng hộ', createdAt: '' } } : {})]),
+    on('GET', '/v1/seller/reviews', () =>
+      json({
+        data: [{
+          orderItemId: ITEM_A,
+          status: 'PUBLISHED',
+          ...makeReview(replied ? { reply: { content: 'Cảm ơn bạn đã ủng hộ', createdAt: '' } } : {}),
+        }],
+        pagination: { page: 1, pageSize: 10, totalItems: 1, totalPages: 1 },
+      }),
     )
     let body: unknown
     on('POST', `/v1/reviews/${REVIEW_ID}/reply`, async (request) => {
@@ -549,7 +582,7 @@ describe('SellerReviewsPage — /seller/reviews (FR-REV-003)', () => {
   it('ALREADY_REPLIED and content-filter rejections stay in the dialog', async () => {
     const u = userEvent.setup()
     inventory()
-    on('GET', reviewsPath, () => reviewsPage([makeReview()]))
+    sellerReviews([makeReview()])
     on('POST', `/v1/reviews/${REVIEW_ID}/reply`, () => apiError(422, 'REPLY_CONTENT_REJECTED', 'Phản hồi chứa liên kết ngoài.'))
     renderAt(`/seller/reviews?productId=${PRODUCT_ID}`, '/seller/reviews', <SellerReviewsPage />)
 
@@ -559,6 +592,27 @@ describe('SellerReviewsPage — /seller/reviews (FR-REV-003)', () => {
     await u.click(within(dialog).getByRole('button', { name: 'Gửi phản hồi' }))
     expect(await within(dialog).findByText('Phản hồi chứa liên kết ngoài.')).toBeTruthy()
   })
+
+  it.each(['99', '-1', '3.5'])(
+    'ignores invalid stars query param (%s) and exposes pagination button aria-labels',
+    async (badStars) => {
+      inventory()
+      const seenQueries: string[] = []
+      on('GET', '/v1/seller/reviews', (req) => {
+        seenQueries.push(new URL(req.url).search)
+        return json({
+          data: [{ orderItemId: ITEM_A, status: 'PUBLISHED', ...makeReview() }],
+          pagination: { page: 1, pageSize: 10, totalItems: 25, totalPages: 3 },
+        })
+      })
+      renderAt(`/seller/reviews?stars=${badStars}`, '/seller/reviews', <SellerReviewsPage />)
+
+      expect(await screen.findByText('Áo mặc mát, đúng mô tả.')).toBeTruthy()
+      expect(seenQueries.every((qs) => !qs.includes('stars='))).toBe(true)
+      expect(screen.getByRole('button', { name: 'Trang trước' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Trang sau' })).toBeTruthy()
+    },
+  )
 })
 
 describe('AdminReviewModerationPage — /admin/moderation/reviews (FR-REV-005)', () => {

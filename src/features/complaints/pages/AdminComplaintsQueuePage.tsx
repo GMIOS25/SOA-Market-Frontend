@@ -7,6 +7,7 @@ import {
   Loader2,
   RefreshCw,
   RotateCcw,
+  Search,
   TriangleAlert,
   X,
 } from 'lucide-react'
@@ -81,6 +82,8 @@ export function AdminComplaintsQueuePage() {
   const [priorityFilter, setPriorityFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [appliedQ, setAppliedQ] = useState('')
   const [overdueOnly, setOverdueOnly] = useState(false)
   const [unverifiedOnly, setUnverifiedOnly] = useState(false)
   const [page, setPage] = useState(1)
@@ -90,12 +93,13 @@ export function AdminComplaintsQueuePage() {
     () => ({
       ...(priorityFilter ? { priority: priorityFilter } : {}),
       ...(typeFilter ? { type: typeFilter } : {}),
+      ...(appliedQ ? { q: appliedQ } : {}),
       ...(unverifiedOnly ? { unverifiedOnly: true } : {}),
       ...(overdueOnly ? { overdue: true } : {}),
       page,
       limit: PAGE_LIMIT,
     }),
-    [priorityFilter, typeFilter, unverifiedOnly, overdueOnly, page],
+    [priorityFilter, typeFilter, appliedQ, unverifiedOnly, overdueOnly, page],
   )
 
   const allParams = useMemo(
@@ -103,11 +107,12 @@ export function AdminComplaintsQueuePage() {
       scope: 'ALL',
       ...(statusFilter ? { status: statusFilter } : {}),
       ...(typeFilter ? { type: typeFilter } : {}),
+      ...(appliedQ ? { q: appliedQ } : {}),
       ...(overdueOnly ? { overdue: true } : {}),
       page,
       limit: PAGE_LIMIT,
     }),
-    [statusFilter, typeFilter, overdueOnly, page],
+    [statusFilter, typeFilter, appliedQ, overdueOnly, page],
   )
 
   const queueQuery = useQuery({
@@ -141,8 +146,8 @@ export function AdminComplaintsQueuePage() {
 
   const hasActiveFilters =
     activeTab === 'queue'
-      ? Boolean(priorityFilter || typeFilter || overdueOnly || unverifiedOnly)
-      : Boolean(statusFilter || typeFilter || overdueOnly)
+      ? Boolean(priorityFilter || typeFilter || appliedQ || overdueOnly || unverifiedOnly)
+      : Boolean(statusFilter || typeFilter || appliedQ || overdueOnly)
 
   const claimMutation = useMutation({
     mutationFn: (item: ComplaintSummaryView) => apiClaimComplaint(item.complaintId, item.version),
@@ -184,6 +189,8 @@ export function AdminComplaintsQueuePage() {
     setPriorityFilter('')
     setStatusFilter('')
     setTypeFilter('')
+    setSearchInput('')
+    setAppliedQ('')
     setOverdueOnly(false)
     setUnverifiedOnly(false)
     setPage(1)
@@ -290,6 +297,35 @@ export function AdminComplaintsQueuePage() {
         aria-label={t('queue.filters.label')}
         className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3.5 shadow-xs"
       >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            setAppliedQ(searchInput.trim())
+            setPage(1)
+          }}
+          className="relative min-w-56 flex-1 sm:max-w-sm"
+        >
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(event) => {
+              const next = event.target.value
+              setSearchInput(next)
+              if (!next.trim() && appliedQ) {
+                setAppliedQ('')
+                setPage(1)
+              }
+            }}
+            aria-label={t('queue.filters.searchPlaceholder')}
+            placeholder={t('queue.filters.searchPlaceholder')}
+            className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </form>
+
         {activeTab === 'queue' ? (
           <select
             aria-label={t('queue.filters.priorityLabel')}

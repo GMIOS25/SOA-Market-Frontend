@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { PasswordInput } from '@/components/ui/password-input'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { AuthApiError, apiResetPassword } from '../api'
 import { resetPasswordSchema, type ResetPasswordFormValues } from '../schemas'
@@ -14,6 +15,8 @@ export function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
   const tokenParam = searchParams.get('token') ?? ''
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const {
     register,
@@ -42,6 +45,9 @@ export function ResetPasswordPage() {
       } else {
         setErrorMsg('Không thể đặt lại mật khẩu lúc này.')
       }
+    } finally {
+      setShowNewPassword(false)
+      setShowConfirmPassword(false)
     }
   }
 
@@ -84,13 +90,14 @@ export function ResetPasswordPage() {
             <label htmlFor="rp-newPassword" className="block text-sm font-medium text-foreground">
               Mật khẩu mới
             </label>
-            <input
+            <PasswordInput
               id="rp-newPassword"
-              type="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.newPassword)}
+              visible={showNewPassword}
+              onVisibleChange={setShowNewPassword}
+              wrapperClassName="mt-1.5"
               {...register('newPassword')}
-              className="soa-input mt-1.5"
             />
             {errors.newPassword && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.newPassword.message}</p>
@@ -101,13 +108,14 @@ export function ResetPasswordPage() {
             <label htmlFor="rp-confirmPassword" className="block text-sm font-medium text-foreground">
               Xác nhận mật khẩu mới
             </label>
-            <input
+            <PasswordInput
               id="rp-confirmPassword"
-              type="password"
               autoComplete="new-password"
               aria-invalid={Boolean(errors.confirmPassword)}
+              visible={showConfirmPassword}
+              onVisibleChange={setShowConfirmPassword}
+              wrapperClassName="mt-1.5"
               {...register('confirmPassword')}
-              className="soa-input mt-1.5"
             />
             {errors.confirmPassword && (
               <p className="mt-1 text-xs text-status-danger-foreground">{errors.confirmPassword.message}</p>

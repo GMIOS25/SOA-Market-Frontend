@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Boxes, CircleCheck, Eye, EyeOff, Package, Pencil, Plus, RotateCw, Search, Trash2, TriangleAlert } from 'lucide-react'
+import { CircleCheck, LayoutGrid, List, Package, Plus, RotateCw, Search, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/errors'
-import { CopyableId } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,8 +14,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
-import { formatNumber, formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
   apiDeleteProduct,
@@ -26,25 +23,71 @@ import {
   apiUpdateProduct,
   catalogKeys,
 } from '../api'
-import { ReservedStockHint } from '../components/ReservedStockHint'
-import { groupInventoryByProduct, type SellerProductSummaryRow } from '../management-helpers'
+import { SellerProductCard, SellerProductItem } from '../components/SellerProductItem'
+import {
+  DEFAULT_LOW_STOCK_THRESHOLD,
+  groupInventoryByProduct,
+  type SellerProductSummaryRow,
+} from '../management-helpers'
 
 type StatusFilter = 'ALL' | 'ACTIVE' | 'DRAFT' | 'PENDING_REVIEW' | 'HIDDEN' | 'REJECTED'
+type StockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK'
+type ViewMode = 'list' | 'grid'
 
 const STATUS_TABS: readonly StatusFilter[] = ['ALL', 'ACTIVE', 'DRAFT', 'PENDING_REVIEW', 'HIDDEN', 'REJECTED']
+const STOCK_TABS: readonly StockFilter[] = ['ALL', 'LOW_STOCK', 'OUT_OF_STOCK']
+
+function parseStatusFilter(raw: string | null): StatusFilter {
+  if (raw && (STATUS_TABS as readonly string[]).includes(raw)) return raw as StatusFilter
+  return 'ALL'
+}
+
+function parseStockFilter(raw: string | null): StockFilter {
+  if (raw && (STOCK_TABS as readonly string[]).includes(raw)) return raw as StockFilter
+  return 'ALL'
+}
+
+function parseViewMode(raw: string | null): ViewMode {
+  return raw === 'grid' ? 'grid' : 'list'
+}
 
 type Notice =
   | { kind: 'success'; message: string }
   | { kind: 'error'; message: string; isConflict?: boolean }
 
-/** S3 `/seller/products` — quản lý danh sách sản phẩm của nhà bán (FR-PRD-001..003). */
+/** S3 `/seller/products` — quản lý danh sách sản phẩm của nhà bán (FR-PRD-001..003, REQ-QOL-008, REQ-QOL-009). */
 export function SellerProductsPage() {
   const { t } = useTranslation('catalog')
   const queryClient = useQueryClient()
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
-  const [search, setSearch] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
   const [deleteTarget, setDeleteTarget] = useState<SellerProductSummaryRow | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+
+  const statusFilter = parseStatusFilter(searchParams.get('status'))
+  const stockFilter = parseStockFilter(searchParams.get('stock'))
+  const viewMode = parseViewMode(searchParams.get('view'))
+  const search = searchParams.get('q') ?? ''
+
+  function updateParams(patch: Partial<{ status: StatusFilter; stock: StockFilter; q: string; view: ViewMode }>) {
+    const next = new URLSearchParams(searchParams)
+    if (patch.status !== undefined) {
+      if (patch.status === 'ALL') next.delete('status')
+      else next.set('status', patch.status)
+    }
+    if (patch.stock !== undefined) {
+      if (patch.stock === 'ALL') next.delete('stock')
+      else next.set('stock', patch.stock)
+    }
+    if (patch.q !== undefined) {
+      if (!patch.q) next.delete('q')
+      else next.set('q', patch.q)
+    }
+    if (patch.view !== undefined) {
+      if (patch.view === 'list') next.delete('view')
+      else next.set('view', patch.view)
+    }
+    setSearchParams(next, { replace: true })
+  }
 
   const inventoryQuery = useQuery({
     queryKey: catalogKeys.sellerProductsList,
@@ -52,11 +95,11 @@ export function SellerProductsPage() {
   })
 
   const products = useMemo(
-    () => groupInventoryByProduct(inventoryQuery.data ?? []),
+    () => groupInventoryByProduct(inventoryQuery.data ?? [], DEFAULT_LOW_STOCK_THRESHOLD),
     [inventoryQuery.data],
   )
 
-  const filtered = useMemo(() => {
+  const statusAndKeywordProducts = useMemo(() => {
     const q = search.trim().toLowerCase()
     return products.filter((item) => {
       if (statusFilter !== 'ALL' && item.productStatus !== statusFilter) return false
@@ -67,6 +110,22 @@ export function SellerProductsPage() {
       )
     })
   }, [products, search, statusFilter])
+
+  const stockCounts = useMemo(() => {
+    let lowStock = 0
+    let outOfStock = 0
+    for (const item of statusAndKeywordProducts) {
+      if (item.hasLowStock) lowStock += 1
+      if (item.hasOutOfStock) outOfStock += 1
+    }
+    return { lowStock, outOfStock }
+  }, [statusAndKeywordProducts])
+
+  const filtered = useMemo(() => {
+    if (stockFilter === 'LOW_STOCK') return statusAndKeywordProducts.filter((item) => item.hasLowStock)
+    if (stockFilter === 'OUT_OF_STOCK') return statusAndKeywordProducts.filter((item) => item.hasOutOfStock)
+    return statusAndKeywordProducts
+  }, [statusAndKeywordProducts, stockFilter])
 
   async function invalidateCatalog() {
     await Promise.all([
@@ -144,6 +203,12 @@ export function SellerProductsPage() {
   })
 
   const busy = hideMutation.isPending || publishMutation.isPending || deleteMutation.isPending
+  const emptyFilteredMessage =
+    stockFilter === 'LOW_STOCK'
+      ? t('sellerProducts.emptyLowStockTitle')
+      : stockFilter === 'OUT_OF_STOCK'
+        ? t('sellerProducts.emptyOutOfStockTitle')
+        : t('sellerProducts.emptyFilteredTitle')
 
   return (
     <div className="flex flex-col gap-5">
@@ -187,37 +252,99 @@ export function SellerProductsPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('sellerProducts.title')}>
-          {STATUS_TABS.map((tab) => {
-            const active = statusFilter === tab
-            return (
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('sellerProducts.title')}>
+            {STATUS_TABS.map((tab) => {
+              const active = statusFilter === tab
+              return (
+                <Button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  size="sm"
+                  variant={active ? 'default' : 'outline'}
+                  onClick={() => updateParams({ status: tab })}
+                >
+                  {t(`sellerProducts.statusTabs.${tab}`)}
+                </Button>
+              )
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label className="relative flex w-full items-center sm:w-64">
+              <span className="sr-only">{t('sellerProducts.searchLabel')}</span>
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => updateParams({ q: event.target.value })}
+                placeholder={t('sellerProducts.searchPlaceholder')}
+                className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              />
+            </label>
+            <div
+              role="group"
+              aria-label={t('sellerProducts.viewToggleLabel')}
+              className="inline-flex shrink-0 rounded-md border border-border bg-card p-0.5"
+            >
               <Button
+                type="button"
+                size="icon-sm"
+                variant={viewMode === 'list' ? 'default' : 'ghost'}
+                aria-label={t('sellerProducts.viewList')}
+                aria-pressed={viewMode === 'list'}
+                onClick={() => updateParams({ view: 'list' })}
+              >
+                <List aria-hidden="true" className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                aria-label={t('sellerProducts.viewGrid')}
+                aria-pressed={viewMode === 'grid'}
+                onClick={() => updateParams({ view: 'grid' })}
+              >
+                <LayoutGrid aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('sellerProducts.stockFilterLabel')}>
+          {STOCK_TABS.map((tab) => {
+            const active = stockFilter === tab
+            const label =
+              tab === 'ALL'
+                ? t('sellerProducts.stockTabs.ALL')
+                : tab === 'LOW_STOCK'
+                  ? t('sellerProducts.stockTabs.LOW_STOCK', { count: stockCounts.lowStock })
+                  : t('sellerProducts.stockTabs.OUT_OF_STOCK', { count: stockCounts.outOfStock })
+            return (
+              <button
                 key={tab}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                size="sm"
-                variant={active ? 'default' : 'outline'}
-                onClick={() => setStatusFilter(tab)}
+                aria-pressed={active}
+                onClick={() => updateParams({ stock: tab })}
+                className={cn(
+                  'inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  active
+                    ? tab === 'LOW_STOCK'
+                      ? 'border-status-warning-border bg-status-warning text-status-warning-foreground'
+                      : tab === 'OUT_OF_STOCK'
+                        ? 'border-status-danger-border bg-status-danger text-status-danger-foreground'
+                        : 'border-primary bg-primary-soft text-primary'
+                    : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                )}
               >
-                {t(`sellerProducts.statusTabs.${tab}`)}
-              </Button>
+                {label}
+              </button>
             )
           })}
         </div>
-
-        <label className="relative flex w-full items-center sm:max-w-xs">
-          <span className="sr-only">{t('sellerProducts.searchLabel')}</span>
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('sellerProducts.searchPlaceholder')}
-            className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          />
-        </label>
       </div>
 
       {inventoryQuery.isPending && (
@@ -259,15 +386,12 @@ export function SellerProductsPage() {
 
       {!inventoryQuery.isPending && !inventoryQuery.isError && products.length > 0 && filtered.length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-card p-8 text-center">
-          <p className="text-sm font-medium">{t('sellerProducts.emptyFilteredTitle')}</p>
+          <p className="text-sm font-medium">{emptyFilteredMessage}</p>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => {
-              setStatusFilter('ALL')
-              setSearch('')
-            }}
+            onClick={() => updateParams({ status: 'ALL', stock: 'ALL', q: '' })}
           >
             {t('sellerProducts.emptyFilteredReset')}
           </Button>
@@ -275,100 +399,34 @@ export function SellerProductsPage() {
       )}
 
       {!inventoryQuery.isPending && !inventoryQuery.isError && filtered.length > 0 && (
-        <ul className="flex flex-col gap-3">
-          {filtered.map((row) => {
-            const priceLabel =
-              row.minPrice === row.maxPrice
-                ? formatVnd(row.minPrice)
-                : `${formatVnd(row.minPrice)} – ${formatVnd(row.maxPrice)}`
-            const canPublish = row.productStatus === 'DRAFT' || row.productStatus === 'HIDDEN' || row.productStatus === 'REJECTED'
-            return (
-              <li
+        <ul
+          className={cn(
+            viewMode === 'grid'
+              ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+              : 'flex flex-col gap-3',
+          )}
+        >
+          {filtered.map((row) =>
+            viewMode === 'grid' ? (
+              <SellerProductCard
                 key={row.productId}
-                className="soa-surface flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      to={`/products/${row.productId}`}
-                      className="font-semibold text-foreground hover:text-primary hover:underline"
-                    >
-                      {row.productName}
-                    </Link>
-                    <StatusBadge status={row.productStatus} />
-                    <CopyableId value={row.productId} label="ID" />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground tabular-nums">{priceLabel}</span>
-                    <span>{t('sellerProducts.skuCount', { count: row.variantCount })}</span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      {t('sellerProducts.stockSummary', {
-                        available: formatNumber(row.totalAvailable),
-                        onHand: formatNumber(row.totalOnHand),
-                        reserved: formatNumber(row.totalReserved),
-                      })}
-                      <ReservedStockHint />
-                    </span>
-                  </div>
-                  <p className="truncate font-mono text-xs text-muted-foreground">{row.skus.join(', ')}</p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button asChild type="button" size="sm" variant="outline">
-                    <Link to={`/products/${row.productId}`}>
-                      <Eye aria-hidden="true" className="size-3.5" />
-                      {t('sellerProducts.actions.preview')}
-                    </Link>
-                  </Button>
-                  <Button asChild type="button" size="sm" variant="outline">
-                    <Link to={`/seller/products/${row.productId}/edit`}>
-                      <Pencil aria-hidden="true" className="size-3.5" />
-                      {t('sellerProducts.actions.edit')}
-                    </Link>
-                  </Button>
-                  <Button asChild type="button" size="sm" variant="outline">
-                    <Link to={`/seller/inventory?productId=${row.productId}`}>
-                      <Boxes aria-hidden="true" className="size-3.5" />
-                      {t('sellerProducts.actions.inventory')}
-                    </Link>
-                  </Button>
-                  {row.productStatus === 'ACTIVE' && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => hideMutation.mutate(row)}
-                    >
-                      <EyeOff aria-hidden="true" className="size-3.5" />
-                      {t('sellerProducts.actions.hide')}
-                    </Button>
-                  )}
-                  {canPublish && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => publishMutation.mutate(row)}
-                    >
-                      {t('sellerProducts.actions.publish')}
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() => setDeleteTarget(row)}
-                  >
-                    <Trash2 aria-hidden="true" className="size-3.5" />
-                    {t('sellerProducts.actions.delete')}
-                  </Button>
-                </div>
-              </li>
-            )
-          })}
+                product={row}
+                busy={busy}
+                onHide={(target) => hideMutation.mutate(target)}
+                onPublish={(target) => publishMutation.mutate(target)}
+                onDelete={(target) => setDeleteTarget(target)}
+              />
+            ) : (
+              <SellerProductItem
+                key={row.productId}
+                product={row}
+                busy={busy}
+                onHide={(target) => hideMutation.mutate(target)}
+                onPublish={(target) => publishMutation.mutate(target)}
+                onDelete={(target) => setDeleteTarget(target)}
+              />
+            ),
+          )}
         </ul>
       )}
 

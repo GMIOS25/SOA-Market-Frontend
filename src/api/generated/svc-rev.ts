@@ -120,6 +120,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/seller/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách đánh giá toàn bộ sản phẩm của gian hàng (REQ-QOL-015)
+         * @description Chỉ chủ gian hàng (403 NOT_SHOP_OWNER nếu chưa có gian hàng). Hỗ trợ lọc theo productId, stars (1..5), replied (true/false).
+         */
+        get: operations["seller-reviews-list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/shops/{id}/reviews/summary": {
         parameters: {
             query?: never;
@@ -246,6 +266,16 @@ export interface components {
             data: components["schemas"]["AdminReviewDTO"][] | null;
             pagination: components["schemas"]["PaginationMeta"];
         };
+        PagedSellerReviewDTO: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PagedSellerReviewDTO.json
+             */
+            readonly $schema?: string;
+            data: components["schemas"]["SellerReviewDTO"][] | null;
+            pagination: components["schemas"]["PaginationMeta"];
+        };
         PaginationMeta: {
             /** Format: int64 */
             page: number;
@@ -343,6 +373,25 @@ export interface components {
             shopId: string;
             /** Format: int32 */
             stars: number;
+        };
+        SellerReviewDTO: {
+            content?: string;
+            /** Format: date-time */
+            createdAt: string;
+            imageUrls: string[] | null;
+            /** Format: uuid */
+            orderItemId: string;
+            /** Format: uuid */
+            productId: string;
+            reply?: components["schemas"]["ReplyDTO"];
+            /** Format: uuid */
+            reviewId: string;
+            /** Format: uuid */
+            shopId: string;
+            /** Format: int32 */
+            stars: number;
+            /** @enum {string} */
+            status: "PUBLISHED" | "PENDING_MODERATION" | "HIDDEN";
         };
         ShopRatingSummaryDTO: {
             /**
@@ -580,6 +629,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportResultDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "seller-reviews-list": {
+        parameters: {
+            query?: {
+                /** @description Lọc theo UUID sản phẩm (tùy chọn) */
+                productId?: string;
+                /** @description Lọc theo số sao (0 = tất cả) */
+                stars?: number;
+                /** @description Lọc trạng thái phản hồi: true (đã phản hồi) hoặc false (chưa phản hồi) */
+                replied?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedSellerReviewDTO"];
                 };
             };
             /** @description Error */

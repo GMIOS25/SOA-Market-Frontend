@@ -32,9 +32,12 @@ export function Redirect({ to }: { to: string }) {
 
 /** Route cần đăng nhập: chưa có phiên → /login?redirect=<currentPath> (03-App-Flow §2). */
 export function RequireAuth({ children }: { children?: ReactNode }) {
-  const { accessToken } = useAuthSession()
+  const { accessToken, mfaSetupRequired } = useAuthSession()
   const location = useLocation()
   if (!accessToken) return <Redirect to={loginPathFor(location)} />
+  if (mfaSetupRequired && location.pathname !== '/account/security') {
+    return <Redirect to="/account/security?setup=required" />
+  }
   return children ?? <Outlet />
 }
 
@@ -43,9 +46,12 @@ export function RequireAuth({ children }: { children?: ReactNode }) {
  * Chỉ là lớp UX — backend vẫn tự kiểm tra RBAC & IDOR ở từng dịch vụ (SOA-R11).
  */
 export function RequireRole({ roles, children }: { roles: readonly Role[]; children?: ReactNode }) {
-  const { accessToken, user } = useAuthSession()
+  const { accessToken, user, mfaSetupRequired } = useAuthSession()
   const location = useLocation()
   if (!accessToken) return <Redirect to={loginPathFor(location)} />
+  if (mfaSetupRequired && location.pathname !== '/account/security') {
+    return <Redirect to="/account/security?setup=required" />
+  }
   if (!hasAnyRole(user, roles)) return <ForbiddenPage />
   return children ?? <Outlet />
 }

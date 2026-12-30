@@ -30,7 +30,7 @@ function loginAs(roles: string[]) {
 }
 
 describe('AccountNav & notification helpers (REQ-QOL-013)', () => {
-  it('renders all 6 links for BUYER and marks active route', () => {
+  it('renders all 7 links for BUYER and marks active route', () => {
     loginAs(['BUYER'])
     render(
       <I18nextProvider i18n={i18n}>
@@ -41,7 +41,7 @@ describe('AccountNav & notification helpers (REQ-QOL-013)', () => {
     )
 
     const links = screen.getAllByRole('link')
-    expect(links).toHaveLength(6)
+    expect(links).toHaveLength(7)
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/account/profile',
       '/account/addresses',
@@ -49,6 +49,7 @@ describe('AccountNav & notification helpers (REQ-QOL-013)', () => {
       '/account/reviews',
       '/account/complaints',
       '/account/notifications',
+      '/account/security',
     ])
     expect(screen.getByRole('link', { name: 'Đơn hàng của tôi' }).getAttribute('aria-current')).toBe('page')
   })
@@ -67,6 +68,7 @@ describe('AccountNav & notification helpers (REQ-QOL-013)', () => {
       '/account/profile',
       '/account/addresses',
       '/account/notifications',
+      '/account/security',
     ])
   })
 

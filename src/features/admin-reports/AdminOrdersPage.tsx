@@ -104,7 +104,7 @@ export function AdminOrdersPage() {
         columns: [
           { header: 'Mã đơn', value: (o) => o.orderCode },
           { header: 'Order ID', value: (o) => o.orderId },
-          { header: 'Người mua', value: (o) => o.buyerName || o.buyerEmail || o.buyerId },
+          { header: 'Người mua', value: (o) => o.buyerName || o.buyerEmail || 'Người dùng đã xóa' },
           { header: 'Email người mua', value: (o) => o.buyerEmail ?? '' },
           { header: 'Trạng thái', value: (o) => o.status },
           { header: 'Tổng tiền (VND)', value: (o) => o.grandTotal },
@@ -304,12 +304,15 @@ export function AdminOrdersPage() {
                           />
                           {order.buyerName || order.buyerEmail ? (
                             <div className="space-y-0.5 text-xs">
-                              {order.buyerName && <p className="font-medium text-foreground">{order.buyerName}</p>}
+                              <p className="font-medium text-foreground">{order.buyerName || 'Người dùng đã xóa'}</p>
                               {order.buyerEmail && <p className="text-muted-foreground">{order.buyerEmail}</p>}
                               <CopyableId value={order.buyerId} label={order.buyerEmail || t('orders.buyerLabel')} className="max-w-40" />
                             </div>
                           ) : (
-                            <CopyableId value={order.buyerId} label={t('orders.buyerLabel')} className="max-w-40" />
+                            <div className="space-y-0.5 text-xs">
+                              <p className="font-medium text-muted-foreground">Người dùng đã xóa</p>
+                              <CopyableId value={order.buyerId} label={t('orders.buyerLabel')} className="max-w-40" />
+                            </div>
                           )}
                         </div>
                       </td>
@@ -374,13 +377,10 @@ export function AdminOrdersPage() {
                     </div>
                     <StatusBadge status={order.status} />
                   </div>
-                  {(order.buyerName || order.buyerEmail) && (
-                    <p className="text-xs text-muted-foreground">
-                      {order.buyerName}
-                      {order.buyerName && order.buyerEmail ? ' · ' : ''}
-                      {order.buyerEmail}
-                    </p>
-                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {order.buyerName || 'Người dùng đã xóa'}
+                    {order.buyerEmail ? ` · ${order.buyerEmail}` : ''}
+                  </p>
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">{formatDateTime(order.createdAt)}</span>
                     <span className="font-semibold tabular-nums">{formatVnd(order.grandTotal)}</span>

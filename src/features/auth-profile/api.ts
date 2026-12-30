@@ -1,5 +1,7 @@
 import { createApiClient } from '@/api/client'
 import type { SvcIdn } from '@/api/generated'
+import { createIdempotencyKey } from '@/api/idempotency'
+import { env } from '@/lib/env'
 
 export type ParsedApiError = {
   status: number
@@ -143,4 +145,86 @@ export async function apiAdminUnlockUser(
   body: SvcIdn.components['schemas']['AdminUserActionRequestBody'],
 ) {
   return unwrap(await idnClient.POST('/v1/admin/users/{id}/unlock', { params: { path: { id } }, body }))
+}
+
+// --- V2 2FA / MFA APIs ---
+
+export async function apiVerify2FA(body: SvcIdn.components['schemas']['TwoFAVerifyRequestBody']) {
+  return unwrap(await idnClient.POST('/v1/auth/2fa/verify', { body }))
+}
+
+export async function apiResend2FA(body: SvcIdn.components['schemas']['TwoFAResendRequestBody']) {
+  return unwrap(await idnClient.POST('/v1/auth/2fa/resend', { body }))
+}
+
+export async function apiGet2FAStatus() {
+  return unwrap(await idnClient.GET('/v1/users/me/2fa/status'))
+}
+
+export async function apiSetup2FA(body: SvcIdn.components['schemas']['TwoFASetupRequestBody']) {
+  return unwrap(await idnClient.POST('/v1/users/me/2fa/setup', { body }))
+}
+
+export async function apiConfirm2FA(body: SvcIdn.components['schemas']['TwoFAConfirmRequestBody']) {
+  return unwrap(await idnClient.POST('/v1/users/me/2fa/confirm', { body }))
+}
+
+export async function apiDisable2FA(body: SvcIdn.components['schemas']['TwoFADisableRequestBody']) {
+  return unwrap(await idnClient.POST('/v1/users/me/2fa/disable', { body }))
+}
+
+export async function apiRegenerateBackupCodes(
+  body: SvcIdn.components['schemas']['TwoFARegenerateBackupCodesRequestBody'],
+) {
+  return unwrap(await idnClient.POST('/v1/users/me/2fa/backup-codes/regenerate', { body }))
+}
+
+// --- V2 Email Change APIs ---
+
+export async function apiInitiateEmailChange(
+  body: SvcIdn.components['schemas']['EmailChangeInitiateRequestBody'],
+) {
+  return unwrap(await idnClient.POST('/v1/users/me/email/initiate', { body }))
+}
+
+export async function apiVerifyEmailChange(
+  body: SvcIdn.components['schemas']['EmailChangeVerifyRequestBody'],
+) {
+  return unwrap(await idnClient.POST('/v1/users/me/email/verify', { body }))
+}
+
+export async function apiResendEmailChangeOTP(
+  body: SvcIdn.components['schemas']['EmailChangeResendRequestBody'],
+) {
+  return unwrap(await idnClient.POST('/v1/users/me/email/resend', { body }))
+}
+
+// --- V2 Self-Service Account Deletion APIs ---
+
+export async function apiGetDeletionEligibility() {
+  return unwrap(await idnClient.GET('/v1/users/me/deletion-eligibility'))
+}
+
+export async function apiRequestDeletion(
+  body: SvcIdn.components['schemas']['RequestDeletionRequestBody'],
+) {
+  return unwrap(await idnClient.DELETE('/v1/users/me', { body }))
+}
+
+export async function apiCancelDeletion(recoveryToken?: string) {
+  if (recoveryToken) {
+    const response = await fetch(`${env.apiBaseUrl}/v1/users/me/cancel-deletion`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${recoveryToken}`,
+        'X-Correlation-Id': createIdempotencyKey(),
+      },
+    })
+    const payload = (await response.json().catch(() => undefined)) as unknown
+    if (!response.ok || payload === undefined) {
+      throw new AuthApiError(parseApiError(payload, response))
+    }
+    return payload as SvcIdn.components['schemas']['CancelDeletionResult']
+  }
+  return unwrap(await idnClient.POST('/v1/users/me/cancel-deletion'))
 }

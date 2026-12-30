@@ -86,7 +86,7 @@ export function AdminOrderDetailSheet({ orderId, onOpenChange }: AdminOrderDetai
                     <MapPin aria-hidden="true" className="size-4 text-primary" />
                     {t('orders.detail.buyerSection')}
                   </h3>
-                  {detail.buyerName && <p className="font-medium text-foreground">{detail.buyerName}</p>}
+                  <p className="font-medium text-foreground">{detail.buyerName || 'Người dùng đã xóa'}</p>
                   {detail.buyerEmail && <p className="text-xs text-muted-foreground">{detail.buyerEmail}</p>}
                   <CopyableId value={detail.buyerId} display={detail.buyerId.slice(0, 8) + '…'} label="Buyer ID" />
                   {detail.deliveryAddress && (

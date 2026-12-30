@@ -16,7 +16,7 @@ const mediaBaseUrl = (
 ).replace(/\/+$/, '')
 
 export const features = {
-  v2Security: import.meta.env.VITE_FEATURE_V2_SECURITY === 'true',
+  v2Security: import.meta.env.VITE_FEATURE_V2_SECURITY !== 'false',
   v2Wishlist: import.meta.env.VITE_FEATURE_V2_WISHLIST === 'true',
   v2Following: import.meta.env.VITE_FEATURE_V2_FOLLOWING === 'true',
   v2Promotions: import.meta.env.VITE_FEATURE_V2_PROMOTIONS === 'true',

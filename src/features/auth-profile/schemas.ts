@@ -72,11 +72,40 @@ export const changePasswordSchema = z
     currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
     newPassword: passwordSchema,
     confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu mới'),
+    mfaCode: z.string().trim().optional(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     path: ['confirmPassword'],
     message: 'Mật khẩu xác nhận không khớp',
   })
+
+export const mfaStepUpSchema = z.object({
+  currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
+  mfaCode: z.string().trim().min(6, 'Vui lòng nhập mã xác thực 2FA hoặc mã dự phòng'),
+})
+
+export const emailChangeInitiateSchema = z.object({
+  newEmail: z.string().trim().email('Email mới không đúng định dạng'),
+  currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
+  mfaCode: z.string().trim().optional(),
+})
+
+export const emailChangeVerifySchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Mã OTP phải gồm đúng 6 chữ số'),
+  oldEmailCode: z.string().trim().optional(),
+})
+
+export const accountDeletionSchema = z.object({
+  currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
+  mfaCode: z.string().trim().optional(),
+  reason: z.string().trim().max(500, 'Lý do tối đa 500 ký tự').optional(),
+  confirmPhrase: z.string().trim().refine((v) => v === 'XOA TAI KHOAN', {
+    message: 'Vui lòng nhập chính xác: XOA TAI KHOAN',
+  }),
+})
 
 export const addressSchema = z.object({
   receiver: z.string().trim().min(2, 'Tên người nhận tối thiểu 2 ký tự').max(150, 'Tên người nhận tối đa 150 ký tự'),
@@ -100,3 +129,7 @@ export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>
 export type UpdateProfileFormValues = z.infer<typeof updateProfileSchema>
 export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>
 export type AddressFormValues = z.infer<typeof addressSchema>
+export type MfaStepUpFormValues = z.infer<typeof mfaStepUpSchema>
+export type EmailChangeInitiateFormValues = z.infer<typeof emailChangeInitiateSchema>
+export type EmailChangeVerifyFormValues = z.infer<typeof emailChangeVerifySchema>
+export type AccountDeletionFormValues = z.infer<typeof accountDeletionSchema>

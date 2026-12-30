@@ -283,6 +283,7 @@ export interface components {
              * @example https://example.com/schemas/AdminReviewDTO.json
              */
             readonly $schema?: string;
+            buyerDisplayName?: string;
             /** Format: uuid */
             buyerId: string;
             content?: string;
@@ -372,6 +373,7 @@ export interface components {
              * @example https://example.com/schemas/MyReviewDTO.json
              */
             readonly $schema?: string;
+            buyerDisplayName?: string;
             content?: string;
             /** Format: date-time */
             createdAt: string;
@@ -570,6 +572,7 @@ export interface components {
             reviewStatus: "PUBLISHED" | "PENDING_MODERATION" | "HIDDEN";
         };
         ReviewDTO: {
+            buyerDisplayName?: string;
             content?: string;
             /** Format: date-time */
             createdAt: string;
@@ -585,6 +588,7 @@ export interface components {
             stars: number;
         };
         SellerReviewDTO: {
+            buyerDisplayName?: string;
             content?: string;
             /** Format: date-time */
             createdAt: string;

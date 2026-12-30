@@ -23,6 +23,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/v1/users/{id}/deletion-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kiểm tra hồ sơ nhà bán/gian hàng trước khi xóa tài khoản (HMAC-SHA256) */
+        get: operations["internal-user-deletion-eligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account/following-shops": {
         parameters: {
             query?: never;
@@ -428,6 +445,20 @@ export interface components {
             /** @description Ghi chú duyệt (tùy chọn) */
             note?: string;
         };
+        DeletionEligibilityResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DeletionEligibilityResult.json
+             */
+            readonly $schema?: string;
+            eligible: boolean;
+            hasActiveShop: boolean;
+            hasPendingApplication: boolean;
+            shopId?: string;
+            shopStatus?: string;
+            userId: string;
+        };
         FieldDetail: {
             field: string;
             reason: string;
@@ -661,6 +692,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InternalShopDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "internal-user-deletion-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionEligibilityResult"];
                 };
             };
             /** @description Error */

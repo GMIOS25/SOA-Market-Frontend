@@ -124,7 +124,13 @@ describe('authFetch', () => {
     const res = await authFetch(new Request(`${API}/v1/orders`))
 
     expect(res.status).toBe(401)
-    expect(session.getAuthSession()).toEqual({ accessToken: null, refreshToken: null, user: null, lockNotice: null })
+    expect(session.getAuthSession()).toEqual({
+      accessToken: null,
+      refreshToken: null,
+      user: null,
+      lockNotice: null,
+      mfaSetupRequired: false,
+    })
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 

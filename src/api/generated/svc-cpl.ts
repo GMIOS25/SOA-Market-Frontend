@@ -3,6 +3,23 @@
  * Source: ../SOA-Market-Backend/contracts/openapi/svc-cpl
  */
 export interface paths {
+    "/internal/v1/users/{id}/deletion-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** API nội bộ kiểm tra khiếu nại mở trước khi xóa tài khoản (HMAC-SHA256) */
+        get: operations["internal-user-deletion-eligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/complaints": {
         parameters: {
             query?: never;
@@ -237,6 +254,7 @@ export interface components {
         };
         CSQueueItemView: {
             assignedCsId?: string;
+            buyerDisplayName?: string;
             buyerId: string;
             complaintCode: string;
             complaintId: string;
@@ -359,6 +377,7 @@ export interface components {
              */
             readonly $schema?: string;
             assignedCsId?: string;
+            buyerDisplayName?: string;
             buyerId: string;
             complaintCode: string;
             complaintId: string;
@@ -436,6 +455,18 @@ export interface components {
             shipment?: components["schemas"]["ShipmentInfo"];
             shippingServiceUnavailable: boolean;
             unavailableServices: string[] | null;
+        };
+        DeletionEligibilityResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DeletionEligibilityResult.json
+             */
+            readonly $schema?: string;
+            eligible: boolean;
+            /** Format: int64 */
+            openComplaints: number;
+            userId: string;
         };
         EscalateComplaintRequestBody: {
             /**
@@ -611,6 +642,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "internal-user-deletion-eligibility": {
+        parameters: {
+            query?: {
+                shopId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionEligibilityResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
     "list-complaints": {
         parameters: {
             query?: {

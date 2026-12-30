@@ -203,6 +203,8 @@ export function AdminUsersPage() {
             <option value="ACTIVE">Đang hoạt động</option>
             <option value="PENDING_VERIFICATION">Chờ xác thực</option>
             <option value="LOCKED">Bị khóa</option>
+            <option value="PENDING_DELETION">Chờ xóa tài khoản</option>
+            <option value="ANONYMIZED">Đã ẩn danh hóa</option>
           </select>
 
           <select
@@ -326,7 +328,7 @@ export function AdminUsersPage() {
                       />
                     </td>
                     <td className="px-3 py-3">
-                      <p className="font-medium text-foreground">{u.fullName}</p>
+                      <p className="font-medium text-foreground">{u.fullName || 'Người dùng đã xóa'}</p>
                       <p className="text-xs text-muted-foreground">
                         {u.email} • <span className="font-mono">{u.phone}</span>
                       </p>
@@ -357,8 +359,9 @@ export function AdminUsersPage() {
                       <div className="inline-flex flex-col items-end gap-1.5">
                         <button
                           type="button"
+                          disabled={u.status === 'ANONYMIZED'}
                           onClick={() => openActionModal({ kind: 'roles', user: u })}
-                          className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium whitespace-nowrap hover:bg-muted"
+                          className="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-card px-2.5 text-xs font-medium whitespace-nowrap hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Shield className="size-3.5" aria-hidden="true" />
                           Phân quyền
@@ -397,7 +400,7 @@ export function AdminUsersPage() {
               <article key={u.userId} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{u.fullName}</p>
+                    <p className="truncate font-semibold">{u.fullName || 'Người dùng đã xóa'}</p>
                     <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                   </div>
                   <StatusBadge status={u.status} />
@@ -419,8 +422,9 @@ export function AdminUsersPage() {
                 <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
                   <button
                     type="button"
+                    disabled={u.status === 'ANONYMIZED'}
                     onClick={() => openActionModal({ kind: 'roles', user: u })}
-                    className="inline-flex h-9 items-center gap-1 rounded-md border border-input bg-card px-3 text-xs font-medium whitespace-nowrap"
+                    className="inline-flex h-9 items-center gap-1 rounded-md border border-input bg-card px-3 text-xs font-medium whitespace-nowrap disabled:opacity-40"
                   >
                     Phân quyền
                   </button>

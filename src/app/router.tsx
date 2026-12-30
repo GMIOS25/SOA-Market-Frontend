@@ -5,7 +5,12 @@ import { HomePage, ProductDetailPage, ProductSearchPage } from '@/features/catal
 import { BuyerLayout } from '@/layouts/BuyerLayout'
 import { RootLayout } from '@/layouts/RootLayout'
 import { OPS_ROLES } from '@/lib/auth/roles'
+import { env, type FeatureFlagKey } from '@/lib/env'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+
+function isFlagEnabled(flag?: FeatureFlagKey): boolean {
+  return !flag || env.features?.[flag] === true
+}
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
 import { AdminIndexGate, ProductAliasRedirect, Redirect, RequireAuth, RequireRole } from './guards'
 import { ADMIN_NAV, SELLER_NAV, type NavGroup, type NavItemId } from './navigation'
@@ -39,6 +44,7 @@ function RouteFallback() {
 function routesFromNav(base: string, groups: NavGroup[], pages: Partial<Record<NavItemId, LazyElementLoader>>) {
   return groups
     .flatMap((group) => group.items)
+    .filter((item) => isFlagEnabled(item.featureFlag))
     .map((item): RouteObject => {
       const loader = pages[item.id]
       if (!loader) throw new Error(`router: mục menu "${item.id}" (${item.to}) chưa khai báo màn hình`)
@@ -79,6 +85,22 @@ const SELLER_PAGES: Partial<Record<NavItemId, LazyElementLoader>> = {
   sellerComplaints: async () => {
     const { SellerComplaintsPage } = await import('@/features/complaints')
     return <SellerComplaintsPage />
+  },
+  sellerVouchers: async () => {
+    const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+    return <FeaturePlaceholderPage title="Mã giảm giá" owner="Phase 2 — SVC-PRM" />
+  },
+  sellerMessages: async () => {
+    const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+    return <FeaturePlaceholderPage title="Tin nhắn" owner="Phase 3 — SVC-CHT" />
+  },
+  sellerQuestions: async () => {
+    const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+    return <FeaturePlaceholderPage title="Hỏi đáp sản phẩm" owner="Phase 3 — SVC-REV" />
+  },
+  sellerAnalyticsProducts: async () => {
+    const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+    return <FeaturePlaceholderPage title="Phân tích sản phẩm" owner="Phase 2 — SVC-RPT" />
   },
 }
 
@@ -138,6 +160,10 @@ const ADMIN_PAGES: Partial<Record<NavItemId, LazyElementLoader>> = {
   adminSystem: async () => {
     const { AdminSystemPage } = await import('@/features/admin-reports/AdminSystemPage')
     return <AdminSystemPage />
+  },
+  adminPromotions: async () => {
+    const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+    return <FeaturePlaceholderPage title="Khuyến mãi & Flash Sale" owner="Phase 5 — SVC-PRM" />
   },
 }
 
@@ -231,6 +257,28 @@ export const routes: RouteObject[] = [
                   return <NotificationsPage />
                 }),
               },
+              ...(isFlagEnabled('v2Security')
+                ? [
+                    {
+                      path: 'account/security',
+                      lazy: lazyPage(async () => {
+                        const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+                        return <FeaturePlaceholderPage title="Bảo mật & 2FA" owner="Phase 1 — SVC-IDN" />
+                      }),
+                    } satisfies RouteObject,
+                  ]
+                : []),
+              ...(isFlagEnabled('v2Chat')
+                ? [
+                    {
+                      path: 'messages',
+                      lazy: lazyPage(async () => {
+                        const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+                        return <FeaturePlaceholderPage title="Tin nhắn" owner="Phase 3 — SVC-CHT" />
+                      }),
+                    } satisfies RouteObject,
+                  ]
+                : []),
             ],
           },
 
@@ -301,6 +349,39 @@ export const routes: RouteObject[] = [
                   return <SellerOnboardingPage />
                 }),
               },
+              ...(isFlagEnabled('v2Wishlist')
+                ? [
+                    {
+                      path: 'account/wishlist',
+                      lazy: lazyPage(async () => {
+                        const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+                        return <FeaturePlaceholderPage title="Sản phẩm yêu thích" owner="Phase 2 — SVC-PRD" />
+                      }),
+                    } satisfies RouteObject,
+                  ]
+                : []),
+              ...(isFlagEnabled('v2Following')
+                ? [
+                    {
+                      path: 'account/following-shops',
+                      lazy: lazyPage(async () => {
+                        const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+                        return <FeaturePlaceholderPage title="Gian hàng theo dõi" owner="Phase 3 — SVC-SEL" />
+                      }),
+                    } satisfies RouteObject,
+                  ]
+                : []),
+              ...(isFlagEnabled('v2Promotions')
+                ? [
+                    {
+                      path: 'account/vouchers',
+                      lazy: lazyPage(async () => {
+                        const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
+                        return <FeaturePlaceholderPage title="Ví mã giảm giá" owner="Phase 2 — SVC-PRM" />
+                      }),
+                    } satisfies RouteObject,
+                  ]
+                : []),
             ],
           },
         ],

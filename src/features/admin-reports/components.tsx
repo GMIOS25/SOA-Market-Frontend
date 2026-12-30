@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileDiff } from 'lucide-react'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -13,9 +13,17 @@ import {
   YAxis,
 } from 'recharts'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { formatNumber, formatVnd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { defaultReportDateRange, type DailyReportPoint, type PaginationMeta } from './api'
+import { integerTicks } from './chart-ticks'
 
 const noopSubscribe = () => () => {}
 
@@ -206,6 +214,11 @@ export function DailyTrendChart({ title, data, variant, emptyMessage }: DailyTre
     ...point,
     label: shortDayLabel(point.date),
   }))
+  const ticks = integerTicks(
+    data.flatMap((point) =>
+      variant === 'revenue' ? [point.gmvTotal, point.refundTotal] : [point.ordersCount, point.cancelledCount],
+    ),
+  )
 
   return (
     <section className="soa-surface space-y-3 p-4 sm:p-5">
@@ -231,14 +244,10 @@ export function DailyTrendChart({ title, data, variant, emptyMessage }: DailyTre
                 axisLine={false}
                 tickLine={false}
                 tick={{ fontSize: 11, fill: '#475569' }}
-                width={variant === 'revenue' ? 76 : 44}
-                tickFormatter={(v: number) =>
-                  variant === 'revenue'
-                    ? v >= 1_000_000
-                      ? `${(v / 1_000_000).toFixed(1)}M`
-                      : formatNumber(v)
-                    : formatNumber(v)
-                }
+                width={variant === 'revenue' ? 84 : 44}
+                domain={[0, ticks[ticks.length - 1]!]}
+                ticks={ticks}
+                tickFormatter={(v: number) => formatNumber(v)}
               />
               <Tooltip
                 contentStyle={{
@@ -303,48 +312,45 @@ export type JsonDiffViewerProps = {
   afterState?: Record<string, unknown>
 }
 
+/** Trạng thái trước/sau của bản ghi kiểm toán: nút mở modal rộng thay vì ép khối JSON vào ô bảng. */
 export function JsonDiffViewer({ beforeState, afterState }: JsonDiffViewerProps) {
   const { t } = useTranslation('adminReports')
   const [open, setOpen] = useState(false)
-  const hasBefore = beforeState && Object.keys(beforeState).length > 0
-  const hasAfter = afterState && Object.keys(afterState).length > 0
+  const blocks = [
+    beforeState && Object.keys(beforeState).length > 0
+      ? { key: 'before', title: t('auditLogs.beforeState'), state: beforeState }
+      : null,
+    afterState && Object.keys(afterState).length > 0
+      ? { key: 'after', title: t('auditLogs.afterState'), state: afterState }
+      : null,
+  ].filter((block): block is NonNullable<typeof block> => block !== null)
 
-  if (!hasBefore && !hasAfter) return null
+  if (blocks.length === 0) return null
 
   return (
-    <div className="space-y-1.5">
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-      >
-        {open ? <ChevronUp aria-hidden="true" className="size-3.5" /> : <ChevronDown aria-hidden="true" className="size-3.5" />}
-        {open ? t('auditLogs.hideDiff') : t('auditLogs.toggleDiff')}
-      </button>
-      {open && (
-        <div className="grid gap-2 rounded-md border border-border bg-muted/40 p-2.5 sm:grid-cols-2">
-          {hasBefore && (
-            <div>
-              <p className="mb-1 text-[11px] font-semibold text-muted-foreground">
-                {t('auditLogs.beforeState')}
-              </p>
-              <pre className="max-h-40 overflow-auto rounded bg-card p-2 font-mono text-[11px] text-foreground">
-                {JSON.stringify(beforeState, null, 2)}
-              </pre>
-            </div>
-          )}
-          {hasAfter && (
-            <div>
-              <p className="mb-1 text-[11px] font-semibold text-muted-foreground">
-                {t('auditLogs.afterState')}
-              </p>
-              <pre className="max-h-40 overflow-auto rounded bg-card p-2 font-mono text-[11px] text-foreground">
-                {JSON.stringify(afterState, null, 2)}
-              </pre>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+    <>
+      <Button type="button" variant="outline" size="xs" onClick={() => setOpen(true)}>
+        <FileDiff aria-hidden="true" />
+        {t('auditLogs.toggleDiff')}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>{t('auditLogs.diffTitle')}</DialogTitle>
+            <DialogDescription>{t('auditLogs.diffDescription')}</DialogDescription>
+          </DialogHeader>
+          <div className={cn('grid gap-4', blocks.length > 1 && 'sm:grid-cols-2')}>
+            {blocks.map((block) => (
+              <div key={block.key} className="min-w-0">
+                <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{block.title}</p>
+                <pre className="max-h-[55vh] overflow-auto rounded-md bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground">
+                  {JSON.stringify(block.state, null, 2)}
+                </pre>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

@@ -5,7 +5,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/env', () => ({ env: { apiBaseUrl: 'http://api.test', demoMode: false } }))
+vi.mock('@/lib/env', () => ({
+  env: { apiBaseUrl: 'http://api.test', demoMode: false, mediaBaseUrl: 'http://media.test/public-products' },
+}))
 
 import '@/lib/dayjs'
 import '@/lib/i18n'

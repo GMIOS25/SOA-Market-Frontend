@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@/lib/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -34,6 +34,7 @@ function mount(search = `?orderId=${orderId}`) {
     <QueryClientProvider client={query}>
       <MemoryRouter initialEntries={[`/checkout/result${search}`]}>
         <TooltipProvider><CheckoutResultPage /></TooltipProvider>
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -78,5 +79,23 @@ describe('Checkout payment result', () => {
     mount(signedSearch)
     await waitFor(() => expect(confirmVnPayReturn).toHaveBeenCalledWith(signedSearch, expect.any(AbortSignal)))
     expect(await screen.findByRole('heading', { name: 'Thanh toán thành công' })).toBeTruthy()
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(`/checkout/result?orderId=${orderId}`),
+    )
+  })
+
+  it('strips the gateway callback parameters even when the return cannot be confirmed (BUG-017)', async () => {
+    vi.mocked(confirmVnPayReturn).mockRejectedValue(new Error('SVC-PAY unavailable'))
+    vi.mocked(apiGetOrder).mockResolvedValue(order())
+    mount(`?orderId=${orderId}&vnp_TxnRef=abc123&vnp_ResponseCode=00&vnp_SecureHash=deadbeef`)
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(`/checkout/result?orderId=${orderId}`),
+    )
+    expect(await screen.findByText('SO-01')).toBeTruthy()
   })
 })
+
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname + location.search}</output>
+}

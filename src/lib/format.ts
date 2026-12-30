@@ -25,6 +25,18 @@ export function formatNumber(value: number): string {
   return numberFormatter.format(value)
 }
 
+const decimalFormatters = new Map<number, Intl.NumberFormat>()
+
+/** 4.75 → "4,8" (mặc định 1 chữ số thập phân) — điểm đánh giá, tỷ lệ; dấu phẩy thập phân theo vi-VN. */
+export function formatDecimal(value: number, digits = 1): string {
+  let formatter = decimalFormatters.get(digits)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    decimalFormatters.set(digits, formatter)
+  }
+  return formatter.format(value)
+}
+
 /** Quy đổi mọi mốc thời gian về múi giờ hiển thị Asia/Ho_Chi_Minh. */
 export function toAppTime(input: DateInput) {
   return dayjs.utc(input).tz(APP_TIMEZONE)

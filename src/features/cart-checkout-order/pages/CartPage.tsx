@@ -222,7 +222,7 @@ export function CartPage() {
 
   return (
     <div className={shopGroups.length > 0 ? 'pb-28 lg:pb-6' : undefined}>
-      <header className="mb-6 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{t('cart.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -232,7 +232,7 @@ export function CartPage() {
           </p>
         </div>
         <CheckoutSteps currentStep={1} />
-      </header>
+      </div>
 
       {cartQuery.isLoading ? (
         <CartSkeleton />
@@ -519,7 +519,7 @@ export function CartPage() {
                           key={item.cartItemId}
                           name={productName}
                           variantLabel={item.variantLabel}
-                          imageUrl={item.imageRef}
+                          imageRef={item.imageRef}
                           quantity={item.quantity}
                           unitPrice={item.unitPrice}
                           href={item.productId ? `/products/${item.productId}` : undefined}

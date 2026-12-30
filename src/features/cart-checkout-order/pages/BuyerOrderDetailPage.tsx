@@ -32,6 +32,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime, formatDateTimeFull, formatVnd } from '@/lib/format'
 import { computeRefundBreakdown } from '@/lib/refund'
+import { useNow } from '@/lib/use-now'
 import {
   apiBuyerCancelSellerOrder,
   apiConfirmSellerOrderReceipt,
@@ -51,6 +52,7 @@ import {
 import {
   canBuyerCancelPackage,
   canBuyerConfirmReceipt,
+  isPaymentExpired,
   mapPartialRefundLines,
 } from '../order-helpers'
 
@@ -106,6 +108,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
   const [cancellingPackage, setCancellingPackage] = useState<BuyerSellerOrderDetailView | null>(null)
   const [confirmingPackage, setConfirmingPackage] = useState<BuyerSellerOrderDetailView | null>(null)
   const [actionSuccess, setActionSuccess] = useState<string | null>(null)
+  const now = useNow()
 
   const orderQuery = useQuery({
     queryKey: ['order', 'buyer', id],
@@ -249,10 +252,11 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
 
   const isPaidOrder = order.status === 'PAID' || order.status === 'COMPLETED' || refundBreakdown.paidTotal > 0
   const historyList = order.history ?? []
+  const paymentExpired = isPaymentExpired(order, now)
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <Link
             to="/account/orders"
@@ -290,14 +294,19 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
               deadline={order.paymentDueAt}
             />
           )}
-          {order.status === 'PENDING_PAYMENT' && (
-            <Button asChild variant="cta" size="sm">
-              <Link to={`/checkout/result?orderId=${encodeURIComponent(order.orderId)}`}>
-                <CreditCard aria-hidden="true" />
-                {t('detail.actions.payNow')}
-              </Link>
-            </Button>
-          )}
+          {order.status === 'PENDING_PAYMENT' &&
+            (paymentExpired ? (
+              <Button type="button" variant="cta" size="sm" disabled>
+                {t('detail.actions.paymentExpired')}
+              </Button>
+            ) : (
+              <Button asChild variant="cta" size="sm">
+                <Link to={`/checkout/result?orderId=${encodeURIComponent(order.orderId)}`}>
+                  <CreditCard aria-hidden="true" />
+                  {t('detail.actions.payNow')}
+                </Link>
+              </Button>
+            ))}
           <Button
             type="button"
             variant="outline"
@@ -309,7 +318,16 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
             {orderQuery.isFetching ? t('detail.refreshing') : t('detail.refresh')}
           </Button>
         </div>
-      </header>
+      </div>
+
+      {paymentExpired && (
+        <p
+          role="status"
+          className="rounded-md border border-status-danger-border bg-status-danger px-4 py-3 text-sm text-status-danger-foreground"
+        >
+          {t('detail.paymentExpiredHint')}
+        </p>
+      )}
 
       {actionSuccess && (
         <div
@@ -513,7 +531,7 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
                     key={item.orderItemId}
                     name={item.productName}
                     variantLabel={item.variantLabel}
-                    imageUrl={item.imageRef}
+                    imageRef={item.imageRef}
                     quantity={item.quantity}
                     unitPrice={item.unitPrice}
                     quantityOnly={item.quantity === 1 && item.unitPrice === item.lineTotal}
@@ -644,22 +662,32 @@ export function BuyerOrderDetailPage({ renderExternalTimeline }: BuyerOrderDetai
               {historyList.length === 0 ? (
                 <p className="text-xs text-muted-foreground">{t('detail.sidebar.historyEmpty')}</p>
               ) : (
-                <ol className="space-y-2.5 border-l border-border pl-3.5 text-xs">
-                  {historyList.map((entry) => (
-                    <li key={entry.historyId} className="space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge status={entry.toStatus} />
-                        <time
-                          dateTime={entry.at}
-                          title={formatDateTimeFull(entry.at)}
-                          className="text-muted-foreground tabular-nums"
-                        >
-                          {formatDateTime(entry.at)}
-                        </time>
-                      </div>
-                      {entry.note && <p className="text-muted-foreground">{entry.note}</p>}
-                    </li>
-                  ))}
+                <ol className="space-y-3 border-l border-border pl-3.5 text-xs">
+                  {historyList.map((entry) => {
+                    // Đơn tổng và từng gói cùng góp vào lịch sử: ghi rõ phạm vi để các mốc cùng lúc không lẫn nhau.
+                    const packageOf = sellerOrders.find((so) => so.sellerOrderId === entry.sellerOrderId)
+                    const scope = packageOf
+                      ? t('detail.sidebar.historyPackageScope', { code: packageOf.sellerOrderCode, shop: resolveShopName(packageOf) })
+                      : entry.sellerOrderId
+                        ? t('detail.sidebar.historyPackageScopeUnknown', { code: entry.sellerOrderId })
+                        : t('detail.sidebar.historyOrderScope', { code: order.orderCode })
+                    return (
+                      <li key={entry.historyId} className="space-y-0.5">
+                        <p className="text-[11px] font-medium text-foreground">{scope}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge status={entry.toStatus} />
+                          <time
+                            dateTime={entry.at}
+                            title={formatDateTimeFull(entry.at)}
+                            className="text-muted-foreground tabular-nums"
+                          >
+                            {formatDateTime(entry.at)}
+                          </time>
+                        </div>
+                        {entry.note && <p className="text-muted-foreground">{entry.note}</p>}
+                      </li>
+                    )
+                  })}
                 </ol>
               )}
             </div>

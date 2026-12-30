@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
@@ -13,8 +13,18 @@ const childLinkClass =
 
 /** Cây danh mục 2 cấp ở Trang chủ: mỗi danh mục cấp 1 một thẻ, danh mục con là link ra trang tìm kiếm. */
 export function CategoryShowcase({ categories }: { categories: Category[] }) {
+  // Số cột bằng số danh mục (tối đa 2 / 3 / 5 theo màn hình) để lưới không chừa ô trống khi ít danh mục.
+  const columns = {
+    '--cat-cols-xs': Math.min(categories.length, 2),
+    '--cat-cols-sm': Math.min(categories.length, 3),
+    '--cat-cols': Math.min(categories.length, 5),
+  } as CSSProperties
+
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+    <ul
+      style={columns}
+      className="grid grid-cols-[repeat(var(--cat-cols-xs),minmax(0,1fr))] gap-3 sm:grid-cols-[repeat(var(--cat-cols-sm),minmax(0,1fr))] sm:gap-4 lg:grid-cols-[repeat(var(--cat-cols),minmax(0,1fr))]"
+    >
       {categories.map((root) => {
         const children = root.children ?? []
         return (

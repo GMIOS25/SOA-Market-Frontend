@@ -99,12 +99,12 @@ export function ComponentsPreviewPage() {
 
   return (
     <main id="main" className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-8 sm:px-6 md:py-10">
-      <header className="flex flex-col gap-1.5 border-b border-border pb-5">
+      <div className="flex flex-col gap-1.5 border-b border-border pb-5">
         <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl">Shared components — preview</h1>
         <p className="text-sm text-muted-foreground">
           04-UI-UX-Design-Brief §4.2 · import từ <code className="font-mono">@/components/shared</code>
         </p>
-      </header>
+      </div>
 
       <Section title="1. ShopPackageCard — Chi tiết đơn (Buyer)" spec="NFR-USA-005 · FR-ORD-009">
         <ShopPackageCard

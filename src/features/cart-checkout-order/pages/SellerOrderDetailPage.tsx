@@ -59,6 +59,9 @@ export type SellerOrderDetailPageProps = {
   onOpenLabel?: (url: string) => void
 }
 
+/** Thông báo sau một thao tác: `confirm` thì câu chữ đổi theo tiến độ tạo vận đơn, còn lại là câu cố định. */
+type ActionSuccess = { kind: 'confirm' } | { message: string }
+
 function SellerOrderDetailSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
@@ -83,7 +86,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
 
   const [pickup422Error, setPickup422Error] = useState<ApiError | null>(null)
   const [actionError, setActionError] = useState<ApiError | Error | null>(null)
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null)
+  const [actionSuccess, setActionSuccess] = useState<ActionSuccess | null>(null)
   const [reasonDialogMode, setReasonDialogMode] = useState<'reject' | 'cancel' | null>(null)
   const [labelPreview, setLabelPreview] = useState<ShipmentLabelResult | null>(null)
 
@@ -161,7 +164,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       setActionSuccess(null)
     },
     onSuccess: () => {
-      setActionSuccess(t('detail.feedback.confirmSuccess'))
+      setActionSuccess({ kind: 'confirm' })
       invalidateOrderAndShipments()
     },
     onError: (err) => {
@@ -181,7 +184,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       setActionSuccess(null)
     },
     onSuccess: () => {
-      setActionSuccess(t('detail.feedback.rejectSuccess'))
+      setActionSuccess({ message: t('detail.feedback.rejectSuccess') })
       invalidateOrderAndShipments()
     },
   })
@@ -194,7 +197,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       setActionSuccess(null)
     },
     onSuccess: () => {
-      setActionSuccess(t('detail.feedback.cancelSuccess'))
+      setActionSuccess({ message: t('detail.feedback.cancelSuccess') })
       invalidateOrderAndShipments()
     },
     onError: (err) => {
@@ -236,7 +239,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
       queryClient.setQueryData<SellerShipmentView[]>(['seller-orders', 'shipments', sellerOrderId], (shipments) =>
         shipments?.map((item) => item.shipmentId === updated.shipmentId ? updated : item),
       )
-      setActionSuccess(t('detail.feedback.retryShipmentSuccess'))
+      setActionSuccess({ message: t('detail.feedback.retryShipmentSuccess') })
       invalidateOrderAndShipments()
     },
     onError: (err) => {
@@ -269,9 +272,17 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
     cancelMutation.isPending ||
     retryShipmentMutation.isPending
 
+  const successMessage = !actionSuccess
+    ? null
+    : 'kind' in actionSuccess
+      ? shipment?.trackingCode || detail?.trackingCode
+        ? t('detail.feedback.confirmSuccessShipmentReady')
+        : t('detail.feedback.confirmSuccess')
+      : actionSuccess.message
+
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <Link
             to="/seller/orders"
@@ -338,7 +349,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
             </Button>
           )}
         </div>
-      </header>
+      </div>
 
       {isForbiddenShop ? (
         <section
@@ -376,13 +387,13 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
             onDismissError={() => setPickup422Error(null)}
           />
 
-          {actionSuccess && (
+          {successMessage && (
             <div
               role="status"
               className="flex items-start gap-2.5 rounded-lg border border-status-success-border bg-status-success p-4 text-sm text-status-success-foreground"
             >
               <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              <p className="font-medium">{actionSuccess}</p>
+              <p className="font-medium">{successMessage}</p>
             </div>
           )}
 
@@ -574,7 +585,7 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
                     key={item.orderItemId}
                     name={item.productName}
                     variantLabel={item.variantLabel}
-                    imageUrl={item.imageRef}
+                    imageRef={item.imageRef}
                     quantity={item.quantity}
                     unitPrice={item.unitPrice}
                     end={

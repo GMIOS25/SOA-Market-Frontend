@@ -85,13 +85,13 @@ export function PickupAddressForm({ shop, onUpdated }: PickupAddressFormProps) {
       aria-labelledby="pickup-address-heading"
       className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 shadow-xs"
     >
-      <header className="flex flex-col gap-1 border-b border-border pb-3">
+      <div className="flex flex-col gap-1 border-b border-border pb-3">
         <h2 id="pickup-address-heading" className="flex items-center gap-2 text-lg font-semibold">
           <MapPin aria-hidden="true" className="size-4 text-primary" />
           {t('sellerShop.pickup.title')}
         </h2>
         <p className="text-sm text-muted-foreground">{t('sellerShop.pickup.description')}</p>
-      </header>
+      </div>
 
       {saved && (
         <p

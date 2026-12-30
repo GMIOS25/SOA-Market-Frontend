@@ -145,7 +145,7 @@ describe('admin-reports feature pages (T1-11)', () => {
       new ApiError({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'SVC-RPT offline' }),
     )
     mountUi(<AdminDashboardPage />)
-    expect(await screen.findByText(/Dịch vụ tổng hợp báo cáo SVC-RPT hiện tạm gián đoạn/)).toBeTruthy()
+    expect(await screen.findByText(/Dịch vụ tổng hợp báo cáo hiện tạm gián đoạn/)).toBeTruthy()
   })
 
   it('AdminOrdersPage & AdminTransactionsPage render rows and validate UUID inputs', async () => {
@@ -300,7 +300,7 @@ describe('admin-reports feature pages (T1-11)', () => {
     mountUi(<AdminAuditLogsPage />)
 
     expect((await screen.findAllByText('CONFIG_PARAM_UPDATED')).length).toBeGreaterThan(0)
-    expect(screen.getByText(/Chỉ đọc · Không cho phép sửa\/xóa/)).toBeTruthy()
+    expect(screen.getByText(/Chỉ đọc · Không thể sửa hoặc xóa/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^(Xóa|Sửa|Chỉnh sửa|Xóa bản ghi)$/i })).toBeNull()
 
     const [diffBtn] = screen.getAllByRole('button', { name: 'Xem diff trạng thái' })

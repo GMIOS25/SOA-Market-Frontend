@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { DisclosurePanel } from '@/components/ui/disclosure-panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { formatDate, formatNumber } from '@/lib/format'
+import { formatDate, formatDecimal, formatNumber } from '@/lib/format'
+import { shopLogoUrl } from '@/lib/media'
 import { apiGetPublicShop, sellerShopKeys } from '../api'
 import { ShopProductsSection } from '../components/ShopProductsSection'
 import { ShopReviewsSummarySection } from '../components/ShopReviewsSummarySection'
@@ -67,6 +68,7 @@ export function PublicShopPage() {
 
   const shop = query.data
   if (!shop) return null
+  const logoUrl = shopLogoUrl(shop.logoUrl)
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,8 +78,8 @@ export function PublicShopPage() {
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-            {shop.logoUrl ? (
-              <img src={shop.logoUrl} alt={shop.name} className="size-full object-cover" />
+            {logoUrl ? (
+              <img src={logoUrl} alt={shop.name} className="size-full object-cover" />
             ) : (
               <Store aria-hidden="true" className="size-8 text-muted-foreground" />
             )}
@@ -96,7 +98,7 @@ export function PublicShopPage() {
                 <Star aria-hidden="true" className="size-4 fill-current text-amber-500" />
                 {shop.ratingCount > 0
                   ? t('publicShop.hero.rating', {
-                      avg: shop.ratingAvg.toFixed(1),
+                      avg: formatDecimal(shop.ratingAvg),
                       count: formatNumber(shop.ratingCount),
                     })
                   : t('publicShop.hero.noRating')}

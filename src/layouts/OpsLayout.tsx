@@ -9,13 +9,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { NotificationBell } from '@/features/notifications'
 import { primaryRole } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
+import { env } from '@/lib/env'
 import { cn } from '@/lib/utils'
+import { InsideLayoutMainContext } from './layout-context'
 import { BrandLogo, SkipToContent } from './shared'
 import { UserMenu } from './UserMenu'
 
 type SidebarNavProps = {
   groups: NavGroup[]
-  /** `rail` = chỉ icon (64px); `auto` = icon ở tablet, đầy đủ ở desktop; `full` = luôn đầy đủ (drawer mobile). */
+  /** `rail` = chỉ icon (64px); `auto` = icon ở tablet, đầy đủ ở desktop; `full` = luôn đầy đủ (drawer mobile, hoặc người dùng tự mở). */
   mode: 'rail' | 'auto' | 'full'
   onNavigate?: () => void
 }
@@ -23,16 +25,16 @@ type SidebarNavProps = {
 function SidebarNav({ groups, mode, onNavigate }: SidebarNavProps) {
   const { t } = useTranslation('nav')
   const { t: tCommon } = useTranslation()
-  // `auto` (768–1023px chỉ còn icon): sr-only thay vì hidden — display:none làm link mất tên với trình đọc màn hình.
+  // `auto` (768–999px chỉ còn icon): sr-only thay vì hidden — display:none làm link mất tên với trình đọc màn hình.
   const labelClass = mode === 'full' ? '' : mode === 'auto' ? 'sr-only lg:not-sr-only' : 'sr-only'
   const headingClass = mode === 'full' ? '' : mode === 'auto' ? 'sr-only lg:not-sr-only' : 'sr-only'
 
   return (
-    <nav aria-label={tCommon('header.mainNav')} className="flex flex-col gap-4 p-2.5">
+    <nav aria-label={tCommon('header.mainNav')} className="flex flex-col gap-3 p-2">
       {groups.map((group) => (
         <div key={group.id} className="flex flex-col gap-1">
           {groups.length > 1 && (
-            <p className={cn('px-3 pt-2 text-xs font-medium text-muted-foreground', headingClass)}>
+            <p className={cn('px-3 pt-1 text-xs font-medium text-muted-foreground', headingClass)}>
               {t(`groups.${group.id}`)}
             </p>
           )}
@@ -43,10 +45,11 @@ function SidebarNav({ groups, mode, onNavigate }: SidebarNavProps) {
                 <NavLink
                   to={item.to}
                   end={item.end}
+                  aria-label={label}
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
-                      'relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-120 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                      'relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-120 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                       mode === 'rail' && 'justify-center px-0',
                       mode === 'auto' && 'justify-center px-0 lg:justify-start lg:px-3',
                       isActive
@@ -85,6 +88,29 @@ function SidebarNav({ groups, mode, onNavigate }: SidebarNavProps) {
   )
 }
 
+type SidebarToggleProps = {
+  expanded: boolean
+  onClick: () => void
+  className?: string
+}
+
+function SidebarToggle({ expanded, onClick, className }: SidebarToggleProps) {
+  const { t } = useTranslation()
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      aria-label={expanded ? t('header.collapseSidebar') : t('header.expandSidebar')}
+      aria-expanded={expanded}
+      className={cn('w-full text-muted-foreground hover:text-foreground', expanded ? 'justify-start' : 'justify-center', className)}
+    >
+      {expanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
+      {expanded && <span>{t('header.collapseSidebar')}</span>}
+    </Button>
+  )
+}
+
 type OpsLayoutProps = {
   portal: 'seller' | 'admin'
   homePath: string
@@ -93,18 +119,23 @@ type OpsLayoutProps = {
   portalSwitch?: ReactNode
 }
 
+/** `auto`: theo độ rộng màn hình; hai giá trị còn lại là lựa chọn rõ ràng của người dùng sau khi bấm nút góc trái dưới. */
+type SidebarState = 'auto' | 'collapsed' | 'expanded'
+
 /**
  * Workspace mật độ cao kiểu Stripe/Linear cho Seller & Admin–CSKH (Brief §1.1, §5.1):
- * Sidebar 240px (≥1024px) → icon rail 64px (768–1023px, hoặc khi thu gọn) → drawer (<768px); Topbar 56px.
+ * Sidebar 240px (≥1000px) → icon rail 64px (768–999px) → drawer (<768px); Topbar 56px.
+ * Ở tablet rail vẫn có nút mở rộng để người dùng tự lấy lại nhãn menu khi cần.
  */
 export function OpsLayout({ portal, homePath, nav, portalSwitch }: OpsLayoutProps) {
   const { t } = useTranslation()
   const { t: tNav } = useTranslation('nav')
   const { accessToken, user } = useAuthSession()
   const location = useLocation()
-  const [collapsed, setCollapsed] = useState(false)
+  const [sidebar, setSidebar] = useState<SidebarState>('auto')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const active = findActiveNav(nav, location.pathname)
+  const compact = sidebar === 'collapsed'
 
   return (
     <div className="flex min-h-dvh bg-background">
@@ -113,33 +144,33 @@ export function OpsLayout({ portal, homePath, nav, portalSwitch }: OpsLayoutProp
       <aside
         className={cn(
           'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-card md:flex',
-          collapsed ? 'w-16' : 'w-16 lg:w-60',
+          sidebar === 'expanded' ? 'w-60' : compact ? 'w-16' : 'w-16 lg:w-60',
         )}
       >
-        <div className={cn('flex h-14 items-center border-b border-border px-4', collapsed && 'justify-center px-0')}>
+        <div className={cn('flex h-14 shrink-0 items-center border-b border-border px-4', compact && 'justify-center px-0')}>
           <BrandLogo
             to={homePath}
-            compact={collapsed}
+            compact={compact}
             subtitle={t(`portal.${portal}`)}
-            // Chữ logo chỉ ẩn trực quan ở 768–1023px để link logo vẫn có tên ("SOA-Market …").
-            className={cn(!collapsed && '[&>span]:sr-only lg:[&>span]:not-sr-only')}
+            // Chữ logo chỉ ẩn trực quan ở 768–999px để link logo vẫn có tên ("SOA-Market …").
+            className={cn(sidebar === 'expanded' ? '' : !compact && '[&>span]:sr-only lg:[&>span]:not-sr-only')}
           />
         </div>
         <div className="flex-1 overflow-y-auto">
-          <SidebarNav groups={nav} mode={collapsed ? 'rail' : 'auto'} />
+          <SidebarNav
+            groups={nav}
+            mode={compact ? 'rail' : sidebar === 'expanded' ? 'full' : 'auto'}
+          />
         </div>
-        <div className="hidden border-t border-border p-2.5 lg:block">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn('w-full text-muted-foreground hover:text-foreground', collapsed ? 'justify-center' : 'justify-start')}
-            onClick={() => setCollapsed((v) => !v)}
-            aria-label={collapsed ? t('header.expandSidebar') : t('header.collapseSidebar')}
-            aria-expanded={!collapsed}
-          >
-            {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-            {!collapsed && <span>{t('header.collapseSidebar')}</span>}
-          </Button>
+        <div className="shrink-0 border-t border-border p-2">
+          {sidebar === 'collapsed' && <SidebarToggle expanded={false} onClick={() => setSidebar('expanded')} />}
+          {sidebar === 'expanded' && <SidebarToggle expanded onClick={() => setSidebar('collapsed')} />}
+          {sidebar === 'auto' && (
+            <>
+              <SidebarToggle expanded={false} onClick={() => setSidebar('expanded')} className="lg:hidden" />
+              <SidebarToggle expanded onClick={() => setSidebar('collapsed')} className="hidden lg:inline-flex" />
+            </>
+          )}
         </div>
       </aside>
 
@@ -192,8 +223,10 @@ export function OpsLayout({ portal, homePath, nav, portalSwitch }: OpsLayoutProp
           {accessToken && <UserMenu user={user} variant="ops" />}
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6">
-          <Outlet />
+        <main id="main" className={cn('mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6', env.demoMode && 'pb-24')}>
+          <InsideLayoutMainContext value>
+            <Outlet />
+          </InsideLayoutMainContext>
         </main>
       </div>
     </div>

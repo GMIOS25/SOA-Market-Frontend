@@ -20,6 +20,7 @@ import { CopyableId, ServiceFallbackBanner, SyncTimestampBadge } from '@/compone
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { TableScroll } from '@/components/ui/table-scroll'
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format'
 import type { StatusTone } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -35,6 +36,7 @@ import {
   type Refund,
   type RefundSource,
 } from './api'
+import { entityTypeLabel, exceptionTypeLabel, humanizeExceptionSummary } from './exception-labels'
 import { formatShipmentFailureReason } from './tracking'
 
 export type ExceptionGroup = 'refunds' | 'shipments' | 'lateOrMismatch' | 'stuckOrReconcile'
@@ -187,17 +189,21 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
     return <StatusBadge status={status} tone={refundTone(status)} label={label} />
   }
 
-  function renderRefundCardActions(refund: Refund) {
+  function renderRefundCardActions(refund: Refund, shortLabel = false) {
     if (refund.status === 'SUCCEEDED') return null
     if (!isAdmin) {
-      return <span className="text-xs text-muted-foreground">{t('exceptions.refunds.adminOnlyHint')}</span>
+      return (
+        <span className="text-xs text-muted-foreground">
+          {shortLabel ? t('exceptions.refunds.adminOnlyShort') : t('exceptions.refunds.adminOnlyHint')}
+        </span>
+      )
     }
     if (!canManuallyConfirmRefund(refund)) {
       return <span className="text-xs text-muted-foreground">{t('exceptions.refunds.workerInProgress')}</span>
     }
     return (
       <Button type="button" size="xs" variant="default" onClick={() => onSelectRefund(refund)}>
-        {t('exceptions.refunds.markManualBtn')}
+        {shortLabel ? t('exceptions.refunds.markManualShort') : t('exceptions.refunds.markManualBtn')}
       </Button>
     )
   }
@@ -386,25 +392,29 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
             </div>
           ) : (
             <>
-              <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+              <TableScroll
+                stickyEnd
+                label={t('exceptions.groups.refunds')}
+                className="hidden rounded-lg border border-border md:block"
+              >
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                     <tr>
-                      <th scope="col" className="px-4 py-2.5">{t('exceptions.refunds.refundId')}</th>
-                      <th scope="col" className="px-4 py-2.5">{t('exceptions.refunds.orderId')}</th>
-                      <th scope="col" className="px-4 py-2.5">{t('exceptions.refunds.source')}</th>
-                      <th scope="col" className="px-4 py-2.5 text-right">{t('exceptions.refunds.amount')}</th>
-                      <th scope="col" className="px-4 py-2.5">{t('exceptions.refunds.attempts')}</th>
-                      <th scope="col" className="px-4 py-2.5">{t('exceptions.refunds.errorDetail')}</th>
-                      <th scope="col" className="px-4 py-2.5 text-right" />
+                      <th scope="col" className="px-2.5 py-2.5">{t('exceptions.refunds.refundCol')}</th>
+                      <th scope="col" className="px-2.5 py-2.5">{t('exceptions.refunds.attemptsCol')}</th>
+                      <th scope="col" className="px-2.5 py-2.5 text-right">{t('exceptions.refunds.amount')}</th>
+                      <th scope="col" className="px-2.5 py-2.5">{t('exceptions.refunds.errorDetail')}</th>
+                      <th scope="col" className="soa-sticky-col soa-th-muted px-2.5 py-2.5 text-right">
+                        {t('exceptions.refunds.actionsCol')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {refunds.map((refund) => (
-                      <tr key={refund.refundId} className="hover:bg-muted/30">
-                        <td className="px-4 py-3 align-top">
-                          <CopyableId value={refund.refundId} label={t('exceptions.refunds.refundId')} />
-                          <div className="mt-1 flex flex-wrap gap-1">
+                      <tr key={refund.refundId} className="group hover:bg-muted/30">
+                        <td className="px-2.5 py-3 align-top">
+                          <div className="flex flex-col items-start gap-1">
+                            <CopyableId value={refund.refundId} label={t('exceptions.refunds.refundId')} className="max-w-36" />
                             {renderRefundStatusBadge(refund.status)}
                             {refund.needsReconciliation && (
                               <StatusBadge
@@ -413,26 +423,23 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                                 label={t('exceptions.refunds.needsReconcileBadge')}
                               />
                             )}
+                            <CopyableId value={refund.orderId} label={t('exceptions.refunds.orderId')} className="max-w-36" />
+                            <CopyableId
+                              value={refund.sellerOrderId}
+                              label={t('exceptions.refunds.sellerOrderId')}
+                              className="max-w-36"
+                            />
                           </div>
                         </td>
-                        <td className="px-4 py-3 align-top">
-                          <div className="space-y-1">
-                            <CopyableId value={refund.orderId} label={t('exceptions.refunds.orderId')} />
-                            <CopyableId value={refund.sellerOrderId} label={t('exceptions.refunds.sellerOrderId')} />
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 align-top text-xs">
+                        <td className="px-2.5 py-3 align-top text-xs">
                           <p className="font-medium text-foreground">
                             {t(`exceptions.sources.${refund.source as RefundSource}`, { defaultValue: refund.source })}
                           </p>
                           <p className="mt-0.5 text-muted-foreground tabular-nums">{formatDateTime(refund.updatedAt)}</p>
-                        </td>
-                        <td className="px-4 py-3 text-right align-top font-semibold tabular-nums">
-                          {formatVnd(refund.amount)}
-                        </td>
-                        <td className="px-4 py-3 align-top text-xs">
-                          <p className="font-medium tabular-nums">{refund.attempts}</p>
-                          <p className="text-muted-foreground">
+                          <p className="mt-0.5 font-medium text-foreground tabular-nums">
+                            {t('exceptions.refunds.attemptsCount', { count: refund.attempts })}
+                          </p>
+                          <p className="text-muted-foreground tabular-nums">
                             {refund.nextRetryAt
                               ? t('exceptions.refunds.nextRetry', { time: formatDateTime(refund.nextRetryAt) })
                               : refund.status === 'FAILED'
@@ -440,7 +447,10 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                                 : null}
                           </p>
                         </td>
-                        <td className="max-w-xs px-4 py-3 align-top text-xs">
+                        <td className="px-2.5 py-3 text-right align-top font-semibold whitespace-nowrap tabular-nums">
+                          {formatVnd(refund.amount)}
+                        </td>
+                        <td className="max-w-xs px-2.5 py-3 align-top text-xs">
                           {refund.manualBankRef ? (
                             <p className="font-mono text-status-success-foreground">
                               {t('exceptions.refunds.manualRef', { ref: refund.manualBankRef })}
@@ -451,14 +461,15 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                             <span className="text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right align-top">{renderRefundCardActions(refund)}</td>
+                        <td className="soa-sticky-col bg-card px-2.5 py-3 text-right align-top whitespace-nowrap group-hover:bg-muted/30">
+                          {renderRefundCardActions(refund, true)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
-
-              <div className="space-y-3 md:hidden">
+              </TableScroll>
+<div className="space-y-3 md:hidden">
                 {refunds.map((refund) => (
                   <article key={refund.refundId} className="space-y-2.5 rounded-lg border border-border p-3.5 text-sm">
                     <div className="flex items-start justify-between gap-2">
@@ -479,7 +490,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                       />
                     )}
                     <div className="space-y-1 text-xs text-muted-foreground">
-                      <p className="flex items-center gap-1">
+                      <p className="flex flex-wrap items-center gap-1">
                         {t('exceptions.refunds.orderId')}: <CopyableId value={refund.orderId} label={t('exceptions.refunds.orderId')} />
                       </p>
                       {refund.lastErrorMessage && <p>{refund.lastErrorMessage}</p>}
@@ -592,10 +603,10 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                       <CopyableId value={shipment.shipmentId} label={t('exceptions.shipments.shipmentId')} />
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex flex-wrap items-center gap-1">
                         {t('exceptions.shipments.sellerOrderId')}: <CopyableId value={shipment.sellerOrderId} label={t('exceptions.shipments.sellerOrderId')} />
                       </span>
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex flex-wrap items-center gap-1">
                         {t('exceptions.shipments.shopId')}: <CopyableId value={shipment.shopId} label={t('exceptions.shipments.shopId')} />
                       </span>
                     </div>
@@ -690,7 +701,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                         <CopyableId value={payment.paymentId} label={t('exceptions.lateOrMismatch.paymentId')} />
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
+                        <span className="inline-flex flex-wrap items-center gap-1">
                           {t('exceptions.refunds.orderId')}: <CopyableId value={payment.orderId} label={t('exceptions.refunds.orderId')} />
                         </span>
                         <span>{t('exceptions.lateOrMismatch.gateway')}: {payment.gateway}</span>
@@ -730,7 +741,7 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
                         {renderRefundStatusBadge(refund.status)}
                         <CopyableId value={refund.refundId} label={t('exceptions.refunds.refundId')} />
                       </div>
-                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                         {t('exceptions.refunds.orderId')}: <CopyableId value={refund.orderId} label={t('exceptions.refunds.orderId')} />
                       </p>
                     </div>
@@ -776,15 +787,18 @@ export function ExceptionsSection({ isAdmin, onSelectRefund }: ExceptionsSection
               {(rptQuery.data?.data ?? []).map((item) => (
                 <article key={item.exceptionId} className="space-y-1.5 rounded-lg border border-border p-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs">{item.type}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+                        {exceptionTypeLabel(item.type)}
+                      </span>
                       <StatusBadge status={item.status} />
                     </div>
                     <span className="text-xs text-muted-foreground tabular-nums">{formatDateTime(item.createdAt)}</span>
                   </div>
-                  <p>{item.summary}</p>
-                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {item.entityType}: <CopyableId value={item.entityId} label={item.entityType} />
+                  <p>{humanizeExceptionSummary(item.summary)}</p>
+                  <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                    {entityTypeLabel(item.entityType)}:{' '}
+                      <CopyableId value={item.entityId} label={entityTypeLabel(item.entityType)} />
                   </p>
                 </article>
               ))}

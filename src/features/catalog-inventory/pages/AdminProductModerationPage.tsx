@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatVnd } from '@/lib/format'
+import { productImageUrl } from '@/lib/media'
 import {
   apiAdminDecideProduct,
   apiAdminListCategories,
@@ -18,7 +19,6 @@ import {
   type Product,
   type ProductSummary,
 } from '../api'
-import { productImageUrl } from '../media'
 import { findCategoryName } from '../management-helpers'
 
 type ModerationTab = 'queue' | 'active'
@@ -137,10 +137,10 @@ export function AdminProductModerationPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="space-y-1 border-b border-border pb-4">
+      <div className="space-y-1 border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-tight">{t('adminModeration.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('adminModeration.subtitle')}</p>
-      </header>
+      </div>
 
       {notice && (
         <div

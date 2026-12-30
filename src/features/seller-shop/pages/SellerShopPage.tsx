@@ -6,6 +6,7 @@ import { CopyableId, ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { formatDecimal } from '@/lib/format'
 import { apiGetMyShop, sellerShopKeys, type ShopDTO } from '../api'
 import { PickupAddressForm } from '../components/PickupAddressForm'
 import { ShopProfileForm } from '../components/ShopProfileForm'
@@ -30,7 +31,7 @@ export function SellerShopPage() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t('sellerShop.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('sellerShop.subtitle')}</p>
@@ -53,7 +54,7 @@ export function SellerShopPage() {
             )}
           </div>
         )}
-      </header>
+      </div>
 
       {query.isPending && (
         <div className="flex flex-col gap-4" aria-busy="true">
@@ -79,7 +80,7 @@ export function SellerShopPage() {
             <span className="inline-flex items-center gap-1 tabular-nums">
               <Star aria-hidden="true" className="size-4 text-status-warning-foreground" />
               {t('sellerShop.ratingSummary', {
-                avg: shop.ratingAvg.toFixed(1),
+                avg: formatDecimal(shop.ratingAvg),
                 count: shop.ratingCount,
               })}
             </span>

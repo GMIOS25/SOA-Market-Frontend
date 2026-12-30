@@ -7,7 +7,8 @@ import { AuditReasonDialog, CopyableId, ServiceFallbackBanner } from '@/componen
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { formatDateTime } from '@/lib/format'
+import { TabBar } from '@/components/ui/tab-bar'
+import { formatDateTime, formatDecimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
   apiAdminListShops,
@@ -110,10 +111,10 @@ export function AdminShopsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1 border-b border-border pb-4">
+      <div className="flex flex-col gap-1 border-b border-border pb-4">
         <h1 className="text-2xl font-bold tracking-tight">{t('adminShops.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('adminShops.subtitle')}</p>
-      </header>
+      </div>
 
       {notice && (
         <div
@@ -152,24 +153,13 @@ export function AdminShopsPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div role="tablist" aria-label={t('adminShops.tabs.label')} className="flex gap-1 overflow-x-auto border-b border-border">
-          {TABS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              onClick={() => changeTab(value)}
-              className={cn(
-                '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                tab === value ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {t(`adminShops.tabs.${value}`)}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <TabBar<StatusTab>
+          label={t('adminShops.tabs.label')}
+          tabs={TABS.map((value) => ({ value, label: t(`adminShops.tabs.${value}`) }))}
+          value={tab}
+          onChange={changeTab}
+        />
 
         <form onSubmit={submitSearch} className="flex items-center gap-2" role="search">
           <div className="relative flex-1 sm:w-64">
@@ -249,7 +239,7 @@ export function AdminShopsPage() {
                       <td className="px-4 py-3 tabular-nums">
                         <span className="inline-flex items-center gap-1">
                           <Star aria-hidden="true" className="size-3.5 text-status-warning-foreground" />
-                          {shop.ratingAvg.toFixed(1)} ({shop.ratingCount})
+                          {formatDecimal(shop.ratingAvg)} ({shop.ratingCount})
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -281,7 +271,7 @@ export function AdminShopsPage() {
                     <StatusBadge status={shop.status} />
                   </div>
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    {shop.ratingAvg.toFixed(1)} ★ ({shop.ratingCount}) · {formatDateTime(shop.updatedAt)}
+                    {formatDecimal(shop.ratingAvg)} ★ ({shop.ratingCount}) · {formatDateTime(shop.updatedAt)}
                   </p>
                   <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => openDetail(shop)}>
                     {t('adminShops.view')}

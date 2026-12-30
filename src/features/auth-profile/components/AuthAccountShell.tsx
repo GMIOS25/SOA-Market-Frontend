@@ -23,7 +23,7 @@ export function AuthAccountShell({ children, title, subtitle }: AuthAccountShell
   return (
     <>
       {(title || subtitle) && (
-        <header className="mb-6 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-6 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             {title && <h1 className="text-2xl font-bold tracking-[-0.02em] text-foreground">{title}</h1>}
             {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
@@ -48,7 +48,7 @@ export function AuthAccountShell({ children, title, subtitle }: AuthAccountShell
               </Link>
             </nav>
           )}
-        </header>
+        </div>
       )}
 
       {children}

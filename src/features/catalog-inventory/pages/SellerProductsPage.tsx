@@ -26,6 +26,7 @@ import {
   apiUpdateProduct,
   catalogKeys,
 } from '../api'
+import { ReservedStockHint } from '../components/ReservedStockHint'
 import { groupInventoryByProduct, type SellerProductSummaryRow } from '../management-helpers'
 
 type StatusFilter = 'ALL' | 'ACTIVE' | 'DRAFT' | 'PENDING_REVIEW' | 'HIDDEN' | 'REJECTED'
@@ -146,7 +147,7 @@ export function SellerProductsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">{t('sellerProducts.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('sellerProducts.subtitle')}</p>
@@ -157,7 +158,7 @@ export function SellerProductsPage() {
             {t('sellerProducts.createButton')}
           </Link>
         </Button>
-      </header>
+      </div>
 
       {notice && (
         <div
@@ -300,12 +301,13 @@ export function SellerProductsPage() {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground tabular-nums">{priceLabel}</span>
                     <span>{t('sellerProducts.skuCount', { count: row.variantCount })}</span>
-                    <span className="tabular-nums">
+                    <span className="inline-flex items-center gap-1 tabular-nums">
                       {t('sellerProducts.stockSummary', {
                         available: formatNumber(row.totalAvailable),
                         onHand: formatNumber(row.totalOnHand),
                         reserved: formatNumber(row.totalReserved),
                       })}
+                      <ReservedStockHint />
                     </span>
                   </div>
                   <p className="truncate font-mono text-xs text-muted-foreground">{row.skus.join(', ')}</p>

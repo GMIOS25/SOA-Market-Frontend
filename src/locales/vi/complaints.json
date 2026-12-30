@@ -185,6 +185,8 @@
     "shippingOnlyNotReceived": "Gói đang giao chỉ hỗ trợ khiếu nại loại \"Chưa nhận được hàng\" (khi quá ETA).",
     "multiShopSplitNotice": "Bạn đã chọn {{count}} gian hàng trong cùng đơn hàng. Hệ thống sẽ tự động tách thành {{count}} khiếu nại độc lập theo từng gian hàng và liên kết cùng mã đơn hàng.",
     "detailsStep": "3. Thông tin khiếu nại & bằng chứng",
+    "detailsStepSecond": "2. Thông tin khiếu nại & bằng chứng",
+    "detailsLockedHint": "Chọn đơn hàng và ít nhất một gói hàng đủ điều kiện ở các bước trên để điền thông tin khiếu nại.",
     "typeLabel": "Loại vấn đề",
     "resolutionLabel": "Phương án giải quyết mong muốn",
     "refundAmountLabel": "Số tiền muốn hoàn (VND)",
@@ -308,7 +310,7 @@
   },
   "dialogs": {
     "withdrawTitle": "Rút khiếu nại {{code}}",
-    "withdrawDescription": "Khi rút khiếu nại, trạng thái sẽ chuyển sang Đã rút (WITHDRAWN) và không thể mở lại cho vấn đề này.",
+    "withdrawDescription": "Khi rút khiếu nại, trạng thái sẽ chuyển sang Đã rút và không thể mở lại cho vấn đề này.",
     "withdrawConfirm": "Xác nhận rút khiếu nại",
     "escalateTitle": "Yêu cầu CSKH hỗ trợ {{code}}",
     "escalateDescription": "Khiếu nại sẽ được chuyển cấp lên hàng chờ CSKH phân xử chính thức kèm toàn bộ bằng chứng và lịch sử thương lượng.",
@@ -393,7 +395,7 @@
     "totalCount": "{{count}} khiếu nại",
     "tabs": {
       "label": "Chế độ xem hàng chờ",
-      "slaQueue": "Hàng chờ SLA (ESCALATED)",
+      "slaQueue": "Hàng chờ SLA",
       "allComplaints": "Tất cả khiếu nại"
     },
     "filters": {
@@ -426,10 +428,12 @@
     "claimSuccess": "Đã tiếp nhận xử lý khiếu nại {{code}}.",
     "claimConflict": "Khiếu nại này đã được nhân viên CSKH khác tiếp nhận hoặc phiên bản dữ liệu đã thay đổi.",
     "reloadQueue": "Tải lại hàng chờ",
-    "loadError": "Tạm thời chưa tải được hàng chờ khiếu nại từ dịch vụ SVC-CPL.",
+    "orderLabel": "Đơn hàng",
+    "loadError": "Tạm thời chưa tải được hàng chờ khiếu nại. Vui lòng thử lại.",
     "emptyTitle": "Chưa có khiếu nại nào",
     "emptyFiltered": "Không tìm thấy khiếu nại khớp với bộ lọc hiện tại.",
     "emptyDefault": "Hàng chờ SLA hiện đang trống. Mọi khiếu nại chuyển cấp sẽ hiển thị tại đây.",
+    "emptyAll": "Chưa có khiếu nại nào trên sàn.",
     "pagination": {
       "summary": "Trang {{page}} / {{totalPages}} · {{total}} khiếu nại",
       "prev": "Trước",
@@ -478,8 +482,8 @@
       "unverifiedWarning": "Cờ chưa xác minh tự động (unverifiedFlag): một dịch vụ phụ gặp gián đoạn lúc mở khiếu nại, CSKH cần kiểm tra kỹ hồ sơ trước khi kết luận."
     },
     "order": {
-      "title": "Hồ sơ đơn hàng (SVC-ORD)",
-      "unavailable": "Dịch vụ đơn hàng (SVC-ORD) tạm thời gián đoạn. Thông tin chi tiết gói đơn hàng chưa thể tải lúc này.",
+      "title": "Hồ sơ đơn hàng",
+      "unavailable": "Dịch vụ đơn hàng tạm thời gián đoạn. Thông tin chi tiết gói đơn hàng chưa thể tải lúc này.",
       "sellerOrderCode": "Mã gói đơn hàng",
       "orderCode": "Mã đơn tổng",
       "status": "Trạng thái đơn",
@@ -495,19 +499,19 @@
       "itemMeta": "{{variant}} · SL: {{qty}} · Đơn giá: {{price}}"
     },
     "payment": {
-      "title": "Thanh toán & Hạn mức hoàn (SVC-PAY)",
-      "unavailable": "Dịch vụ thanh toán (SVC-PAY) tạm thời gián đoạn. Hồ sơ vẫn mở để CSKH tiếp tục rà soát và thử tải lại khối này.",
+      "title": "Thanh toán & Hạn mức hoàn",
+      "unavailable": "Dịch vụ thanh toán tạm thời gián đoạn. Hồ sơ vẫn mở để CSKH tiếp tục rà soát và thử tải lại khối này.",
       "allocationId": "Mã phân bổ",
       "paymentId": "Mã giao dịch thanh toán",
       "status": "Trạng thái thanh toán",
       "paidAmount": "Đã thanh toán cho gói",
       "refundedAmount": "Đã hoàn trước đó",
       "remainingRefundable": "Hạn mức khả hoàn còn lại",
-      "refundLimitHint": "Theo BR-CPL-06, số tiền hoàn không được vượt quá hạn mức khả hoàn còn lại của gói đơn hàng."
+      "refundLimitHint": "Số tiền hoàn không được vượt quá hạn mức khả hoàn còn lại của gói đơn hàng."
     },
     "shipping": {
-      "title": "Vận chuyển & Hoàn hàng (SVC-SHP)",
-      "unavailable": "Dịch vụ vận chuyển (SVC-SHP) tạm thời gián đoạn. Thông tin vận đơn chưa thể tải lúc này.",
+      "title": "Vận chuyển & Hoàn hàng",
+      "unavailable": "Dịch vụ vận chuyển tạm thời gián đoạn. Thông tin vận đơn chưa thể tải lúc này.",
       "carrier": "Đơn vị vận chuyển",
       "trackingCode": "Mã vận đơn",
       "kind": "Loại vận đơn",
@@ -532,9 +536,9 @@
       "outcomePlaceholder": "Chọn kết quả phân xử",
       "refundAmountLabel": "Số tiền hoàn (VND)",
       "refundAmountPlaceholder": "Nhập số tiền hoàn (VND)...",
-      "refundAmountMaxHint": "Tối đa có thể hoàn: {{max}} (BR-CPL-06). Để trống với Hoàn toàn bộ / Trả hàng hoàn tiền để hệ thống tự áp dụng toàn bộ số dư khả hoàn.",
+      "refundAmountMaxHint": "Tối đa có thể hoàn: {{max}}. Để trống với Hoàn toàn bộ / Trả hàng hoàn tiền để hệ thống tự áp dụng toàn bộ số dư khả hoàn.",
       "refundAmountZeroWarning": "Số dư khả hoàn còn lại đang là 0 ₫. Không thể ra quyết định hoàn tiền.",
-      "payUnavailableWarning": "Không lấy được hạn mức từ SVC-PAY; hệ thống sẽ kiểm tra lại trần hoàn tiền tại máy chủ khi gửi quyết định.",
+      "payUnavailableWarning": "Không lấy được hạn mức hoàn tiền từ dịch vụ thanh toán; hệ thống sẽ kiểm tra lại trần hoàn tiền tại máy chủ khi gửi quyết định.",
       "responsiblePartyLabel": "Bên chịu trách nhiệm",
       "reasonLabel": "Lý do quyết định",
       "reasonPlaceholder": "Nhập lập luận phân xử, căn cứ bằng chứng SHA-256 và quy định áp dụng...",

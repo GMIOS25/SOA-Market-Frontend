@@ -265,7 +265,7 @@ export function BuyerComplaintDetailPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <Link
             to="/account/complaints"
@@ -308,7 +308,7 @@ export function BuyerComplaintDetailPage() {
             {detailQuery.isFetching ? t('common.refreshing') : t('common.refresh')}
           </Button>
         </div>
-      </header>
+      </div>
 
       {actionSuccess && (
         <div

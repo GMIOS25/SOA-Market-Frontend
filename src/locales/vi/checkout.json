@@ -87,6 +87,7 @@
     },
     "packages": {
       "sectionTitle": "Gói hàng theo từng nhà bán ({{count}})",
+      "sectionTitlePending": "Gói hàng theo từng nhà bán",
       "needAddress": "Vui lòng chọn hoặc thêm địa chỉ giao hàng để xem phí vận chuyển từng nhà bán.",
       "summaryError": "Tạm thời chưa tính được tóm tắt đơn hàng và phí vận chuyển.",
       "emptySelectionTitle": "Chưa có sản phẩm hợp lệ để đặt hàng",
@@ -113,6 +114,7 @@
       "grandTotal": "Tổng thanh toán (1 lần)",
       "placeOrder": "Đặt hàng & Thanh toán",
       "placingOrder": "Đang giữ chỗ tồn kho và khởi tạo thanh toán...",
+      "calculating": "Đang tính phí vận chuyển và tổng thanh toán…",
       "mobileTotalLabel": "Tổng thanh toán",
       "mobileCta": "Đặt hàng",
       "mobilePlacing": "Đang xử lý...",

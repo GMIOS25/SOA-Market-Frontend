@@ -23,7 +23,7 @@ export function CheckoutSteps({ currentStep, className }: CheckoutStepsProps) {
   ]
 
   return (
-    <nav aria-label={t('steps.ariaLabel')} className={cn('min-w-0', className)}>
+    <nav aria-label={t('steps.ariaLabel')} className={cn('min-w-0 shrink-0', className)}>
       <ol className="flex flex-wrap items-center gap-1.5 text-xs sm:gap-2 sm:text-sm">
         {steps.map((item, idx) => {
           const isCurrent = item.step === currentStep

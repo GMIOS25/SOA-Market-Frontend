@@ -279,6 +279,9 @@ function CreateComplaintForm({
       ),
     [ordersQuery.data],
   )
+  // Chỉ cho điền chi tiết và gửi khiếu nại khi đã chọn gói hàng đủ điều kiện.
+  const detailsEnabled = selectedSellerOrderIds.length > 0
+  const hasEligibleOrders = Boolean(initialOrderId) || availableOrders.length > 0
 
   if (createdSummary) {
     return (
@@ -499,138 +502,148 @@ function CreateComplaintForm({
         </div>
       )}
 
-      {/* Bước 3: Nội dung & bằng chứng */}
-      <div className="space-y-4 border-t border-border pt-4">
-        <p className="text-sm font-semibold text-foreground">{t('create.detailsStep')}</p>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="create-complaint-type">{t('create.typeLabel')}</Label>
-            <select
-              id="create-complaint-type"
-              {...register('type')}
-              className="block h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {COMPLAINT_TYPES.map((cplType) => (
-                <option key={cplType} value={cplType}>
-                  {t(`types.${cplType}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="create-complaint-resolution">{t('create.resolutionLabel')}</Label>
-            <select
-              id="create-complaint-resolution"
-              {...register('requestedResolution')}
-              className="block h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {REQUESTED_RESOLUTIONS.map((res) => (
-                <option key={res} value={res}>
-                  {t(`resolutions.${res}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {selectedResolution === 'PARTIAL_REFUND' && (
-          <div className="space-y-1.5">
-            <Label htmlFor="create-complaint-refund">{t('create.refundAmountLabel')}</Label>
-            <input
-              id="create-complaint-refund"
-              type="number"
-              min={1}
-              step={1}
-              placeholder={t('create.refundAmountPlaceholder')}
-              {...register('requestedRefundAmount')}
-              className="block h-9 w-full rounded-md border border-input bg-card px-3 text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            {maxPartialRefund !== undefined && (
-              <p className="text-xs text-muted-foreground">
-                {t('create.refundAmountCeiling', { amount: formatVnd(maxPartialRefund) })}
-              </p>
-            )}
-            {errors.requestedRefundAmount && (
-              <p className="text-xs text-status-danger-foreground">
-                {errors.requestedRefundAmount.message}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div className="space-y-1.5">
-          <Label htmlFor="create-complaint-description">{t('create.descriptionLabel')}</Label>
-          <Textarea
-            id="create-complaint-description"
-            rows={4}
-            placeholder={t('create.descriptionPlaceholder')}
-            aria-invalid={errors.description ? true : undefined}
-            {...register('description')}
-          />
-          {errors.description && (
-            <p className="text-xs text-status-danger-foreground">{errors.description.message}</p>
+      {/* Bước cuối: Nội dung & bằng chứng — đánh số 2 khi bước chọn gói không hiển thị,
+          và khóa cho đến khi chọn được gói hàng đủ điều kiện. */}
+      <div className="border-t border-border pt-4">
+        <fieldset disabled={!detailsEnabled} className="min-w-0 disabled:opacity-60">
+          <legend className="mb-4 text-sm font-semibold text-foreground">
+            {selectedOrderId ? t('create.detailsStep') : t('create.detailsStepSecond')}
+          </legend>
+          {!detailsEnabled && hasEligibleOrders && (
+            <p className="mb-4 text-xs text-muted-foreground">{t('create.detailsLockedHint')}</p>
           )}
-        </div>
 
-        <div className="space-y-2">
-          <Label>{t('create.evidenceLabel', { max: MAX_EVIDENCE_PER_PARTY })}</Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={attachedFiles.length >= MAX_EVIDENCE_PER_PARTY || isSubmitting}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload aria-hidden="true" />
-              {t('create.chooseFiles')}
-            </Button>
-            <span className="text-xs text-muted-foreground">{t('create.evidenceHint')}</span>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept={ACCEPTED_EVIDENCE_MIMES.join(',')}
-              className="sr-only"
-              tabIndex={-1}
-              aria-label={t('create.chooseFiles')}
-              onChange={handleAttachFiles}
-            />
-          </div>
-          {fileError && (
-            <p role="alert" className="text-xs text-status-danger-foreground">
-              {fileError}
-            </p>
-          )}
-          {attachedFiles.length > 0 && (
-            <ul className="space-y-1.5">
-              {attachedFiles.map((file, idx) => (
-                <li
-                  key={`${file.name}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded border border-border bg-muted/40 px-3 py-1.5 text-xs"
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="create-complaint-type">{t('create.typeLabel')}</Label>
+                <select
+                  id="create-complaint-type"
+                  {...register('type')}
+                  className="block h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <Paperclip aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate font-medium text-foreground">{file.name}</span>
-                    <span className="shrink-0 text-muted-foreground tabular-nums">
-                      ({formatFileSize(file.size)})
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={t('create.removeFile')}
-                    onClick={() => handleRemoveFile(idx)}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <X aria-hidden="true" className="size-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                  {COMPLAINT_TYPES.map((cplType) => (
+                    <option key={cplType} value={cplType}>
+                      {t(`types.${cplType}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="create-complaint-resolution">{t('create.resolutionLabel')}</Label>
+                <select
+                  id="create-complaint-resolution"
+                  {...register('requestedResolution')}
+                  className="block h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {REQUESTED_RESOLUTIONS.map((res) => (
+                    <option key={res} value={res}>
+                      {t(`resolutions.${res}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {selectedResolution === 'PARTIAL_REFUND' && (
+              <div className="space-y-1.5">
+                <Label htmlFor="create-complaint-refund">{t('create.refundAmountLabel')}</Label>
+                <input
+                  id="create-complaint-refund"
+                  type="number"
+                  min={1}
+                  step={1}
+                  placeholder={t('create.refundAmountPlaceholder')}
+                  {...register('requestedRefundAmount')}
+                  className="block h-9 w-full rounded-md border border-input bg-card px-3 text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                {maxPartialRefund !== undefined && (
+                  <p className="text-xs text-muted-foreground">
+                    {t('create.refundAmountCeiling', { amount: formatVnd(maxPartialRefund) })}
+                  </p>
+                )}
+                {errors.requestedRefundAmount && (
+                  <p className="text-xs text-status-danger-foreground">
+                    {errors.requestedRefundAmount.message}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="create-complaint-description">{t('create.descriptionLabel')}</Label>
+              <Textarea
+                id="create-complaint-description"
+                rows={4}
+                placeholder={t('create.descriptionPlaceholder')}
+                aria-invalid={errors.description ? true : undefined}
+                {...register('description')}
+              />
+              {errors.description && (
+                <p className="text-xs text-status-danger-foreground">{errors.description.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>{t('create.evidenceLabel', { max: MAX_EVIDENCE_PER_PARTY })}</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={attachedFiles.length >= MAX_EVIDENCE_PER_PARTY || isSubmitting}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload aria-hidden="true" />
+                  {t('create.chooseFiles')}
+                </Button>
+                <span className="text-xs text-muted-foreground">{t('create.evidenceHint')}</span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept={ACCEPTED_EVIDENCE_MIMES.join(',')}
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-label={t('create.chooseFiles')}
+                  onChange={handleAttachFiles}
+                />
+              </div>
+              {fileError && (
+                <p role="alert" className="text-xs text-status-danger-foreground">
+                  {fileError}
+                </p>
+              )}
+              {attachedFiles.length > 0 && (
+                <ul className="space-y-1.5">
+                  {attachedFiles.map((file, idx) => (
+                    <li
+                      key={`${file.name}-${idx}`}
+                      className="flex items-center justify-between gap-2 rounded border border-border bg-muted/40 px-3 py-1.5 text-xs"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Paperclip aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+                        <span className="truncate font-medium text-foreground">{file.name}</span>
+                        <span className="shrink-0 text-muted-foreground tabular-nums">
+                          ({formatFileSize(file.size)})
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={t('create.removeFile')}
+                        onClick={() => handleRemoveFile(idx)}
+                        className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <X aria-hidden="true" className="size-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </fieldset>
       </div>
 
       {submitError && <ComplaintActionErrorAlert error={submitError} />}
@@ -644,7 +657,7 @@ function CreateComplaintForm({
         >
           {t('common.cancel')}
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting || !detailsEnabled}>
           {isSubmitting && <Loader2 aria-hidden="true" className="animate-spin" />}
           {isSubmitting ? t('create.submitting') : t('create.submit')}
         </Button>

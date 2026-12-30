@@ -37,7 +37,7 @@ export function AdminExceptionsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('exceptions.title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('exceptions.subtitle')}</p>
@@ -77,7 +77,7 @@ export function AdminExceptionsPage() {
             </button>
           )}
         </div>
-      </header>
+      </div>
 
       {!isAdmin && (
         <div

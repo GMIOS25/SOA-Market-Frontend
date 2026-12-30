@@ -224,6 +224,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/seller/analytics/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phân tích sản phẩm bán chạy / bán chậm theo nhà bán */
+        get: operations["seller-analytics-products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/seller/analytics/products/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất báo cáo sản phẩm bán chạy / bán chậm định dạng CSV */
+        get: operations["seller-analytics-products-export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/seller/reports/performance": {
         parameters: {
             query?: never;
@@ -688,6 +722,20 @@ export interface components {
             /** Format: int64 */
             totalPages: number;
         };
+        ProductAnalyticsItemDTO: {
+            /** Format: int64 */
+            orderCount: number;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** Format: int64 */
+            revenue: number;
+            sku?: string;
+            /** Format: int64 */
+            stockOnHand: number;
+            /** Format: int64 */
+            unitsSold: number;
+        };
         ReplayDLQInputBody: {
             /**
              * Format: uri
@@ -777,6 +825,16 @@ export interface components {
             totalOrders: number;
             /** Format: date-time */
             updatedAt: string;
+        };
+        SellerProductAnalyticsResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SellerProductAnalyticsResponseBody.json
+             */
+            readonly $schema?: string;
+            data: components["schemas"]["ProductAnalyticsItemDTO"][] | null;
+            pagination: components["schemas"]["PaginationMeta"];
         };
         ServiceHealthStatus: {
             instances: components["schemas"]["ServiceInstanceHealth"][] | null;
@@ -1295,6 +1353,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminTransactionsResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "seller-analytics-products": {
+        parameters: {
+            query?: {
+                /** @description Ngày bắt đầu (RFC3339) */
+                from?: string;
+                /** @description Ngày kết thúc (RFC3339) */
+                to?: string;
+                sort?: "best_selling" | "slow_moving" | "revenue_desc" | "revenue_asc";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerProductAnalyticsResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "seller-analytics-products-export": {
+        parameters: {
+            query?: {
+                /** @description Ngày bắt đầu (RFC3339) */
+                from?: string;
+                /** @description Ngày kết thúc (RFC3339) */
+                to?: string;
+                sort?: "best_selling" | "slow_moving" | "revenue_desc" | "revenue_asc";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File CSV thống kê sản phẩm */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             /** @description Error */

@@ -23,6 +23,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/following-shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách gian hàng đang theo dõi */
+        get: operations["account-following-shops-list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/seller-applications": {
         parameters: {
             query?: never;
@@ -275,6 +292,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shops/{id}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Theo dõi gian hàng */
+        put: operations["shop-follow"];
+        post?: never;
+        /** Bỏ theo dõi gian hàng */
+        delete: operations["shop-unfollow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shops/{id}/follow-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kiểm tra trạng thái theo dõi gian hàng của người dùng hiện tại */
+        get: operations["shop-follow-status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/shops/{id}/follow/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cập nhật tùy chọn nhận thông báo từ gian hàng đang theo dõi */
+        patch: operations["shop-follow-preferences"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -363,6 +432,57 @@ export interface components {
             field: string;
             reason: string;
         };
+        FollowPreferencesRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FollowPreferencesRequestBody.json
+             */
+            readonly $schema?: string;
+            notifyNewProducts: boolean;
+            notifyPromotions: boolean;
+        };
+        FollowStatusResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FollowStatusResponseBody.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            followedAt?: string;
+            /** Format: int64 */
+            followerCount: number;
+            following: boolean;
+            notifyNewProducts: boolean;
+            notifyPromotions: boolean;
+            /** Format: uuid */
+            shopId: string;
+        };
+        FollowingShopDTO: {
+            /** Format: date-time */
+            followedAt: string;
+            /** Format: int64 */
+            followerCount: number;
+            logoUrl?: string;
+            name: string;
+            notifyNewProducts: boolean;
+            notifyPromotions: boolean;
+            /** Format: double */
+            ratingAvg: number;
+            /** Format: uuid */
+            shopId: string;
+        };
+        FollowingShopsListResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FollowingShopsListResponseBody.json
+             */
+            readonly $schema?: string;
+            data: components["schemas"]["FollowingShopDTO"][] | null;
+            pagination: components["schemas"]["PaginationMeta"];
+        };
         InternalShopDTO: {
             /**
              * Format: uri
@@ -443,6 +563,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             description?: string;
+            /** Format: int64 */
+            followerCount?: number;
             logoUrl?: string;
             name: string;
             /** @description Tỉnh/Thành phố kho lấy hàng mặc định (nếu đã cấu hình, REQ-QOL-011) */
@@ -539,6 +661,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InternalShopDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "account-following-shops-list": {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowingShopsListResponseBody"];
                 };
             };
             /** @description Error */
@@ -1055,6 +1209,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicShopDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "shop-follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowStatusResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "shop-unfollow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowStatusResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "shop-follow-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowStatusResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "shop-follow-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID gian hàng */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowPreferencesRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowStatusResponseBody"];
                 };
             };
             /** @description Error */

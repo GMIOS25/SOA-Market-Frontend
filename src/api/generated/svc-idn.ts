@@ -71,6 +71,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/2fa/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lại mã Email OTP cho thử thách đăng nhập 2FA */
+        post: operations["auth-2fa-resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/2fa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác thực bước 2 đăng nhập 2FA (TOTP/Email OTP/Backup code) */
+        post: operations["auth-2fa-verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/keys": {
         parameters: {
             query?: never;
@@ -270,6 +304,92 @@ export interface paths {
         /** Cập nhật thông tin hồ sơ cá nhân */
         put: operations["users-update-me"];
         post?: never;
+        /** Yêu cầu xóa tài khoản (chuyển sang PENDING_DELETION trong thời gian ân hạn PRM-23) */
+        delete: operations["users-request-deletion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/2fa/backup-codes/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo lại bộ mã dự phòng 2FA (step-up mật khẩu + mã 2FA) */
+        post: operations["users-2fa-backup-codes-regenerate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/2fa/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận kích hoạt 2FA và nhận danh sách mã dự phòng */
+        post: operations["users-2fa-confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/2fa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tắt 2FA (không áp dụng cho vai trò bắt buộc theo PRM-22) */
+        post: operations["users-2fa-disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/2fa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khởi tạo thiết lập 2FA (TOTP secret/otpauth URL hoặc Email OTP) */
+        post: operations["users-2fa-setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/2fa/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem trạng thái cấu hình 2FA của tài khoản hiện tại */
+        get: operations["users-2fa-status"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -307,6 +427,91 @@ export interface paths {
         post?: never;
         /** Xóa địa chỉ giao hàng thuộc sở hữu của mình */
         delete: operations["users-delete-address"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/cancel-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy yêu cầu xóa tài khoản khi còn trong thời gian ân hạn */
+        post: operations["users-cancel-deletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/deletion-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kiểm tra điều kiện xóa tài khoản tự phục vụ */
+        get: operations["users-deletion-eligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/email/initiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khởi tạo yêu cầu đổi địa chỉ email có xác thực OTP */
+        post: operations["users-email-change-initiate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/email/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lại mã OTP xác nhận đổi email */
+        post: operations["users-email-change-resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/me/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác thực OTP để hoàn tất đổi địa chỉ email */
+        post: operations["users-email-change-verify"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -428,11 +633,26 @@ export interface components {
              */
             readonly $schema?: string;
             accessToken: string;
+            challengeToken?: string;
             /** Format: int64 */
             expiresIn: number;
+            mfaMethod?: string;
+            mfaRequired?: boolean;
+            mfaSetupRequired?: boolean;
+            pendingDeletion?: boolean;
             refreshToken: string;
             tokenType: string;
             user?: components["schemas"]["UserSummary"];
+        };
+        CancelDeletionResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CancelDeletionResponseBody.json
+             */
+            readonly $schema?: string;
+            message: string;
+            status: string;
         };
         ChangePasswordRequestBody: {
             /**
@@ -442,6 +662,8 @@ export interface components {
              */
             readonly $schema?: string;
             currentPassword: string;
+            /** @description Mã xác thực 2FA step-up (TOTP/Email OTP/Backup code) */
+            mfaCode?: string;
             newPassword: string;
         };
         DeleteAddressResponseBody: {
@@ -452,6 +674,87 @@ export interface components {
              */
             readonly $schema?: string;
             deleted: boolean;
+        };
+        DeletionBlocker: {
+            code: string;
+            /** Format: int64 */
+            count?: number;
+            message: string;
+        };
+        DeletionEligibilityResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DeletionEligibilityResponseBody.json
+             */
+            readonly $schema?: string;
+            blockers: components["schemas"]["DeletionBlocker"][] | null;
+            /** Format: date-time */
+            checkedAt: string;
+            eligible: boolean;
+            /** Format: int64 */
+            graceDays: number;
+            hasShop: boolean;
+            /** Format: int64 */
+            openOrders: number;
+        };
+        DeletionStatusResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DeletionStatusResponseBody.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            deletionRequestedAt?: string;
+            remainingGracePeriod?: string;
+            /** Format: date-time */
+            scheduledPurgeAt?: string;
+            status: string;
+        };
+        EmailChangeChallengeResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/EmailChangeChallengeResponseBody.json
+             */
+            readonly $schema?: string;
+            challengeId: string;
+            expiresAt: string;
+            maskedEmail: string;
+        };
+        EmailChangeInitiateRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/EmailChangeInitiateRequestBody.json
+             */
+            readonly $schema?: string;
+            currentPassword: string;
+            mfaCode?: string;
+            /** Format: email */
+            newEmail: string;
+        };
+        EmailChangeResendRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/EmailChangeResendRequestBody.json
+             */
+            readonly $schema?: string;
+            /** Format: uuid */
+            challengeId: string;
+        };
+        EmailChangeVerifyRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/EmailChangeVerifyRequestBody.json
+             */
+            readonly $schema?: string;
+            /** Format: uuid */
+            challengeId: string;
+            code: string;
         };
         FieldDetail: {
             field: string;
@@ -595,6 +898,18 @@ export interface components {
             status: string;
             userId: string;
         };
+        RequestDeletionRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/RequestDeletionRequestBody.json
+             */
+            readonly $schema?: string;
+            confirmPhrase: string;
+            currentPassword: string;
+            mfaCode?: string;
+            reason?: string;
+        };
         ResendOTPRequestBody: {
             /**
              * Format: uri
@@ -626,6 +941,115 @@ export interface components {
             readonly $schema?: string;
             newPassword: string;
             token: string;
+        };
+        TwoFABackupCodesResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFABackupCodesResponseBody.json
+             */
+            readonly $schema?: string;
+            backupCodes: string[] | null;
+            generatedAt: string;
+        };
+        TwoFAConfirmRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFAConfirmRequestBody.json
+             */
+            readonly $schema?: string;
+            /** @description Mã xác nhận thiết lập 2FA */
+            code: string;
+            /** @enum {string} */
+            method?: "TOTP" | "EMAIL_OTP";
+        };
+        TwoFADisableRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFADisableRequestBody.json
+             */
+            readonly $schema?: string;
+            currentPassword: string;
+            mfaCode: string;
+        };
+        TwoFARegenerateBackupCodesRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFARegenerateBackupCodesRequestBody.json
+             */
+            readonly $schema?: string;
+            currentPassword: string;
+            mfaCode: string;
+        };
+        TwoFAResendRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFAResendRequestBody.json
+             */
+            readonly $schema?: string;
+            /** @description Token thử thách 2FA từ bước 1 đăng nhập */
+            challengeToken: string;
+        };
+        TwoFASetupRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFASetupRequestBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Phương thức 2FA muốn thiết lập (mặc định TOTP)
+             * @enum {string}
+             */
+            method?: "TOTP" | "EMAIL_OTP";
+        };
+        TwoFASetupResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFASetupResponseBody.json
+             */
+            readonly $schema?: string;
+            expiresAt: string;
+            method: string;
+            otpauthUrl?: string;
+            secret?: string;
+        };
+        TwoFAStatusResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFAStatusResponseBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            backupCodesRemaining: number;
+            enabled: boolean;
+            mandatory: boolean;
+            methods: string[] | null;
+            primaryMethod?: string;
+            setupCompletedAt?: string;
+        };
+        TwoFAVerifyRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFAVerifyRequestBody.json
+             */
+            readonly $schema?: string;
+            /** @description Token thử thách 2FA từ bước 1 đăng nhập */
+            challengeToken: string;
+            /** @description Mã TOTP 6 số, Email OTP hoặc mã dự phòng */
+            code: string;
+            /**
+             * @description Phương thức xác thực 2FA
+             * @enum {string}
+             */
+            method?: "TOTP" | "EMAIL_OTP" | "BACKUP_CODE";
         };
         UpdateMeRequestBody: {
             /**
@@ -832,6 +1256,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSummary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "auth-2fa-resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFAResendRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "auth-2fa-verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFAVerifyRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthTokensResult"];
                 };
             };
             /** @description Error */
@@ -1269,6 +1759,200 @@ export interface operations {
             };
         };
     };
+    "users-request-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestDeletionRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionStatusResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-2fa-backup-codes-regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFARegenerateBackupCodesRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFABackupCodesResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-2fa-confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFAConfirmRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFABackupCodesResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-2fa-disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFADisableRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-2fa-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFASetupRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFASetupResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-2fa-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFAStatusResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
     "users-list-addresses": {
         parameters: {
             query?: never;
@@ -1384,6 +2068,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeleteAddressResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-cancel-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelDeletionResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-deletion-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionEligibilityResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-email-change-initiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeInitiateRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeChallengeResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-email-change-resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeResendRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-email-change-verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeVerifyRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"];
                 };
             };
             /** @description Error */

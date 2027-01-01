@@ -14,6 +14,10 @@
     "sellerOrders": "Đơn hàng",
     "sellerReviews": "Đánh giá",
     "sellerComplaints": "Khiếu nại",
+    "sellerVouchers": "Mã giảm giá",
+    "sellerMessages": "Tin nhắn",
+    "sellerQuestions": "Hỏi đáp sản phẩm",
+    "sellerAnalyticsProducts": "Phân tích sản phẩm",
 
     "adminSellerApplications": "Duyệt nhà bán",
     "adminOrders": "Đơn hàng",
@@ -28,7 +32,8 @@
     "adminDashboard": "Báo cáo toàn sàn",
     "adminParams": "Tham số nghiệp vụ",
     "adminAuditLogs": "Nhật ký kiểm toán",
-    "adminSystem": "Sức khỏe & DLQ"
+    "adminSystem": "Sức khỏe & DLQ",
+    "adminPromotions": "Khuyến mãi & Flash Sale"
   },
   "pages": {
     "home": "Trang chủ",
@@ -56,6 +61,16 @@
     "sellerProductEdit": "Sửa sản phẩm",
     "sellerOrderDetail": "Chi tiết đơn hàng",
     "sellerComplaintDetail": "Chi tiết khiếu nại",
-    "adminComplaintDetail": "Phân xử khiếu nại"
+    "adminComplaintDetail": "Phân xử khiếu nại",
+    "security": "Bảo mật & 2FA",
+    "wishlist": "Sản phẩm yêu thích",
+    "followingShops": "Gian hàng theo dõi",
+    "vouchers": "Ví mã giảm giá",
+    "messages": "Tin nhắn",
+    "sellerVouchers": "Mã giảm giá",
+    "sellerMessages": "Tin nhắn",
+    "sellerQuestions": "Hỏi đáp sản phẩm",
+    "sellerAnalyticsProducts": "Phân tích sản phẩm",
+    "adminPromotions": "Khuyến mãi & Flash Sale"
   }
 }

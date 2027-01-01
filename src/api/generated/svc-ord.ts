@@ -71,6 +71,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/v1/users/{id}/deletion-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** API nội bộ kiểm tra điều kiện xóa tài khoản từ phía SVC-ORD cho SVC-IDN */
+        get: operations["internal-user-deletion-eligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cart": {
         parameters: {
             query?: never;
@@ -191,6 +208,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders/{id}/receipt.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải biên lai đơn hàng định dạng PDF (Buyer sở hữu hoặc Admin/CS) */
+        get: operations["get-order-receipt-pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đặt lại các sản phẩm còn khả dụng từ đơn hàng cũ vào giỏ hàng */
+        post: operations["reorder-order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/seller-orders": {
         parameters: {
             query?: never;
@@ -270,6 +321,23 @@ export interface paths {
         put?: never;
         /** Người mua xác nhận đã nhận hàng (bị chặn nếu còn khiếu nại mở) */
         post: operations["confirm-seller-order-receipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/seller-orders/{id}/receipt.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải phiếu giao hàng / biên lai SellerOrder định dạng PDF */
+        get: operations["get-seller-order-receipt-pdf"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -356,14 +424,22 @@ export interface components {
             paymentDegraded: boolean;
             /** Format: date-time */
             paymentDueAt: string;
+            /** Format: int64 */
+            platformDiscountTotal?: number;
             reservationId?: string;
+            /** Format: int64 */
+            sellerDiscountTotal?: number;
             sellerOrders: components["schemas"]["BuyerSellerOrderDetailView"][] | null;
             shippingDegraded: boolean;
+            /** Format: int64 */
+            shippingDiscountTotal?: number;
             /** Format: int64 */
             shippingTotal: number;
             status: string;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: int64 */
+            voucherDiscountTotal?: number;
         };
         BuyerOrderListResult: {
             /**
@@ -404,6 +480,10 @@ export interface components {
             updatedAt: string;
         };
         BuyerSellerOrderDetailView: {
+            /** Format: int64 */
+            allocatedPlatformDiscount?: number;
+            /** Format: int64 */
+            allocatedShippingDiscount?: number;
             availableActions: string[] | null;
             cancelCause?: string;
             cancelReason?: string;
@@ -555,8 +635,14 @@ export interface components {
             items?: components["schemas"]["DirectCheckoutItem"][] | null;
             /** @description Cổng thanh toán (MOCK_PAY hoặc VNPAY) */
             paymentGateway?: string;
+            /** @description Mã giảm giá toàn sàn (tùy chọn) */
+            platformVoucherCode?: string;
             /** @description URL điều hướng sau khi thanh toán */
             returnUrl?: string;
+            /** @description Mã giảm phí vận chuyển (tùy chọn) */
+            shippingVoucherCode?: string;
+            /** @description Danh sách mã giảm giá nhà bán theo shop */
+            shopVoucherCodes?: components["schemas"]["ShopVoucherInput"][] | null;
         };
         CheckoutResult: {
             /**
@@ -578,14 +664,26 @@ export interface components {
             payment: components["schemas"]["CheckoutPaymentView"];
             /** Format: date-time */
             paymentDueAt: string;
+            /** Format: int64 */
+            platformDiscountTotal?: number;
             reservationId?: string;
             sagaStep: string;
+            /** Format: int64 */
+            sellerDiscountTotal?: number;
             sellerOrders: components["schemas"]["CheckoutSellerOrderView"][] | null;
+            /** Format: int64 */
+            shippingDiscountTotal?: number;
             /** Format: int64 */
             shippingTotal: number;
             status: string;
+            /** Format: int64 */
+            voucherDiscountTotal?: number;
         };
         CheckoutSellerOrderView: {
+            /** Format: int64 */
+            allocatedPlatformDiscount?: number;
+            /** Format: int64 */
+            allocatedShippingDiscount?: number;
             carrier?: string;
             /** Format: int64 */
             discountAmount: number;
@@ -620,6 +718,10 @@ export interface components {
             weightGram: number;
         };
         CheckoutSummaryPackage: {
+            /** Format: int64 */
+            allocatedPlatformDiscount?: number;
+            /** Format: int64 */
+            allocatedShippingDiscount?: number;
             carrier?: string;
             /** Format: int64 */
             discountAmount: number;
@@ -651,6 +753,12 @@ export interface components {
             deliveryAddress: components["schemas"]["AddressSnapshot"];
             /** @description Danh sách biến thể mua ngay (tùy chọn; bỏ trống để lấy từ các mục đã chọn trong giỏ hàng) */
             items?: components["schemas"]["DirectCheckoutItem"][] | null;
+            /** @description Mã giảm giá toàn sàn (tùy chọn) */
+            platformVoucherCode?: string;
+            /** @description Mã giảm phí vận chuyển (tùy chọn) */
+            shippingVoucherCode?: string;
+            /** @description Danh sách mã giảm giá nhà bán theo shop */
+            shopVoucherCodes?: components["schemas"]["ShopVoucherInput"][] | null;
         };
         CheckoutSummaryView: {
             /**
@@ -668,10 +776,18 @@ export interface components {
             /** Format: int64 */
             itemsTotal: number;
             packages: components["schemas"]["CheckoutSummaryPackage"][] | null;
+            /** Format: int64 */
+            platformDiscountTotal?: number;
             /** Format: date-time */
             quoteExpiresAt: string;
             /** Format: int64 */
+            sellerDiscountTotal?: number;
+            /** Format: int64 */
+            shippingDiscountTotal?: number;
+            /** Format: int64 */
             shippingTotal: number;
+            /** Format: int64 */
+            voucherDiscountTotal?: number;
         };
         DirectCheckoutItem: {
             /**
@@ -692,6 +808,20 @@ export interface components {
         FieldDetail: {
             field: string;
             reason: string;
+        };
+        InternalDeletionEligibilityResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/InternalDeletionEligibilityResponseBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            activeDisputes: number;
+            eligible: boolean;
+            /** Format: int64 */
+            openOrders: number;
+            userId: string;
         };
         InternalOrderActionResult: {
             /**
@@ -854,6 +984,25 @@ export interface components {
             /** @description Lý do từ chối hoặc hủy đơn hàng */
             reason?: string;
         };
+        ReorderResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ReorderResponseBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            addedCount: number;
+            cart?: {
+                [key: string]: unknown;
+            };
+            skippedItems: components["schemas"]["ReorderSkippedItem"][] | null;
+        };
+        ReorderSkippedItem: {
+            message: string;
+            reason: string;
+            variantId: string;
+        };
         SellerOrderActionResult: {
             /**
              * Format: uri
@@ -890,6 +1039,10 @@ export interface components {
              * @example https://example.com/schemas/SellerOrderDetailView.json
              */
             readonly $schema?: string;
+            /** Format: int64 */
+            allocatedPlatformDiscount?: number;
+            /** Format: int64 */
+            allocatedShippingDiscount?: number;
             availableActions: string[] | null;
             buyerId: string;
             cancelCause?: string;
@@ -946,6 +1099,10 @@ export interface components {
             totalPages: number;
         };
         SellerOrderSummaryView: {
+            /** Format: int64 */
+            allocatedPlatformDiscount?: number;
+            /** Format: int64 */
+            allocatedShippingDiscount?: number;
             availableActions: string[] | null;
             buyerId: string;
             cancelCause?: string;
@@ -989,6 +1146,12 @@ export interface components {
             shopStatus?: string;
             /** Format: int64 */
             shopSubtotal: number;
+        };
+        ShopVoucherInput: {
+            /** @description Mã giảm giá của nhà bán */
+            code: string;
+            /** @description UUID gian hàng áp dụng voucher */
+            shopId: string;
         };
         UpdateCartItemRequestBody: {
             /**
@@ -1129,6 +1292,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InternalSellerOrderView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "internal-user-deletion-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID đơn hàng tổng (orderId) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalDeletionEligibilityResponseBody"];
                 };
             };
             /** @description Error */
@@ -1415,6 +1610,72 @@ export interface operations {
             };
         };
     };
+    "get-order-receipt-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID đơn hàng tổng (orderId) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Biên lai / phiếu đóng gói PDF */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "reorder-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID đơn hàng tổng (orderId) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReorderResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
     "list-seller-orders": {
         parameters: {
             query?: {
@@ -1578,6 +1839,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SellerOrderActionResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "get-seller-order-receipt-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID gói đơn hàng nhà bán (sellerOrderId) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Biên lai / phiếu đóng gói PDF */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Error */

@@ -77,6 +77,11 @@
     "orders": "Đơn hàng của tôi",
     "reviews": "Đánh giá của tôi",
     "complaints": "Khiếu nại của tôi",
+    "security": "Bảo mật & 2FA",
+    "wishlist": "Sản phẩm yêu thích",
+    "followingShops": "Gian hàng theo dõi",
+    "vouchers": "Ví mã giảm giá",
+    "messages": "Tin nhắn",
     "becomeSeller": "Đăng ký bán hàng",
     "logout": "Đăng xuất",
     "logoutAllDevices": "Đăng xuất khỏi tất cả thiết bị"

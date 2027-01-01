@@ -1,12 +1,15 @@
 import { isValidElement } from 'react'
 import { matchRoutes, type RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { isFeatureEnabled } from '@/lib/env'
 import { ADMIN_NAV, SELLER_NAV, findActiveNav, navForRoles } from './navigation'
 import { postLoginPathFor, resolveInternalRedirect, safeRedirect } from './redirects'
 import { routes } from './router'
 import { AdminIndexGate, RequireRole } from './guards'
 
-const allItems = [...SELLER_NAV, ...ADMIN_NAV].flatMap((group) => group.items)
+const allNavItems = [...SELLER_NAV, ...ADMIN_NAV].flatMap((group) => group.items)
+const activeItems = allNavItems.filter((item) => isFeatureEnabled(item.featureFlag))
+const disabledItems = allNavItems.filter((item) => !isFeatureEnabled(item.featureFlag))
 
 /** Vai trò của RequireRole sâu nhất bao quanh route khớp `path`. */
 function guardRolesFor(path: string): readonly string[] | undefined {
@@ -26,11 +29,18 @@ function guardRolesFor(path: string): readonly string[] | undefined {
 }
 
 describe('navigation ↔ router', () => {
-  it.each(allItems.map((item) => [item.to, item] as const))('%s is a registered route guarded by its menu roles', (to, item) => {
+  it.each(activeItems.map((item) => [item.to, item] as const))('%s is a registered route guarded by its menu roles', (to, item) => {
     const matches = matchRoutes(routes, to) ?? []
     expect(matches.at(-1)?.route.path).not.toBe('*')
     expect(guardRolesFor(to)).toEqual(item.roles)
   })
+
+  if (disabledItems.length > 0) {
+    it.each(disabledItems.map((item) => [item.to] as const))('%s is hidden behind a disabled v2 feature flag', (to) => {
+      const matches = matchRoutes(routes, to) ?? []
+      expect(matches.at(-1)?.route.path).toBe('*')
+    })
+  }
 
   it('maps /product alias to the product redirect route instead of 404 (REQ-QOL-002 A3)', () => {
     expect(matchRoutes(routes, '/product')?.at(-1)?.route.path).toBe('product')

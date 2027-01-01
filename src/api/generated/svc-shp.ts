@@ -147,6 +147,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/shipments/{id}/tracking/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Làm mới thủ công hành trình vận đơn (tuân thủ PRM-29B cooldown) */
+        post: operations["refresh-shipment-tracking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/webhooks/shipping/{carrier}": {
         parameters: {
             query?: never;
@@ -332,7 +349,9 @@ export interface components {
             /** Format: int64 */
             attemptNo?: number;
             eventId: string;
+            hubName?: string;
             location?: string;
+            normalizedLabel?: string;
             note?: string;
             /** Format: date-time */
             occurredAt: string;
@@ -348,17 +367,28 @@ export interface components {
              */
             readonly $schema?: string;
             carrier: string;
+            currentLocation?: string;
             /** Format: int64 */
             deliveryAttemptLimit: number;
             /** Format: int64 */
             deliveryAttempts: number;
             /** Format: date-time */
+            estimatedDeliveryAt?: string;
+            /** Format: date-time */
             etaAt: string | null;
             events: components["schemas"]["TrackingEvent"][] | null;
+            hubName?: string;
+            /** Format: date-time */
+            lastSyncedAt?: string;
+            /** Format: date-time */
+            nextRefreshAllowedAt?: string;
             pagination: components["schemas"]["PaginationMeta"];
             shipmentId: string;
+            shipperNote?: string;
             status: string;
+            syncStatus?: string;
             trackingCode: string | null;
+            warning?: string;
         };
         WaybillLabelOutput: {
             /**
@@ -1099,6 +1129,91 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
             };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackingView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "refresh-shipment-tracking": {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 id: string;

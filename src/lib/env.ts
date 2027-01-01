@@ -15,6 +15,22 @@ const mediaBaseUrl = (
   (import.meta.env.DEV ? 'http://localhost:9000/public-products' : '')
 ).replace(/\/+$/, '')
 
+export const features = {
+  v2Security: import.meta.env.VITE_FEATURE_V2_SECURITY === 'true',
+  v2Wishlist: import.meta.env.VITE_FEATURE_V2_WISHLIST === 'true',
+  v2Following: import.meta.env.VITE_FEATURE_V2_FOLLOWING === 'true',
+  v2Promotions: import.meta.env.VITE_FEATURE_V2_PROMOTIONS === 'true',
+  v2Chat: import.meta.env.VITE_FEATURE_V2_CHAT === 'true',
+  v2Questions: import.meta.env.VITE_FEATURE_V2_QUESTIONS === 'true',
+  v2Analytics: import.meta.env.VITE_FEATURE_V2_ANALYTICS === 'true',
+} as const
+
+export type FeatureFlagKey = keyof typeof features
+
+export function isFeatureEnabled(flag?: FeatureFlagKey): boolean {
+  return !flag || features[flag]
+}
+
 export const env = {
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? '',
   demoMode,
@@ -26,4 +42,5 @@ export const env = {
   grafanaUrl: import.meta.env.VITE_DEMO_GRAFANA_URL || 'http://localhost:3000',
   traefikUrl: import.meta.env.VITE_DEMO_TRAEFIK_URL || 'http://localhost:8088',
   minioUrl: import.meta.env.VITE_DEMO_MINIO_URL || 'http://localhost:9001',
+  features,
 } as const

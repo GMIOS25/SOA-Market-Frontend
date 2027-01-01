@@ -1,9 +1,26 @@
-import { Bell, ClipboardList, MapPin, MessageSquareWarning, Star, User } from 'lucide-react'
+import {
+  Bell,
+  ClipboardList,
+  Heart,
+  MapPin,
+  MessageCircle,
+  MessageSquareWarning,
+  ShieldCheck,
+  Star,
+  Store,
+  TicketPercent,
+  User,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { hasRole } from '@/lib/auth/roles'
 import { useAuthSession } from '@/lib/auth/session'
+import { env, type FeatureFlagKey } from '@/lib/env'
 import { cn } from '@/lib/utils'
+
+function isFlagEnabled(flag?: FeatureFlagKey): boolean {
+  return !flag || env.features?.[flag] === true
+}
 
 type AccountNavItem = {
   to: string
@@ -13,10 +30,16 @@ type AccountNavItem = {
     | 'account.orders'
     | 'account.reviews'
     | 'account.complaints'
+    | 'account.security'
+    | 'account.wishlist'
+    | 'account.followingShops'
+    | 'account.vouchers'
+    | 'account.messages'
     | 'header.notifications'
   icon: typeof User
   buyerOnly?: boolean
   matchPrefix?: boolean
+  featureFlag?: FeatureFlagKey
 }
 
 const ACCOUNT_NAV_ITEMS: AccountNavItem[] = [
@@ -26,20 +49,25 @@ const ACCOUNT_NAV_ITEMS: AccountNavItem[] = [
   { to: '/account/reviews', labelKey: 'account.reviews', icon: Star, buyerOnly: true, matchPrefix: true },
   { to: '/account/complaints', labelKey: 'account.complaints', icon: MessageSquareWarning, buyerOnly: true, matchPrefix: true },
   { to: '/account/notifications', labelKey: 'header.notifications', icon: Bell, matchPrefix: true },
+  { to: '/account/security', labelKey: 'account.security', icon: ShieldCheck, matchPrefix: true, featureFlag: 'v2Security' },
+  { to: '/account/wishlist', labelKey: 'account.wishlist', icon: Heart, buyerOnly: true, matchPrefix: true, featureFlag: 'v2Wishlist' },
+  { to: '/account/following-shops', labelKey: 'account.followingShops', icon: Store, buyerOnly: true, matchPrefix: true, featureFlag: 'v2Following' },
+  { to: '/account/vouchers', labelKey: 'account.vouchers', icon: TicketPercent, buyerOnly: true, matchPrefix: true, featureFlag: 'v2Promotions' },
+  { to: '/messages', labelKey: 'account.messages', icon: MessageCircle, matchPrefix: true, featureFlag: 'v2Chat' },
 ]
 
 export type AccountNavProps = {
   className?: string
 }
 
-/** Thanh điều hướng thống nhất cho khu vực `/account/*` (REQ-QOL-013). */
+/** Thanh điều hướng thống nhất cho khu vực `/account/*` (REQ-QOL-013, mở rộng slot v2 V2-P0-T11.3). */
 export function AccountNav({ className }: AccountNavProps) {
   const { t } = useTranslation()
   const location = useLocation()
   const { user } = useAuthSession()
   const isBuyer = hasRole(user, 'BUYER')
 
-  const items = ACCOUNT_NAV_ITEMS.filter((item) => !item.buyerOnly || isBuyer)
+  const items = ACCOUNT_NAV_ITEMS.filter((item) => (!item.buyerOnly || isBuyer) && isFlagEnabled(item.featureFlag))
 
   return (
     <nav

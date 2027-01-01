@@ -83,6 +83,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/wishlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách sản phẩm yêu thích của người mua */
+        get: operations["account-wishlist-list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/wishlist/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách ID sản phẩm đang yêu thích (tối ưu trạng thái trái tim) */
+        get: operations["account-wishlist-ids"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/wishlist/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Thêm sản phẩm vào danh sách yêu thích */
+        put: operations["account-wishlist-add"];
+        post?: never;
+        /** Xóa sản phẩm khỏi danh sách yêu thích */
+        delete: operations["account-wishlist-remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/categories": {
         parameters: {
             query?: never;
@@ -244,6 +296,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/seller/batches/{batchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cập nhật thông tin lô tồn kho và ngưỡng cảnh báo */
+        put: operations["seller-batch-update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/seller/inventory": {
         parameters: {
             query?: never;
@@ -256,6 +325,23 @@ export interface paths {
          * @description Mỗi biến thể một dòng: `onHand` (tồn vật lý), `reserved` (đang giữ chỗ), `available` (= onHand − reserved, không bao giờ âm) và `version` để gửi lại khi chỉnh tồn. Hỗ trợ lọc theo `productId`, từ khóa `q`, và tình trạng tồn kho `stockStatus` (`LOW_STOCK`/`OUT_OF_STOCK`). Kèm `categoryId`, `imageRef` (ảnh đại diện) và `imageCount`.
          */
         get: operations["seller-inventory-list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/seller/inventory/alerts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tóm tắt cảnh báo sắp hết hàng và cận hạn/hết hạn sử dụng */
+        get: operations["seller-inventory-alerts-summary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -347,6 +433,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/seller/variants/{id}/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách lô tồn kho FEFO theo biến thể */
+        get: operations["seller-variant-batches-list"];
+        put?: never;
+        /** Nhập lô tồn kho mới kèm hạn sử dụng (FEFO) */
+        post: operations["seller-variant-batches-create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/seller/variants/{id}/stock": {
         parameters: {
             query?: never;
@@ -382,6 +486,15 @@ export interface components {
             correlationId?: string;
             details?: components["schemas"]["FieldDetail"][] | null;
             message: string;
+        };
+        BatchListResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/BatchListResponseBody.json
+             */
+            readonly $schema?: string;
+            data: components["schemas"]["StockBatchDTO"][] | null;
         };
         Category: {
             /**
@@ -446,6 +559,23 @@ export interface components {
             readonly $schema?: string;
             data: components["schemas"]["Category"][] | null;
         };
+        CreateBatchRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CreateBatchRequestBody.json
+             */
+            readonly $schema?: string;
+            batchCode: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int64 */
+            expiryWarningDays?: number;
+            /** Format: int64 */
+            lowStockThreshold?: number;
+            /** Format: int64 */
+            quantity: number;
+        };
         FieldDetail: {
             field: string;
             reason: string;
@@ -468,6 +598,22 @@ export interface components {
              */
             readonly $schema?: string;
             imageRef: string;
+        };
+        InventoryAlertsSummaryResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/InventoryAlertsSummaryResponseBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            expiredCount: number;
+            /** Format: int64 */
+            expiringSoonCount: number;
+            /** Format: int64 */
+            lowStockCount: number;
+            /** Format: int64 */
+            outOfStockCount: number;
         };
         LifecycleCommitRequestBody: {
             /**
@@ -546,6 +692,11 @@ export interface components {
             /** Format: int64 */
             totalPages: number;
         };
+        ParsedAttributeChip: {
+            key: string;
+            label: string;
+            value: string;
+        };
         Product: {
             /**
              * Format: uri
@@ -617,6 +768,10 @@ export interface components {
             readonly $schema?: string;
             data: components["schemas"]["ProductSummary"][] | null;
             pagination: components["schemas"]["PaginationMeta"];
+            parsedAttributes?: components["schemas"]["ParsedAttributeChip"][] | null;
+            relaxed?: boolean;
+            relaxedNotice?: string;
+            searchMode?: string;
             suggestion?: string;
         };
         ProductSummary: {
@@ -829,6 +984,52 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        StockBatchDTO: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/StockBatchDTO.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            available: number;
+            batchCode: string;
+            /** Format: uuid */
+            batchId: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int64 */
+            expiryWarningDays?: number;
+            /** Format: int64 */
+            lowStockThreshold?: number;
+            /** Format: int64 */
+            onHand: number;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: int64 */
+            reserved: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "EXPIRING_SOON" | "EXPIRED" | "DEPLETED";
+            /** Format: uuid */
+            variantId: string;
+        };
+        UpdateBatchRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpdateBatchRequestBody.json
+             */
+            readonly $schema?: string;
+            batchCode?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int64 */
+            expiryWarningDays?: number;
+            /** Format: int64 */
+            lowStockThreshold?: number;
+            /** Format: int64 */
+            onHand?: number;
+        };
         Variant: {
             attributes: {
                 [key: string]: string;
@@ -862,6 +1063,50 @@ export interface components {
             variantId?: string;
             /** Format: int32 */
             weightGram: number;
+        };
+        WishlistIDsResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WishlistIDsResponseBody.json
+             */
+            readonly $schema?: string;
+            productIds: string[] | null;
+        };
+        WishlistItemDTO: {
+            /** Format: date-time */
+            addedAt: string;
+            /** Format: int64 */
+            currentMinPrice: number;
+            imageRef?: string;
+            inStock: boolean;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            shopId: string;
+            /** Format: int64 */
+            snapshotMinPrice: number;
+        };
+        WishlistListResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WishlistListResponseBody.json
+             */
+            readonly $schema?: string;
+            data: components["schemas"]["WishlistItemDTO"][] | null;
+            pagination: components["schemas"]["PaginationMeta"];
+        };
+        WishlistMutateResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WishlistMutateResponseBody.json
+             */
+            readonly $schema?: string;
+            productId: string;
+            saved: boolean;
         };
     };
     responses: never;
@@ -1006,6 +1251,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaleValidateResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "account-wishlist-list": {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistListResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "account-wishlist-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistIDsResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "account-wishlist-add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID sản phẩm */
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistMutateResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "account-wishlist-remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID sản phẩm */
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistMutateResponseBody"];
                 };
             };
             /** @description Error */
@@ -1258,6 +1628,8 @@ export interface operations {
                 minRating?: number;
                 /** @description true: chỉ sản phẩm còn hàng */
                 inStock?: boolean;
+                /** @description Danh sách thuộc tính đã gỡ chip lọc (CSV) */
+                excludeAttrs?: string;
                 /** @description Thứ tự: newest (mặc định), price_asc (giá tăng), price_desc (giá giảm), popular (bán chạy) */
                 sort?: "newest" | "price_asc" | "price_desc" | "popular";
                 /** @description Trang, bắt đầu từ 1 */
@@ -1322,6 +1694,42 @@ export interface operations {
             };
         };
     };
+    "seller-batch-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID lô tồn kho */
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBatchRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBatchDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
     "seller-inventory-list": {
         parameters: {
             query?: {
@@ -1349,6 +1757,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageSellerInventoryEntry"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "seller-inventory-alerts-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryAlertsSummaryResponseBody"];
                 };
             };
             /** @description Error */
@@ -1524,6 +1961,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Product"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "seller-variant-batches-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID biến thể sản phẩm */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchListResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "seller-variant-batches-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID biến thể sản phẩm */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBatchRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBatchDTO"];
                 };
             };
             /** @description Error */

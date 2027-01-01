@@ -6,7 +6,9 @@ import {
   ClipboardList,
   FolderTree,
   Headset,
+  HelpCircle,
   LayoutDashboard,
+  MessageCircle,
   MessageSquareText,
   MessageSquareWarning,
   Package,
@@ -16,6 +18,9 @@ import {
   SlidersHorizontal,
   Star,
   Store,
+  Tag,
+  TicketPercent,
+  TrendingUp,
   TriangleAlert,
   UserCheck,
   Users,
@@ -23,6 +28,11 @@ import {
 } from 'lucide-react'
 import type nav from '@/locales/vi/nav.json'
 import type { Role } from '@/lib/auth/roles'
+import { env, type FeatureFlagKey } from '@/lib/env'
+
+function isFlagEnabled(flag?: FeatureFlagKey): boolean {
+  return !flag || env.features?.[flag] === true
+}
 
 export type NavItemId = keyof typeof nav.items
 export type NavGroupId = keyof typeof nav.groups
@@ -35,6 +45,8 @@ export type NavItem = {
   roles: readonly Role[]
   /** Chỉ active khi khớp chính xác (trang index). */
   end?: boolean
+  /** Cờ tính năng v2; mặc định ẩn nếu cờ chưa bật. */
+  featureFlag?: FeatureFlagKey
 }
 
 export type NavGroup = {
@@ -58,6 +70,10 @@ export const SELLER_NAV: NavGroup[] = [
       { id: 'sellerOrders', to: '/seller/orders', icon: ClipboardList, roles: SELLER },
       { id: 'sellerReviews', to: '/seller/reviews', icon: Star, roles: SELLER },
       { id: 'sellerComplaints', to: '/seller/complaints', icon: MessageSquareWarning, roles: SELLER },
+      { id: 'sellerVouchers', to: '/seller/vouchers', icon: TicketPercent, roles: SELLER, featureFlag: 'v2Promotions' },
+      { id: 'sellerMessages', to: '/seller/messages', icon: MessageCircle, roles: SELLER, featureFlag: 'v2Chat' },
+      { id: 'sellerQuestions', to: '/seller/questions', icon: HelpCircle, roles: SELLER, featureFlag: 'v2Questions' },
+      { id: 'sellerAnalyticsProducts', to: '/seller/analytics/products', icon: TrendingUp, roles: SELLER, featureFlag: 'v2Analytics' },
     ],
   },
 ]
@@ -81,6 +97,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { id: 'adminShops', to: '/admin/shops', icon: Store, roles: ADMIN },
       { id: 'adminModerationProducts', to: '/admin/moderation/products', icon: PackageSearch, roles: ADMIN },
       { id: 'adminModerationReviews', to: '/admin/moderation/reviews', icon: MessageSquareText, roles: ADMIN },
+      { id: 'adminPromotions', to: '/admin/promotions', icon: Tag, roles: ADMIN, featureFlag: 'v2Promotions' },
     ],
   },
   {
@@ -98,10 +115,15 @@ export const ADMIN_NAV: NavGroup[] = [
   },
 ]
 
-/** Lọc menu theo vai trò; bỏ nhóm rỗng (CS chỉ thấy Vận hành + CSKH). */
+/** Lọc menu theo vai trò và cờ tính năng; bỏ nhóm rỗng (CS chỉ thấy Vận hành + CSKH). */
 export function navForRoles(groups: NavGroup[], roles: readonly Role[]): NavGroup[] {
   return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => item.roles.some((r) => roles.includes(r))) }))
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => item.roles.some((r) => roles.includes(r)) && isFlagEnabled(item.featureFlag),
+      ),
+    }))
     .filter((group) => group.items.length > 0)
 }
 

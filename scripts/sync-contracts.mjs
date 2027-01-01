@@ -9,7 +9,7 @@
  *   2. Biến môi trường:     CONTRACTS_SOURCE=<dir | base-url>
  *   3. Mặc định:            ../SOA-Market-Backend/contracts/openapi (repo backend clone cạnh repo này)
  *
- * base-url (VD: raw GitHub của nhánh main) sẽ được thử lần lượt cho 10 dịch vụ: <base-url>/<svc>.yaml
+ * base-url (VD: raw GitHub của nhánh main) sẽ được thử lần lượt cho 13 dịch vụ: <base-url>/<svc>.yaml
  */
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -19,7 +19,7 @@ import openapiTS, { astToString } from 'openapi-typescript'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = path.join(ROOT, 'src', 'api', 'generated')
 const DEFAULT_SOURCE = '../SOA-Market-Backend/contracts/openapi'
-const SERVICES = ['svc-idn', 'svc-sel', 'svc-prd', 'svc-ord', 'svc-pay', 'svc-shp', 'svc-rev', 'svc-cpl', 'svc-ntf', 'svc-rpt']
+const SERVICES = ['svc-idn', 'svc-sel', 'svc-prd', 'svc-ord', 'svc-pay', 'svc-shp', 'svc-rev', 'svc-cpl', 'svc-ntf', 'svc-rpt', 'svc-prm', 'svc-cht', 'svc-rec']
 const SPEC_EXT = /\.(ya?ml|json)$/i
 
 const source = process.argv[2] || process.env.CONTRACTS_SOURCE || DEFAULT_SOURCE

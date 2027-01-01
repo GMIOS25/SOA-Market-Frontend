@@ -3,6 +3,40 @@
  * Source: ../SOA-Market-Backend/contracts/openapi/svc-rev
  */
 export interface paths {
+    "/v1/admin/questions/moderation-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng chờ kiểm duyệt hỏi đáp sản phẩm */
+        get: operations["admin-questions-moderation-queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/questions/{id}/moderate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm duyệt câu hỏi sản phẩm (PUBLISH/HIDE) */
+        post: operations["admin-questions-moderate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reviews/moderation-queue": {
         parameters: {
             query?: never;
@@ -43,6 +77,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/{id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách hỏi đáp công khai của sản phẩm */
+        get: operations["product-questions-list"];
+        put?: never;
+        /** Người mua đặt câu hỏi về sản phẩm */
+        post: operations["product-questions-create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products/{id}/reviews": {
         parameters: {
             query?: never;
@@ -54,6 +106,40 @@ export interface paths {
         get: operations["product-reviews-list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/questions/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trả lời câu hỏi sản phẩm */
+        post: operations["question-answers-create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/questions/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Báo cáo câu hỏi vi phạm */
+        post: operations["question-reports-create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -114,6 +200,23 @@ export interface paths {
          * @description Mỗi người 1 lần (409). Dưới ngưỡng N_REPORT_HIDE hoặc báo cáo của chủ gian hàng: vào hàng chờ nhưng vẫn hiển thị; đủ ngưỡng: tự ẩn chờ duyệt (OQ-10).
          */
         post: operations["review-report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/seller/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách câu hỏi thuộc gian hàng của nhà bán */
+        get: operations["seller-questions-list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -207,9 +310,40 @@ export interface components {
              */
             version: number;
         };
+        AnswerQuestionRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AnswerQuestionRequestBody.json
+             */
+            readonly $schema?: string;
+            content: string;
+        };
+        CreateQuestionRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CreateQuestionRequestBody.json
+             */
+            readonly $schema?: string;
+            content: string;
+        };
         FieldDetail: {
             field: string;
             reason: string;
+        };
+        ModerateQuestionRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ModerateQuestionRequestBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            decision: "PUBLISH" | "HIDE";
+            reason: string;
+            /** Format: int32 */
+            version: number;
         };
         ModerateRequestBody: {
             /**
@@ -297,6 +431,73 @@ export interface components {
             pagination: components["schemas"]["PaginationMeta"];
             summary: components["schemas"]["RatingSummaryDTO"];
         };
+        QuestionAnswerDTO: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/QuestionAnswerDTO.json
+             */
+            readonly $schema?: string;
+            /** Format: uuid */
+            answerId: string;
+            /** Format: uuid */
+            authorId: string;
+            authorName: string;
+            /** @enum {string} */
+            authorRole: "SELLER" | "BUYER" | "ADMINISTRATOR" | "CS";
+            content: string;
+            /** Format: date-time */
+            createdAt: string;
+            isOfficial: boolean;
+            /** Format: uuid */
+            questionId: string;
+        };
+        QuestionDTO: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/QuestionDTO.json
+             */
+            readonly $schema?: string;
+            answers: components["schemas"]["QuestionAnswerDTO"][] | null;
+            authorName: string;
+            /** Format: uuid */
+            buyerId: string;
+            content: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            questionId: string;
+            /** Format: uuid */
+            shopId: string;
+            /** @enum {string} */
+            status: "PUBLISHED" | "PENDING_MODERATION" | "HIDDEN";
+            /** Format: int32 */
+            version: number;
+        };
+        QuestionListResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/QuestionListResponseBody.json
+             */
+            readonly $schema?: string;
+            data: components["schemas"]["QuestionDTO"][] | null;
+            pagination: components["schemas"]["PaginationMeta"];
+        };
+        QuestionReportResponseBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/QuestionReportResponseBody.json
+             */
+            readonly $schema?: string;
+            /** Format: uuid */
+            questionId: string;
+            reported: boolean;
+        };
         RatingSummaryDTO: {
             /** Format: double */
             avgStars: number;
@@ -337,6 +538,15 @@ export interface components {
             reporterRole: string;
             /** @enum {string} */
             status: "OPEN" | "DISMISSED" | "ACTIONED";
+        };
+        ReportQuestionRequestBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ReportQuestionRequestBody.json
+             */
+            readonly $schema?: string;
+            reason: string;
         };
         ReportRequestBody: {
             /**
@@ -420,6 +630,74 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "admin-questions-moderation-queue": {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionListResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "admin-questions-moderate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID câu hỏi */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerateQuestionRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
     "admin-review-moderation-queue": {
         parameters: {
             query?: {
@@ -487,6 +765,77 @@ export interface operations {
             };
         };
     };
+    "product-questions-list": {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                /** @description UUID sản phẩm */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionListResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "product-questions-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID sản phẩm */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateQuestionRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
     "product-reviews-list": {
         parameters: {
             query?: {
@@ -512,6 +861,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductReviewsDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "question-answers-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID câu hỏi */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerQuestionRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionAnswerDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "question-reports-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID câu hỏi */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportQuestionRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionReportResponseBody"];
                 };
             };
             /** @description Error */
@@ -629,6 +1050,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportResultDTO"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "seller-questions-list": {
+        parameters: {
+            query?: {
+                answered?: "true" | "false";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionListResponseBody"];
                 };
             };
             /** @description Error */

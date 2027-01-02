@@ -26,6 +26,18 @@ function SessionWatcher() {
   }, [location])
 
   useEffect(() => {
+    const current = getAuthSession()
+    if (
+      current.accessToken &&
+      current.mfaSetupRequired &&
+      location.pathname !== '/account/security' &&
+      location.pathname !== '/login'
+    ) {
+      void navigate('/account/security?setup=required', { replace: true })
+    }
+  }, [location.pathname, navigate])
+
+  useEffect(() => {
     let previous = getAuthSession()
     return subscribeAuthSession(() => {
       const next = getAuthSession()
@@ -35,6 +47,15 @@ function SessionWatcher() {
       previous = next
       if (lockedOut && locationRef.current.pathname !== '/login') {
         void navigate(loginPathFor(locationRef.current), { replace: true })
+        return
+      }
+      if (
+        next.accessToken &&
+        next.mfaSetupRequired &&
+        locationRef.current.pathname !== '/account/security' &&
+        locationRef.current.pathname !== '/login'
+      ) {
+        void navigate('/account/security?setup=required', { replace: true })
       }
     })
   }, [navigate])

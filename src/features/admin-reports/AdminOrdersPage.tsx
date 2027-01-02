@@ -104,7 +104,7 @@ export function AdminOrdersPage() {
         columns: [
           { header: 'Mã đơn', value: (o) => o.orderCode },
           { header: 'Order ID', value: (o) => o.orderId },
-          { header: 'Người mua', value: (o) => o.buyerName || o.buyerEmail || 'Người dùng đã xóa' },
+          { header: 'Người mua', value: (o) => o.buyerName || 'Người dùng đã xóa' },
           { header: 'Email người mua', value: (o) => o.buyerEmail ?? '' },
           { header: 'Trạng thái', value: (o) => o.status },
           { header: 'Tổng tiền (VND)', value: (o) => o.grandTotal },

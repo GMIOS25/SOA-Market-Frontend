@@ -9,6 +9,7 @@ type ReviewCardProps = {
   stars: number
   content?: string
   createdAt: string
+  buyerDisplayName?: string
   imageUrls?: string[] | null
   reply?: ReplyDTO
   /** Badge trạng thái / thông tin phụ cạnh ngày (VD trang kiểm duyệt). */
@@ -20,7 +21,7 @@ type ReviewCardProps = {
 }
 
 /** Hiển thị 1 đánh giá: sao, ngày, nội dung, ảnh thực tế, phản hồi của nhà bán (FR-REV-002/003). Không lộ danh tính người mua (NĐ 13/2023). */
-export function ReviewCard({ stars, content, createdAt, imageUrls, reply, meta, actions, children }: ReviewCardProps) {
+export function ReviewCard({ stars, content, createdAt, buyerDisplayName, imageUrls, reply, meta, actions, children }: ReviewCardProps) {
   const { t } = useTranslation('reviews')
   const images = (imageUrls ?? []).map(reviewImageUrl).filter((url): url is string => Boolean(url))
 
@@ -29,6 +30,9 @@ export function ReviewCard({ stars, content, createdAt, imageUrls, reply, meta, 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <ReviewStars stars={stars} />
+          {buyerDisplayName && (
+            <span className="text-xs font-medium text-foreground">{buyerDisplayName}</span>
+          )}
           <time dateTime={createdAt} className="text-xs text-muted-foreground tabular-nums">
             {formatDateTime(createdAt)}
           </time>

@@ -396,6 +396,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/users/me/2fa/stepup/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi mã Email OTP phục vụ xác thực bước tăng cường (step-up 2FA) */
+        post: operations["users-2fa-stepup-send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/users/me/addresses": {
         parameters: {
             query?: never;
@@ -952,6 +969,18 @@ export interface components {
             newPassword: string;
             token: string;
         };
+        StepUp2FASendResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/StepUp2FASendResult.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            expiresInSeconds: number;
+            maskedEmail: string;
+            message: string;
+        };
         TwoFABackupCodesResult: {
             /**
              * Format: uri
@@ -1029,11 +1058,15 @@ export interface components {
              * @example https://example.com/schemas/TwoFASetupRequestBody.json
              */
             readonly $schema?: string;
+            /** @description Mật khẩu hiện tại (bắt buộc khi tài khoản đã bật 2FA) */
+            currentPassword?: string;
             /**
              * @description Phương thức 2FA muốn thiết lập (mặc định TOTP)
              * @enum {string}
              */
             method?: "TOTP" | "EMAIL_OTP";
+            /** @description Mã xác thực 2FA hiện tại (bắt buộc khi tài khoản đã bật 2FA) */
+            mfaCode?: string;
         };
         TwoFASetupResult: {
             /**
@@ -1971,6 +2004,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TwoFAStatusResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-2fa-stepup-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUp2FASendResult"];
                 };
             };
             /** @description Error */

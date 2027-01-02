@@ -115,7 +115,7 @@ export function ComplaintTimeline({ detail }: ComplaintTimelineProps) {
                   </div>
                   {entry.reason && <p className="text-xs text-muted-foreground">{entry.reason}</p>}
                   <p className="font-mono text-[11px] text-muted-foreground">
-                    {t('timeline.actorLabel', { actor: entry.actor })}
+                    {t('timeline.actorLabel', { actor: entry.actor || 'Người dùng đã xóa' })}
                   </p>
                 </li>
               )

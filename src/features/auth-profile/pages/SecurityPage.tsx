@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Download, KeyRound, Mail, RefreshCw, ShieldAlert, ShieldCheck, ShieldOff } from 'lucide-react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { postLoginPathFor } from '@/app/redirects'
+import { ServiceFallbackBanner } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
 import { AuthAccountShell } from '../components/AuthAccountShell'
 import { LocalQrCode } from '../components/LocalQrCode'
+import { StepUpEmailOtpButton } from '../components/StepUpEmailOtpButton'
 import {
   AuthApiError,
   apiConfirm2FA,
@@ -36,9 +39,16 @@ type ActiveSetup = {
 
 export function SecurityPage() {
   const queryClient = useQueryClient()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const session = useAuthSession()
   const setupParamRequired = searchParams.get('setup') === 'required'
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   const statusQuery = useQuery({
     queryKey: ['auth', '2fa-status'],
@@ -49,21 +59,28 @@ export function SecurityPage() {
   const [activeSetup, setActiveSetup] = useState<ActiveSetup | null>(null)
   const [verifyCode, setVerifyCode] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
+  const [completedMandatorySetup, setCompletedMandatorySetup] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [copiedSecret, setCopiedSecret] = useState(false)
 
   const [backupCodesModal, setBackupCodesModal] = useState<string[] | null>(null)
   const [copiedAllCodes, setCopiedAllCodes] = useState(false)
 
-  const [stepUpDialog, setStepUpDialog] = useState<'disable' | 'regenerate' | null>(null)
+  const [stepUpDialog, setStepUpDialog] = useState<'disable' | 'regenerate' | 'resetup-TOTP' | 'resetup-EMAIL_OTP' | null>(null)
   const [stepUpPassword, setStepUpPassword] = useState('')
   const [stepUpMfaCode, setStepUpMfaCode] = useState('')
   const [stepUpErr, setStepUpErr] = useState<string | null>(null)
   const [showStepUpPassword, setShowStepUpPassword] = useState(false)
 
   const setupMutation = useMutation({
-    mutationFn: (method: 'TOTP' | 'EMAIL_OTP') => apiSetup2FA({ method }),
+    mutationFn: (vars: { method: 'TOTP' | 'EMAIL_OTP'; currentPassword?: string; mfaCode?: string }) =>
+      apiSetup2FA(vars),
     onSuccess: (res) => {
+      setStepUpDialog(null)
+      setStepUpPassword('')
+      setStepUpMfaCode('')
+      setStepUpErr(null)
+      setShowStepUpPassword(false)
       setErrorMsg(null)
       setNotice(null)
       setVerifyCode('')
@@ -76,7 +93,15 @@ export function SecurityPage() {
       })
     },
     onError: (err) => {
-      setErrorMsg(err instanceof AuthApiError ? err.parsed.message : 'Không thể khởi tạo thiết lập 2FA.')
+      const msg = err instanceof AuthApiError ? err.parsed.message : 'Không thể khởi tạo thiết lập 2FA.'
+      if (stepUpDialog === 'resetup-TOTP' || stepUpDialog === 'resetup-EMAIL_OTP') {
+        setStepUpErr(msg)
+      } else {
+        setErrorMsg(msg)
+      }
+    },
+    onSettled: () => {
+      setShowStepUpPassword(false)
     },
   })
 
@@ -88,6 +113,7 @@ export function SecurityPage() {
         code: verifyCode.trim(),
       }),
     onSuccess: (res) => {
+      const wasMandatoryFlow = setupParamRequired || session.mfaSetupRequired
       setErrorMsg(null)
       setActiveSetup(null)
       setVerifyCode('')
@@ -100,6 +126,10 @@ export function SecurityPage() {
         })
       } else {
         setMfaSetupRequired(false)
+      }
+      if (wasMandatoryFlow) {
+        setCompletedMandatorySetup(true)
+        setSearchParams({}, { replace: true })
       }
       setBackupCodesModal(res.backupCodes ?? [])
       setNotice('Đã kích hoạt xác thực 2 bước (2FA). Vui lòng lưu lại mã dự phòng ngay.')
@@ -129,6 +159,9 @@ export function SecurityPage() {
     onError: (err) => {
       setStepUpErr(err instanceof AuthApiError ? err.parsed.message : 'Không thể tắt 2FA.')
     },
+    onSettled: () => {
+      setShowStepUpPassword(false)
+    },
   })
 
   const regenMutation = useMutation({
@@ -149,6 +182,9 @@ export function SecurityPage() {
     onError: (err) => {
       setStepUpErr(err instanceof AuthApiError ? err.parsed.message : 'Không thể tạo lại mã dự phòng.')
     },
+    onSettled: () => {
+      setShowStepUpPassword(false)
+    },
   })
 
   const status = statusQuery.data
@@ -158,12 +194,14 @@ export function SecurityPage() {
     try {
       await navigator.clipboard.writeText(text)
       onDone()
-      window.setTimeout(() => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => {
         setCopiedSecret(false)
         setCopiedAllCodes(false)
+        copyTimerRef.current = null
       }, 2000)
     } catch {
-      // clipboard unavailable in some headless environments
+      setErrorMsg('Không thể sao chép vào bộ nhớ tạm. Vui lòng bôi đen và sao chép thủ công.')
     }
   }
 
@@ -185,13 +223,23 @@ export function SecurityPage() {
     URL.revokeObjectURL(url)
   }
 
-  const openStepUp = (kind: 'disable' | 'regenerate') => {
+  const openStepUp = (kind: 'disable' | 'regenerate' | 'resetup-TOTP' | 'resetup-EMAIL_OTP') => {
     setStepUpPassword('')
     setStepUpMfaCode('')
     setStepUpErr(null)
     setShowStepUpPassword(false)
     setStepUpDialog(kind)
   }
+
+  const handleChooseMethod = (method: 'TOTP' | 'EMAIL_OTP') => {
+    if (status?.enabled) {
+      openStepUp(method === 'EMAIL_OTP' ? 'resetup-EMAIL_OTP' : 'resetup-TOTP')
+      return
+    }
+    setupMutation.mutate({ method })
+  }
+
+  const isResetupDialog = stepUpDialog === 'resetup-TOTP' || stepUpDialog === 'resetup-EMAIL_OTP'
 
   return (
     <AuthAccountShell
@@ -216,9 +264,14 @@ export function SecurityPage() {
       {notice && (
         <div
           role="status"
-          className="mb-4 rounded-lg border border-status-success-border bg-status-success px-4 py-3 text-sm text-status-success-foreground"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-success-border bg-status-success px-4 py-3 text-sm text-status-success-foreground"
         >
-          {notice}
+          <span>{notice}</span>
+          {completedMandatorySetup && (
+            <Button asChild size="sm" variant="outline">
+              <Link to={postLoginPathFor(session.user, null)}>Tiếp tục vào hệ thống</Link>
+            </Button>
+          )}
         </div>
       )}
 
@@ -236,6 +289,12 @@ export function SecurityPage() {
           <Skeleton className="h-32 w-full rounded-lg" />
           <Skeleton className="h-48 w-full rounded-lg" />
         </div>
+      ) : statusQuery.isError && !statusQuery.data ? (
+        <ServiceFallbackBanner
+          message="Không thể tải trạng thái bảo mật 2FA lúc này."
+          onRetry={() => void statusQuery.refetch()}
+          isRetrying={statusQuery.isFetching}
+        />
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="soa-surface p-5 sm:p-6">
@@ -269,8 +328,14 @@ export function SecurityPage() {
             <dl className="mt-4 space-y-2.5 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-muted-foreground">Chính sách vai trò</dt>
-                <dd className="font-medium">
-                  {status?.mandatory ? 'Bắt buộc (PRM-22)' : 'Tùy chọn'}
+                <dd>
+                  {status?.mandatory ? (
+                    <span className="rounded-full border border-status-warning-border bg-status-warning px-2.5 py-0.5 text-xs font-medium text-status-warning-foreground">
+                      Bắt buộc (PRM-22)
+                    </span>
+                  ) : (
+                    <span className="font-medium">Tùy chọn</span>
+                  )}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -321,7 +386,7 @@ export function SecurityPage() {
                 <button
                   type="button"
                   disabled={setupMutation.isPending}
-                  onClick={() => setupMutation.mutate('TOTP')}
+                  onClick={() => handleChooseMethod('TOTP')}
                   className="flex w-full items-start gap-3 rounded-lg border border-border bg-background p-4 text-left transition-colors hover:border-primary/60 hover:bg-muted/40 disabled:opacity-60"
                 >
                   <KeyRound className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
@@ -336,7 +401,7 @@ export function SecurityPage() {
                 <button
                   type="button"
                   disabled={setupMutation.isPending}
-                  onClick={() => setupMutation.mutate('EMAIL_OTP')}
+                  onClick={() => handleChooseMethod('EMAIL_OTP')}
                   className="flex w-full items-start gap-3 rounded-lg border border-border bg-background p-4 text-left transition-colors hover:border-primary/60 hover:bg-muted/40 disabled:opacity-60"
                 >
                   <Mail className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
@@ -485,22 +550,31 @@ export function SecurityPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Step-up Dialog for Disable / Regenerate */}
+      {/* Step-up Dialog for Disable / Regenerate / Re-setup */}
       <Dialog
         open={stepUpDialog !== null}
         onOpenChange={(open) => {
-          if (!open) setStepUpDialog(null)
+          if (!open) {
+            setStepUpDialog(null)
+            setShowStepUpPassword(false)
+          }
         }}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {stepUpDialog === 'disable' ? 'Tắt xác thực 2 bước (2FA)' : 'Tạo lại bộ mã dự phòng 2FA'}
+              {stepUpDialog === 'disable'
+                ? 'Tắt xác thực 2 bước (2FA)'
+                : isResetupDialog
+                  ? 'Xác minh để thiết lập lại 2FA'
+                  : 'Tạo lại bộ mã dự phòng 2FA'}
             </DialogTitle>
             <DialogDescription>
               {stepUpDialog === 'disable'
                 ? 'Vui lòng nhập mật khẩu hiện tại và mã 2FA (hoặc mã dự phòng) để xác nhận tắt bảo vệ.'
-                : 'Bộ 10 mã dự phòng cũ sẽ bị vô hiệu hóa ngay khi tạo bộ mã mới.'}
+                : isResetupDialog
+                  ? 'Vui lòng xác minh mật khẩu hiện tại và mã 2FA đang hoạt động trước khi thay đổi phương thức bảo vệ.'
+                  : 'Bộ 10 mã dự phòng cũ sẽ bị vô hiệu hóa ngay khi tạo bộ mã mới.'}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -509,6 +583,12 @@ export function SecurityPage() {
               setStepUpErr(null)
               if (stepUpDialog === 'disable') {
                 disableMutation.mutate()
+              } else if (isResetupDialog) {
+                setupMutation.mutate({
+                  method: stepUpDialog === 'resetup-EMAIL_OTP' ? 'EMAIL_OTP' : 'TOTP',
+                  currentPassword: stepUpPassword,
+                  mfaCode: stepUpMfaCode.trim(),
+                })
               } else {
                 regenMutation.mutate()
               }
@@ -542,6 +622,9 @@ export function SecurityPage() {
                 placeholder="123456 hoặc XXXX-XXXX"
                 className="soa-input mt-1.5 font-mono"
               />
+              {status?.primaryMethod === 'EMAIL_OTP' && (
+                <StepUpEmailOtpButton className="mt-2" />
+              )}
             </div>
             {stepUpErr && (
               <p role="alert" className="rounded-md border border-status-danger-border bg-status-danger px-3 py-2 text-xs text-status-danger-foreground">
@@ -549,7 +632,14 @@ export function SecurityPage() {
               </p>
             )}
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setStepUpDialog(null)}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setStepUpDialog(null)
+                  setShowStepUpPassword(false)
+                }}
+              >
                 Hủy
               </Button>
               <Button
@@ -559,10 +649,15 @@ export function SecurityPage() {
                   !stepUpPassword ||
                   stepUpMfaCode.trim().length < 6 ||
                   disableMutation.isPending ||
-                  regenMutation.isPending
+                  regenMutation.isPending ||
+                  setupMutation.isPending
                 }
               >
-                {stepUpDialog === 'disable' ? 'Xác nhận tắt 2FA' : 'Tạo lại mã'}
+                {stepUpDialog === 'disable'
+                  ? 'Xác nhận tắt 2FA'
+                  : isResetupDialog
+                    ? 'Tiếp tục thiết lập'
+                    : 'Tạo lại mã'}
               </Button>
             </DialogFooter>
           </form>

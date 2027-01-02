@@ -164,7 +164,11 @@ describe('Phase 1 — Email Change, Password Step-up, Account Deletion & Recover
         if (mode === 'blocked') {
           return jsonRes({
             eligible: false,
-            blockers: [{ code: 'OPEN_BUYER_ORDERS', message: 'Còn 2 đơn hàng chưa hoàn tất', count: 2, actionUrl: '/account/orders' }],
+            blockers: [
+              { code: 'OPEN_BUYER_ORDERS', message: 'Còn 2 đơn hàng chưa hoàn tất.', count: 2, actionUrl: '/account/orders' },
+              { code: 'PENDING_SELLER_APPLICATION', message: 'Bạn đang có hồ sơ đăng ký người bán chờ duyệt.', count: 1, actionUrl: '/seller-onboarding' },
+              { code: 'UNSETTLED_PAYABLES', message: 'Còn 1 khoản đối soát chưa tất toán.', count: 1, actionUrl: '/seller' },
+            ],
             graceDays: 14,
             checkedAt: '2026-12-30T13:00:00Z',
             hasShop: false,
@@ -200,20 +204,94 @@ describe('Phase 1 — Email Change, Password Step-up, Account Deletion & Recover
     mode = 'blocked'
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
     await screen.findByText(/Còn 2 đơn hàng chưa hoàn tất/i)
-    expect(screen.getByRole('link', { name: 'Xử lý ngay' }).getAttribute('href')).toBe('/account/orders')
+    const links = screen.getAllByRole('link', { name: 'Xử lý ngay' }).map((l) => l.getAttribute('href'))
+    expect(links).toEqual(['/account/orders', '/seller-onboarding', '/seller'])
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Đóng' })[0]!)
     mode = 'eligible'
     fireEvent.click(screen.getByRole('button', { name: 'Yêu cầu xóa tài khoản' }))
 
     await screen.findByPlaceholderText('XOA TAI KHOAN')
+    expect(screen.getByText(/Dữ liệu sẽ bị xóa \(NĐ 13\/2023\/NĐ-CP\)/i)).toBeTruthy()
+    expect(screen.getByText(/Dữ liệu giữ ẩn danh theo pháp luật/i)).toBeTruthy()
+
+    const submitBtn = screen.getByRole('button', { name: 'Xác nhận yêu cầu xóa' }) as HTMLButtonElement
     fireEvent.change(screen.getByLabelText('Mật khẩu hiện tại', { selector: '#del-password' }), {
       target: { value: 'SecretPass123' },
     })
+    for (const wrongPhrase of ['xoa tai khoan', 'XÓA TÀI KHOẢN', 'DELETE']) {
+      fireEvent.change(screen.getByPlaceholderText('XOA TAI KHOAN'), { target: { value: wrongPhrase } })
+      expect(submitBtn.disabled).toBe(true)
+    }
+
     fireEvent.change(screen.getByPlaceholderText('XOA TAI KHOAN'), { target: { value: 'XOA TAI KHOAN' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận yêu cầu xóa' }))
+    expect(submitBtn.disabled).toBe(false)
+    fireEvent.click(submitBtn)
 
     await screen.findByText('Login Deletion')
+    expect(getAuthSession().accessToken).toBeNull()
+  })
+
+  it('supports EMAIL_OTP step-up send and clears session after password change', async () => {
+    seedSession(true)
+    let sentStepUp = false
+    fetchMock.mockImplementation(async (input) => {
+      const url = reqUrl(input)
+      const method = typeof input === 'string' || input instanceof URL ? 'GET' : input.method
+      if (url.endsWith('/v1/users/me') && method === 'GET') {
+        return jsonRes({
+          userId: 'u-1',
+          email: 'old@soa.vn',
+          fullName: 'Người Dùng',
+          phone: '0901234567',
+          status: 'ACTIVE',
+          roles: ['BUYER'],
+          mfaEnabled: true,
+          mfaMethod: 'EMAIL_OTP',
+          createdAt: '2026-01-01T00:00:00Z',
+        })
+      }
+      if (url.endsWith('/v1/users/me/2fa/stepup/send') && method === 'POST') {
+        sentStepUp = true
+        return jsonRes({
+          message: 'Đã gửi mã xác thực 2FA qua email của bạn.',
+          maskedEmail: 'ol***@soa.vn',
+          expiresInSeconds: 300,
+        })
+      }
+      if (url.endsWith('/v1/users/me/password') && method === 'PUT') {
+        return jsonRes({ message: 'Đổi mật khẩu thành công.' })
+      }
+      return jsonRes({}, 404)
+    })
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/account/profile" element={<ProfilePage />} />
+        <Route path="/login" element={<div>Login PasswordChanged</div>} />
+      </Routes>,
+      ['/account/profile'],
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Gửi mã OTP qua email' }))
+    await screen.findByText('Đã gửi mã OTP tới ol***@soa.vn.')
+    expect(sentStepUp).toBe(true)
+
+    fireEvent.change(screen.getByLabelText('Mật khẩu hiện tại', { selector: '#pw-current' }), {
+      target: { value: 'OldPass123' },
+    })
+    fireEvent.change(screen.getByLabelText('Mật khẩu mới', { selector: '#pw-new' }), {
+      target: { value: 'NewPass456' },
+    })
+    fireEvent.change(screen.getByLabelText('Xác nhận mật khẩu mới', { selector: '#pw-confirm' }), {
+      target: { value: 'NewPass456' },
+    })
+    fireEvent.change(screen.getByLabelText('Mã xác thực 2FA hoặc mã dự phòng'), {
+      target: { value: '123456' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Đổi mật khẩu/i }))
+
+    await screen.findByText('Login PasswordChanged')
     expect(getAuthSession().accessToken).toBeNull()
   })
 

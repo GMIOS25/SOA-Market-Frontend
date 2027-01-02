@@ -594,24 +594,32 @@ export function SellerOrderDetailPage({ onOpenLabel }: SellerOrderDetailPageProp
                 </section>
               )}
 
-              <DisclosurePanel title={t('detail.deliveryAddress.title')} summary={detail.deliveryAddress.contactName} icon={<MapPin />}>
+              <DisclosurePanel
+                title={t('detail.deliveryAddress.title')}
+                summary={detail.deliveryAddress?.contactName || 'Người dùng đã xóa'}
+                icon={<MapPin />}
+              >
                 <dl className="space-y-2 text-sm">
                   <div>
                     <dt className="text-xs text-muted-foreground">{t('detail.deliveryAddress.recipient')}</dt>
-                    <dd className="font-medium text-foreground">{detail.deliveryAddress.contactName}</dd>
+                    <dd className="font-medium text-foreground">
+                      {detail.deliveryAddress?.contactName || 'Người dùng đã xóa'}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">{t('detail.deliveryAddress.phone')}</dt>
-                    <dd className="font-mono text-xs text-foreground">{detail.deliveryAddress.phone}</dd>
+                    <dd className="font-mono text-xs text-foreground">
+                      {detail.deliveryAddress?.phone || '—'}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">{t('detail.deliveryAddress.address')}</dt>
                     <dd className="text-xs leading-relaxed text-muted-foreground">
                       {[
-                        detail.deliveryAddress.line,
-                        detail.deliveryAddress.ward,
-                        detail.deliveryAddress.district,
-                        detail.deliveryAddress.province,
+                        detail.deliveryAddress?.line,
+                        detail.deliveryAddress?.ward,
+                        detail.deliveryAddress?.district,
+                        detail.deliveryAddress?.province,
                       ]
                         .filter(Boolean)
                         .join(', ')}

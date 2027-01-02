@@ -91,7 +91,8 @@ export function AdminOrderDetailSheet({ orderId, onOpenChange }: AdminOrderDetai
                   <CopyableId value={detail.buyerId} display={detail.buyerId.slice(0, 8) + '…'} label="Buyer ID" />
                   {detail.deliveryAddress && (
                     <p className="pt-1 text-xs text-muted-foreground">
-                      {detail.deliveryAddress.contactName} · {detail.deliveryAddress.phone}
+                      {detail.deliveryAddress.contactName || 'Người dùng đã xóa'}
+                      {detail.deliveryAddress.phone ? ` · ${detail.deliveryAddress.phone}` : ''}
                       <br />
                       {[
                         detail.deliveryAddress.line,
@@ -257,7 +258,7 @@ export function AdminOrderDetailSheet({ orderId, onOpenChange }: AdminOrderDetai
                           <span className="text-muted-foreground tabular-nums">{formatDateTime(entry.at)}</span>
                         </div>
                         <p className="text-muted-foreground">
-                          {entry.actor}
+                          {entry.actor || 'Người dùng đã xóa'}
                           {entry.note ? ` · ${entry.note}` : ''}
                         </p>
                       </li>

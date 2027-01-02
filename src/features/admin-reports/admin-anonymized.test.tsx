@@ -20,6 +20,9 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { clearAuthSession, setAuthSession } from '@/lib/auth/session'
 import i18n from '@/lib/i18n'
 import { AdminUsersPage } from '@/features/auth-profile/pages/AdminUsersPage'
+import { ShippingLabelDialog } from '@/features/cart-checkout-order/components/ShippingLabelDialog'
+import { ComplaintDossierColumn } from '@/features/complaints/components/ComplaintDossierColumn'
+import { ReviewCard } from '@/features/reviews/components/ReviewCard'
 import { AdminAuditLogsPage } from './AdminAuditLogsPage'
 import { AdminOrdersPage } from './AdminOrdersPage'
 
@@ -148,5 +151,51 @@ describe('Phase 1 — Admin Anonymized & Pending Deletion Display', () => {
 
     renderPage(<AdminAuditLogsPage />)
     expect((await screen.findAllByText('Người dùng đã xóa')).length).toBeGreaterThan(0)
+  })
+
+  it('renders anonymized buyerDisplayName on ReviewCard, ComplaintDossierColumn, and null-safe ShippingLabelDialog', () => {
+    renderPage(
+      <>
+        <ReviewCard
+          stars={5}
+          content="Rất tốt"
+          createdAt="2026-12-30T10:00:00Z"
+          buyerDisplayName="Người dùng đã xóa"
+        />
+        <ComplaintDossierColumn
+          complaint={{
+            complaintId: 'c-1',
+            complaintCode: 'CPL-001',
+            sellerOrderId: 'so-1',
+            orderId: 'o-1',
+            buyerId: 'b-1',
+            buyerDisplayName: 'Người dùng đã xóa',
+            shopId: 's-1',
+            type: 'DAMAGED',
+            requestedResolution: 'FULL_REFUND',
+            description: 'Hư hỏng khi vận chuyển',
+            status: 'ESCALATED',
+            priority: 1,
+            unverifiedFlag: false,
+            returnReceivedConfirmed: false,
+            version: 1,
+            createdAt: '2026-12-30T10:00:00Z',
+            updatedAt: '2026-12-30T10:00:00Z',
+          }}
+          relatedComplaints={[]}
+          isRefetching={false}
+          onRetryDossier={() => {}}
+        />
+        <ShippingLabelDialog
+          open={true}
+          onOpenChange={() => {}}
+          label={null}
+          sellerOrderCode="SO-ANON-1"
+          deliveryAddress={null}
+        />
+      </>,
+    )
+
+    expect(screen.getAllByText('Người dùng đã xóa').length).toBeGreaterThanOrEqual(3)
   })
 })

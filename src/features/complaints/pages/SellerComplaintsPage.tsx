@@ -257,6 +257,9 @@ export function SellerComplaintsPage() {
                             display={cpl.complaintCode}
                             label={t('common.complaintCodeLabel')}
                           />
+                          {cpl.buyerDisplayName && (
+                            <p className="text-xs font-medium text-foreground">{cpl.buyerDisplayName}</p>
+                          )}
                           <p className="text-xs text-muted-foreground tabular-nums">
                             {formatDateTime(cpl.createdAt)}
                           </p>
@@ -338,6 +341,9 @@ export function SellerComplaintsPage() {
                         display={cpl.complaintCode}
                         label={t('common.complaintCodeLabel')}
                       />
+                      {cpl.buyerDisplayName && (
+                        <p className="text-xs font-medium text-foreground">{cpl.buyerDisplayName}</p>
+                      )}
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {formatDateTime(cpl.createdAt)}
                       </p>

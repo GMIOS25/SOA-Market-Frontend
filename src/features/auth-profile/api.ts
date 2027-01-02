@@ -165,6 +165,10 @@ export async function apiSetup2FA(body: SvcIdn.components['schemas']['TwoFASetup
   return unwrap(await idnClient.POST('/v1/users/me/2fa/setup', { body }))
 }
 
+export async function apiSendStepUp2FAOTP() {
+  return unwrap(await idnClient.POST('/v1/users/me/2fa/stepup/send'))
+}
+
 export async function apiConfirm2FA(body: SvcIdn.components['schemas']['TwoFAConfirmRequestBody']) {
   return unwrap(await idnClient.POST('/v1/users/me/2fa/confirm', { body }))
 }

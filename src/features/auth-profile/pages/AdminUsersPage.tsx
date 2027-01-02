@@ -135,7 +135,7 @@ export function AdminUsersPage() {
           }),
         columns: [
           { header: 'User ID', value: (u) => u.userId },
-          { header: 'Họ tên', value: (u) => u.fullName },
+          { header: 'Họ tên', value: (u) => u.fullName || 'Người dùng đã xóa' },
           { header: 'Email', value: (u) => u.email },
           { header: 'SĐT', value: (u) => u.phone },
           { header: 'Vai trò', value: (u) => (u.roles ?? []).join('; ') },
@@ -330,7 +330,13 @@ export function AdminUsersPage() {
                     <td className="px-3 py-3">
                       <p className="font-medium text-foreground">{u.fullName || 'Người dùng đã xóa'}</p>
                       <p className="text-xs text-muted-foreground">
-                        {u.email} • <span className="font-mono">{u.phone}</span>
+                        {u.email}
+                        {u.phone ? (
+                          <>
+                            {' • '}
+                            <span className="font-mono">{u.phone}</span>
+                          </>
+                        ) : null}
                       </p>
                     </td>
                     <td className="px-3 py-3">

@@ -380,6 +380,12 @@ export function SellerComplaintDetailPage() {
                   {t('detail.summaryTitle')}
                 </h2>
                 <dl className="space-y-2 text-sm">
+                  {complaint.buyerDisplayName && (
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted-foreground">Người mua</dt>
+                      <dd className="font-medium text-foreground">{complaint.buyerDisplayName}</dd>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-muted-foreground">{t('detail.typeLabel')}</dt>
                     <dd className="font-medium text-foreground">

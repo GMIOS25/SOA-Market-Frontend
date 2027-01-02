@@ -23,20 +23,20 @@ import { useNotificationActions } from './useNotificationActions'
 /** Chuông trên Topbar của cả Người mua và Nhà bán/Quản trị: badge số chưa đọc + dropdown xem nhanh (T3-10). */
 export function NotificationBell() {
   const { t } = useTranslation('notifications')
-  const { accessToken } = useAuthSession()
+  const { accessToken, mfaSetupRequired } = useAuthSession()
   const [open, setOpen] = useState(false)
   const actions = useNotificationActions()
 
   const unreadQuery = useQuery({
     queryKey: notificationKeys.unreadCount,
     queryFn: apiGetUnreadCount,
-    enabled: Boolean(accessToken),
+    enabled: Boolean(accessToken) && !mfaSetupRequired,
     refetchInterval: UNREAD_POLL_MS,
   })
   const latestQuery = useQuery({
     queryKey: notificationKeys.list({ page: 1, pageSize: QUICK_VIEW_COUNT }),
     queryFn: () => apiListNotifications({ page: 1, pageSize: QUICK_VIEW_COUNT }),
-    enabled: Boolean(accessToken) && open,
+    enabled: Boolean(accessToken) && !mfaSetupRequired && open,
   })
 
   const unread = unreadQuery.data ?? 0

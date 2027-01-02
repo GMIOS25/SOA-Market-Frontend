@@ -238,5 +238,107 @@ describe('Phase 1 — 2FA / MFA Security Flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tôi đã lưu mã' }))
     const disableBtn = await screen.findByRole('button', { name: 'Tắt 2FA' })
     expect((disableBtn as HTMLButtonElement).disabled).toBe(true)
+
+    // Re-setting up active 2FA must open step-up dialog instead of calling /setup directly.
+    fireEvent.click(screen.getByRole('button', { name: /Ứng dụng xác thực \(TOTP\)/i }))
+    await screen.findByText('Xác minh để thiết lập lại 2FA')
+  })
+
+  it('shows remaining attempts warning on invalid 2FA code and keeps cancel-deletion errors inside dialog', async () => {
+    let mode: 'mfa' | 'pending' = 'mfa'
+    fetchMock.mockImplementation(async (input) => {
+      const url = reqUrl(input)
+      if (url.endsWith('/v1/auth/login')) {
+        if (mode === 'mfa') {
+          return jsonRes({
+            accessToken: '',
+            refreshToken: '',
+            tokenType: '',
+            expiresIn: 0,
+            mfaRequired: true,
+            challengeToken: 'ch-warn',
+            mfaMethod: 'TOTP',
+          })
+        }
+        return jsonRes({
+          accessToken: '',
+          refreshToken: '',
+          tokenType: '',
+          expiresIn: 0,
+          pendingDeletion: true,
+          scheduledPurgeAt: '2027-01-13T10:00:00Z',
+          recoveryToken: 'rec-err',
+          user: {
+            userId: 'u-1',
+            email: 'del@soa.vn',
+            fullName: 'Del User',
+            phone: '0901234567',
+            status: 'PENDING_DELETION',
+            roles: ['BUYER'],
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        })
+      }
+      if (url.endsWith('/v1/auth/2fa/verify')) {
+        return jsonRes(
+          {
+            code: 'INVALID_MFA_CODE',
+            message: 'Mã xác thực 2FA không chính xác. Còn 4 lần thử.',
+            details: [{ field: 'remainingAttempts', reason: '4' }],
+          },
+          403,
+        )
+      }
+      if (url.endsWith('/v1/users/me/cancel-deletion')) {
+        return jsonRes({ code: 'DELETION_GRACE_EXPIRED', message: 'Thời gian ân hạn đã hết.' }, 409)
+      }
+      return jsonRes({}, 404)
+    })
+
+    renderWithProviders(<LoginPage />, ['/login'])
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'buyer@soa.vn' } })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'SecretPass123' } })
+    fireEvent.click(screen.getByRole('button', { name: /Đăng nhập/i }))
+
+    await screen.findByText('Xác thực 2 bước (2FA)')
+    fireEvent.change(screen.getByLabelText('Mã xác thực 2FA'), { target: { value: '000000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đăng nhập' }))
+    await screen.findByText(/lần thử trước khi phiên xác thực bị hủy/i)
+
+    cleanup()
+    mode = 'pending'
+    renderWithProviders(<LoginPage />, ['/login'])
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'del@soa.vn' } })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'SecretPass123' } })
+    fireEvent.click(screen.getByRole('button', { name: /Đăng nhập/i }))
+
+    await screen.findByText('Tài khoản đang chờ xóa')
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy yêu cầu xóa & khôi phục tài khoản' }))
+    const dialog = screen.getByRole('dialog')
+    await waitFor(() => {
+      expect(dialog.textContent).toContain('Thời gian ân hạn đã hết.')
+    })
+  })
+
+  it('shows ServiceFallbackBanner when 2FA status query fails instead of fake disabled state', async () => {
+    setAuthSession({
+      accessToken: 'jwt-err',
+      refreshToken: 'rt-err',
+      user: {
+        userId: 'u-1',
+        email: 'buyer@soa.vn',
+        fullName: 'Buyer',
+        phone: '0901234567',
+        status: 'ACTIVE',
+        roles: ['BUYER'],
+        mfaEnabled: false,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    })
+    fetchMock.mockImplementation(async () => jsonRes({ code: 'INTERNAL_ERROR', message: 'Boom' }, 503))
+
+    renderWithProviders(<SecurityPage />, ['/account/security'])
+    await screen.findByText('Không thể tải trạng thái bảo mật 2FA lúc này.')
+    expect(screen.queryByText('Chưa bật')).toBeNull()
   })
 })

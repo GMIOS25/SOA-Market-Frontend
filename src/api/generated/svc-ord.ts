@@ -1316,6 +1316,7 @@ export interface operations {
             };
             header?: never;
             path: {
+                /** @description UUID người dùng (userId) */
                 id: string;
             };
             cookie?: never;

@@ -53,7 +53,9 @@ export function LoginPage() {
   const verifiedSuccess = searchParams.get('verified') === '1'
   const resetSuccess = searchParams.get('reset') === '1'
   const emailChangedSuccess = searchParams.get('emailChanged') === '1'
+  const passwordChangedSuccess = searchParams.get('passwordChanged') === '1'
   const deletionRequestedSuccess = searchParams.get('deletionRequested') === '1'
+  const deletionCompletedSuccess = searchParams.get('deletionCompleted') === '1'
 
   const [bannerError, setBannerError] = useState<string | null>(null)
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null)
@@ -67,10 +69,12 @@ export function LoginPage() {
   const [verifying2FA, setVerifying2FA] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
   const [resending2FA, setResending2FA] = useState(false)
+  const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null)
 
   // Pending deletion recovery dialog state
   const [pendingDeletion, setPendingDeletion] = useState<PendingDeletionState | null>(null)
   const [cancellingDeletion, setCancellingDeletion] = useState(false)
+  const [cancelDeletionError, setCancelDeletionError] = useState<string | null>(null)
 
   useEffect(() => {
     if (resendCooldown <= 0) return
@@ -106,11 +110,15 @@ export function LoginPage() {
       setChallenge({ challengeToken: res.challengeToken, method })
       setMfaCode('')
       setUseBackupCode(false)
+      setRemainingAttempts(null)
       if (method === 'EMAIL_OTP') setResendCooldown(60)
       return
     }
     if (res.pendingDeletion && res.recoveryToken) {
       setChallenge(null)
+      setRemainingAttempts(null)
+      setResendCooldown(0)
+      setCancelDeletionError(null)
       setPendingDeletion({
         recoveryToken: res.recoveryToken,
         scheduledPurgeAt: res.scheduledPurgeAt,
@@ -178,8 +186,22 @@ export function LoginPage() {
       finishAuthResult(res)
     } catch (err) {
       if (err instanceof AuthApiError) {
-        if (err.parsed.code === 'MFA_CHALLENGE_LOCKED' || err.parsed.code === 'MFA_CHALLENGE_EXPIRED' || err.parsed.code === 'MFA_CHALLENGE_INVALID') {
+        if (
+          err.parsed.code === 'MFA_CHALLENGE_LOCKED' ||
+          err.parsed.code === 'MFA_CHALLENGE_INVALIDATED' ||
+          err.parsed.code === 'MFA_CHALLENGE_EXPIRED' ||
+          err.parsed.code === 'MFA_CHALLENGE_INVALID'
+        ) {
           setChallenge(null)
+          setResendCooldown(0)
+          setRemainingAttempts(null)
+          setBannerSuccess(null)
+        } else if (err.parsed.code === 'INVALID_MFA_CODE') {
+          const detail = err.parsed.details.find((d) => d.field === 'remainingAttempts')
+          const parsedLeft = detail ? Number.parseInt(detail.reason, 10) : Number.NaN
+          if (Number.isFinite(parsedLeft) && parsedLeft >= 0) {
+            setRemainingAttempts(parsedLeft)
+          }
         }
         setBannerError(err.parsed.message)
       } else {
@@ -213,13 +235,14 @@ export function LoginPage() {
   const handleCancelDeletion = async () => {
     if (!pendingDeletion) return
     setCancellingDeletion(true)
-    setBannerError(null)
+    setCancelDeletionError(null)
     try {
       await apiCancelDeletion(pendingDeletion.recoveryToken)
       setPendingDeletion(null)
+      setCancelDeletionError(null)
       setBannerSuccess('Đã hủy yêu cầu xóa và khôi phục tài khoản! Vui lòng đăng nhập lại.')
     } catch (err) {
-      setBannerError(
+      setCancelDeletionError(
         err instanceof AuthApiError
           ? err.parsed.message
           : 'Không thể hủy yêu cầu xóa tài khoản lúc này.',
@@ -275,9 +298,21 @@ export function LoginPage() {
           </div>
         )}
 
+        {passwordChangedSuccess && (
+          <div className="mt-4 rounded-md border border-status-success-border bg-status-success px-3 py-2 text-sm text-status-success-foreground">
+            Đổi mật khẩu thành công! Các phiên cũ đã bị thu hồi, vui lòng đăng nhập bằng mật khẩu mới.
+          </div>
+        )}
+
         {deletionRequestedSuccess && (
           <div className="mt-4 rounded-md border border-status-warning-border bg-status-warning px-3 py-2 text-sm text-status-warning-foreground">
             Tài khoản đã chuyển sang trạng thái chờ xóa. Bạn có thể đăng nhập lại trong thời gian ân hạn để khôi phục.
+          </div>
+        )}
+
+        {deletionCompletedSuccess && (
+          <div className="mt-4 rounded-md border border-status-info-border bg-status-info px-3 py-2 text-sm text-status-info-foreground">
+            Tài khoản đã được xóa và ẩn danh hóa vĩnh viễn theo Nghị định 13/2023/NĐ-CP.
           </div>
         )}
 
@@ -309,6 +344,15 @@ export function LoginPage() {
 
         {challenge ? (
           <form onSubmit={(e) => void onSubmit2FA(e)} className="mt-5 space-y-4" noValidate>
+            {remainingAttempts !== null && (
+              <div
+                role="status"
+                className="rounded-md border border-status-warning-border bg-status-warning px-3 py-2 text-xs font-medium text-status-warning-foreground"
+              >
+                Còn <strong>{remainingAttempts}</strong> lần thử trước khi phiên xác thực bị hủy.
+              </div>
+            )}
+
             <div>
               <label htmlFor="login-mfa-code" className="block text-sm font-medium text-foreground">
                 {useBackupCode ? 'Mã dự phòng' : 'Mã xác thực 2FA'}
@@ -318,8 +362,15 @@ export function LoginPage() {
                 type="text"
                 autoComplete="one-time-code"
                 inputMode={useBackupCode ? 'text' : 'numeric'}
+                maxLength={useBackupCode ? 16 : 6}
                 value={mfaCode}
-                onChange={(e) => setMfaCode(e.target.value)}
+                onChange={(e) =>
+                  setMfaCode(
+                    useBackupCode
+                      ? e.target.value
+                      : e.target.value.replace(/\D/g, '').slice(0, 6),
+                  )
+                }
                 placeholder={useBackupCode ? 'XXXX-XXXX' : '123456'}
                 className="soa-input mt-1.5 font-mono tracking-widest"
               />
@@ -329,7 +380,7 @@ export function LoginPage() {
               type="submit"
               variant="cta"
               size="cta"
-              disabled={verifying2FA || mfaCode.trim().length < 6}
+              disabled={verifying2FA || (useBackupCode ? mfaCode.trim().length < 6 : mfaCode.trim().length !== 6)}
               className="w-full"
             >
               {verifying2FA ? 'Đang xác minh...' : 'Xác nhận đăng nhập'}
@@ -367,6 +418,9 @@ export function LoginPage() {
               onClick={() => {
                 setChallenge(null)
                 setMfaCode('')
+                setResendCooldown(0)
+                setRemainingAttempts(null)
+                setBannerSuccess(null)
                 setBannerError(null)
               }}
             >
@@ -434,7 +488,10 @@ export function LoginPage() {
       <Dialog
         open={Boolean(pendingDeletion)}
         onOpenChange={(open) => {
-          if (!open) setPendingDeletion(null)
+          if (!open) {
+            setPendingDeletion(null)
+            setCancelDeletionError(null)
+          }
         }}
       >
         <DialogContent className="sm:max-w-md">
@@ -448,8 +505,23 @@ export function LoginPage() {
               . Bạn có muốn hủy yêu cầu xóa để khôi phục ngay không?
             </DialogDescription>
           </DialogHeader>
+          {cancelDeletionError && (
+            <p
+              role="alert"
+              className="rounded-md border border-status-danger-border bg-status-danger px-3 py-2 text-xs text-status-danger-foreground"
+            >
+              {cancelDeletionError}
+            </p>
+          )}
           <DialogFooter className="flex flex-wrap gap-2">
-            <Button type="button" variant="ghost" onClick={() => setPendingDeletion(null)}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setPendingDeletion(null)
+                setCancelDeletionError(null)
+              }}
+            >
               Để sau
             </Button>
             <Button

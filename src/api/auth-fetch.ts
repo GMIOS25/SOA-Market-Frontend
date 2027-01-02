@@ -21,6 +21,7 @@ type ApiErrorBody = Partial<SvcIdn.components['schemas']['APIError']>
 const REFRESH_PATH = '/v1/auth/token/refresh'
 const REFRESH_LOCK_NAME = 'soa-market.token-refresh'
 const DEFAULT_LOCK_MESSAGE = 'Tài khoản của bạn đã bị khóa bởi quản trị viên.'
+const TOKEN_REFRESHABLE_CODES = new Set(['TOKEN_EXPIRED', 'INVALID_TOKEN', 'UNAUTHORIZED'])
 
 /** Đường dẫn công khai của SVC-IDN: không gắn Bearer, không kích hoạt refresh khi trả 401 (sai mật khẩu ≠ hết phiên). */
 const PUBLIC_AUTH_PATHS = [
@@ -175,6 +176,8 @@ export async function authFetch(input: Request): Promise<Response> {
   }
   // 403 thường = thiếu quyền / IDOR — không phải vấn đề token.
   if (response.status !== 401 || !retryable) return response
+  // 401 nghiệp vụ step-up (sai mật khẩu, thiếu/sai mã 2FA, challenge 2FA hỏng) KHÔNG phải hết hạn JWT → không refresh/replay.
+  if (body?.code && !TOKEN_REFRESHABLE_CODES.has(body.code)) return response
 
   // Request khác đã refresh xong trong lúc request này đang chạy → chỉ cần gửi lại với token mới.
   const latest = getAuthSession().accessToken

@@ -6,6 +6,7 @@ import { AlertTriangle, Mail, RefreshCw, ShieldAlert, Trash2 } from 'lucide-reac
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import type { SvcIdn } from '@/api/generated'
+import { safeRedirect } from '@/app/redirects'
 import { CopyableId } from '@/components/shared'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,6 +21,7 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDateTime } from '@/lib/format'
 import { AuthAccountShell } from '../components/AuthAccountShell'
+import { StepUpEmailOtpButton } from '../components/StepUpEmailOtpButton'
 import {
   AuthApiError,
   apiChangePassword,
@@ -55,6 +57,8 @@ export function ProfilePage() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [showEmailPw, setShowEmailPw] = useState(false)
+  const [showDelPw, setShowDelPw] = useState(false)
 
   // Change Email Dialog state
   const [emailDialogOpen, setEmailDialogOpen] = useState(false)
@@ -95,6 +99,8 @@ export function ProfilePage() {
     queryFn: apiGetDeletionEligibility,
     enabled: deleteDialogOpen && Boolean(session.accessToken),
     retry: false,
+    staleTime: 0,
+    gcTime: 0,
   })
 
   const profileForm = useForm<UpdateProfileFormValues>({
@@ -143,8 +149,9 @@ export function ProfilePage() {
     onSuccess: () => {
       setPwErr(null)
       setPwNeedsMfa(false)
-      setPwMsg('Đổi mật khẩu thành công. Các phiên đăng nhập cũ đã được thu hồi.')
       passwordForm.reset()
+      clearAuthSession()
+      void navigate('/login?passwordChanged=1', { replace: true })
     },
     onError: (err) => {
       setPwMsg(null)
@@ -181,6 +188,9 @@ export function ProfilePage() {
     },
     onError: (err) => {
       setEmailErr(err instanceof AuthApiError ? err.parsed.message : 'Không thể khởi tạo đổi email.')
+    },
+    onSettled: () => {
+      setShowEmailPw(false)
     },
   })
 
@@ -226,13 +236,19 @@ export function ProfilePage() {
         confirmPhrase: delPhrase.trim(),
         reason: delReason.trim() || undefined,
       }),
-    onSuccess: () => {
+    onSuccess: (res) => {
       setDeleteDialogOpen(false)
       clearAuthSession()
-      void navigate('/login?deletionRequested=1', { replace: true })
+      void navigate(
+        res.status === 'ANONYMIZED' ? '/login?deletionCompleted=1' : '/login?deletionRequested=1',
+        { replace: true },
+      )
     },
     onError: (err) => {
       setDelErr(err instanceof AuthApiError ? err.parsed.message : 'Không thể gửi yêu cầu xóa tài khoản.')
+    },
+    onSettled: () => {
+      setShowDelPw(false)
     },
   })
 
@@ -256,6 +272,7 @@ export function ProfilePage() {
     setEmailOtpOld('')
     setEmailErr(null)
     setEmailInfo(null)
+    setShowEmailPw(false)
     setEmailDialogOpen(true)
   }
 
@@ -265,6 +282,7 @@ export function ProfilePage() {
     setDelPhrase('')
     setDelReason('')
     setDelErr(null)
+    setShowDelPw(false)
     setDeleteDialogOpen(true)
   }
 
@@ -410,13 +428,20 @@ export function ProfilePage() {
 
             <form
               onSubmit={(e) =>
-                void passwordForm.handleSubmit((values) =>
+                void passwordForm.handleSubmit((values) => {
+                  const trimmedMfa = values.mfaCode?.trim() || ''
+                  if (showMfaOnPassword && !trimmedMfa) {
+                    passwordForm.setError('mfaCode', {
+                      message: 'Vui lòng nhập mã xác thực 2FA hoặc mã dự phòng.',
+                    })
+                    return
+                  }
                   changePasswordMutation.mutate({
                     currentPassword: values.currentPassword,
                     newPassword: values.newPassword,
-                    mfaCode: values.mfaCode?.trim() || undefined,
-                  }),
-                )(e)
+                    mfaCode: trimmedMfa || undefined,
+                  })
+                })(e)
               }
               className="mt-5 space-y-4"
             >
@@ -482,6 +507,9 @@ export function ProfilePage() {
                   <label htmlFor="pw-mfa" className="block text-sm font-medium text-foreground">
                     Mã xác thực 2FA hoặc mã dự phòng
                   </label>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Tài khoản của bạn đã bật 2FA. Vui lòng nhập mã 6 số từ ứng dụng xác thực, mã Email OTP hoặc mã dự phòng để đổi mật khẩu.
+                  </p>
                   <input
                     id="pw-mfa"
                     type="text"
@@ -490,6 +518,14 @@ export function ProfilePage() {
                     className="soa-input mt-1.5 font-mono"
                     {...passwordForm.register('mfaCode')}
                   />
+                  {passwordForm.formState.errors.mfaCode && (
+                    <p className="mt-1 text-xs text-status-danger-foreground">
+                      {passwordForm.formState.errors.mfaCode.message}
+                    </p>
+                  )}
+                  {user?.mfaMethod === 'EMAIL_OTP' && (
+                    <StepUpEmailOtpButton className="mt-2" />
+                  )}
                 </div>
               )}
 
@@ -604,14 +640,15 @@ export function ProfilePage() {
                 <label htmlFor="chg-email-pw" className="block text-sm font-medium">
                   Mật khẩu hiện tại
                 </label>
-                <input
+                <PasswordInput
                   id="chg-email-pw"
-                  type="password"
                   required
                   autoComplete="current-password"
+                  visible={showEmailPw}
+                  onVisibleChange={setShowEmailPw}
+                  wrapperClassName="mt-1.5"
                   value={emailPwInput}
                   onChange={(e) => setEmailPwInput(e.target.value)}
-                  className="soa-input mt-1.5"
                 />
               </div>
               {user?.mfaEnabled && (
@@ -628,6 +665,9 @@ export function ProfilePage() {
                     placeholder="123456 hoặc XXXX-XXXX"
                     className="soa-input mt-1.5 font-mono"
                   />
+                  {user?.mfaMethod === 'EMAIL_OTP' && (
+                    <StepUpEmailOtpButton className="mt-2" />
+                  )}
                 </div>
               )}
               <DialogFooter>
@@ -636,7 +676,12 @@ export function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={initiateEmailMutation.isPending || !newEmailInput || !emailPwInput}
+                  disabled={
+                    initiateEmailMutation.isPending ||
+                    !newEmailInput ||
+                    !emailPwInput ||
+                    (Boolean(user?.mfaEnabled) && emailMfaInput.trim().length < 6)
+                  }
                 >
                   {initiateEmailMutation.isPending ? 'Đang gửi OTP...' : 'Gửi mã xác nhận'}
                 </Button>
@@ -694,20 +739,36 @@ export function ProfilePage() {
                   {emailCooldown > 0 ? `Gửi lại sau ${emailCooldown}s` : 'Gửi lại mã OTP'}
                 </button>
               </div>
-              <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => setEmailDialogOpen(false)}>
-                  Hủy
-                </Button>
+              <DialogFooter className="flex flex-wrap gap-2 sm:justify-between">
                 <Button
-                  type="submit"
-                  disabled={
-                    verifyEmailMutation.isPending ||
-                    emailOtpNew.length !== 6 ||
-                    (Boolean(emailChallenge.oldEmailVerificationRequired) && emailOtpOld.length !== 6)
-                  }
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEmailChallenge(null)
+                    setEmailOtpNew('')
+                    setEmailOtpOld('')
+                    setEmailErr(null)
+                    setEmailInfo(null)
+                  }}
                 >
-                  {verifyEmailMutation.isPending ? 'Đang xác nhận...' : 'Xác nhận đổi email'}
+                  Quay lại bước 1
                 </Button>
+                <div className="flex gap-2">
+                  <Button type="button" variant="ghost" onClick={() => setEmailDialogOpen(false)}>
+                    Hủy
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={
+                      verifyEmailMutation.isPending ||
+                      emailOtpNew.length !== 6 ||
+                      (Boolean(emailChallenge.oldEmailVerificationRequired) && emailOtpOld.length !== 6)
+                    }
+                  >
+                    {verifyEmailMutation.isPending ? 'Đang xác nhận...' : 'Xác nhận đổi email'}
+                  </Button>
+                </div>
               </DialogFooter>
             </form>
           )}
@@ -724,7 +785,7 @@ export function ProfilePage() {
             </DialogDescription>
           </DialogHeader>
 
-          {eligQuery.isFetching && !eligData ? (
+          {eligQuery.isFetching ? (
             <p className="py-4 text-sm text-muted-foreground">Đang kiểm tra điều kiện xóa tài khoản...</p>
           ) : eligError ? (
             <div className="space-y-3 rounded-lg border border-status-danger-border bg-status-danger p-4 text-sm text-status-danger-foreground">
@@ -743,26 +804,30 @@ export function ProfilePage() {
                 Bạn chưa thể xóa tài khoản do còn các mục cần hoàn tất:
               </p>
               <ul className="space-y-2">
-                {(eligData.blockers ?? []).map((b) => (
-                  <li
-                    key={b.code}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-status-warning-border bg-status-warning px-3 py-2 text-xs text-status-warning-foreground"
-                  >
-                    <span>
-                      {b.message}
-                      {b.count ? ` (${b.count})` : ''}
-                    </span>
-                    {b.actionUrl && (
-                      <Link
-                        to={b.actionUrl}
-                        onClick={() => setDeleteDialogOpen(false)}
-                        className="font-semibold underline"
-                      >
-                        Xử lý ngay
-                      </Link>
-                    )}
-                  </li>
-                ))}
+                {(eligData.blockers ?? []).map((b) => {
+                  const safeHref = b.actionUrl ? safeRedirect(b.actionUrl, '/account/profile') : null
+                  const showCountSuffix = b.count && !b.message.includes(String(b.count))
+                  return (
+                    <li
+                      key={b.code}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-status-warning-border bg-status-warning px-3 py-2 text-xs text-status-warning-foreground"
+                    >
+                      <span>
+                        {b.message}
+                        {showCountSuffix ? ` (${b.count})` : ''}
+                      </span>
+                      {safeHref && (
+                        <Link
+                          to={safeHref}
+                          onClick={() => setDeleteDialogOpen(false)}
+                          className="font-semibold underline"
+                        >
+                          Xử lý ngay
+                        </Link>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
               <DialogFooter>
                 <Button type="button" onClick={() => setDeleteDialogOpen(false)}>
@@ -779,21 +844,56 @@ export function ProfilePage() {
               }}
               className="space-y-3"
             >
-              <p className="rounded-md border border-status-warning-border bg-status-warning px-3 py-2 text-xs text-status-warning-foreground">
-                Tài khoản sẽ vào trạng thái chờ xóa trong <strong>{eligData.graceDays} ngày</strong>. Bạn có thể đăng nhập lại trong thời gian này để hủy yêu cầu xóa.
+              <p
+                className={
+                  eligData.graceDays === 0
+                    ? 'rounded-md border border-status-danger-border bg-status-danger px-3 py-2 text-xs text-status-danger-foreground'
+                    : 'rounded-md border border-status-warning-border bg-status-warning px-3 py-2 text-xs text-status-warning-foreground'
+                }
+              >
+                {eligData.graceDays === 0
+                  ? 'Tài khoản sẽ bị xóa và ẩn danh hóa vĩnh viễn ngay lập tức (không có thời gian ân hạn). Hành động này không thể hoàn tác.'
+                  : (
+                      <>
+                        Tài khoản sẽ vào trạng thái chờ xóa trong <strong>{eligData.graceDays} ngày</strong>. Bạn có thể đăng nhập lại trong thời gian này để hủy yêu cầu xóa.
+                      </>
+                    )}
               </p>
+
+              <div className="grid gap-2.5 rounded-md border border-border bg-muted/30 p-3 text-xs sm:grid-cols-2">
+                <div className="space-y-1">
+                  <p className="font-semibold text-foreground">Dữ liệu sẽ bị xóa (NĐ 13/2023/NĐ-CP)</p>
+                  <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+                    <li>Email, SĐT, họ tên và mật khẩu</li>
+                    <li>Địa chỉ giao hàng và giỏ hàng</li>
+                    <li>Khóa 2FA, mã dự phòng & phiên đăng nhập</li>
+                    <li>Danh bạ nhận thông báo & tin báo in-app</li>
+                  </ul>
+                </div>
+                <div className="space-y-1">
+                  <p className="font-semibold text-foreground">Dữ liệu giữ ẩn danh theo pháp luật</p>
+                  <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+                    <li>Đơn hàng & giao dịch đã hoàn tất</li>
+                    <li>Khiếu nại và bằng chứng bất biến</li>
+                    <li>Đánh giá sản phẩm đã đăng</li>
+                    <li>Nhật ký kiểm toán (hiện &quot;Người dùng đã xóa&quot;)</li>
+                  </ul>
+                </div>
+              </div>
+
               <div>
                 <label htmlFor="del-password" className="block text-sm font-medium">
                   Mật khẩu hiện tại
                 </label>
-                <input
+                <PasswordInput
                   id="del-password"
-                  type="password"
                   required
                   autoComplete="current-password"
+                  visible={showDelPw}
+                  onVisibleChange={setShowDelPw}
+                  wrapperClassName="mt-1.5"
                   value={delPassword}
                   onChange={(e) => setDelPassword(e.target.value)}
-                  className="soa-input mt-1.5"
                 />
               </div>
               {user?.mfaEnabled && (
@@ -810,6 +910,9 @@ export function ProfilePage() {
                     placeholder="123456 hoặc XXXX-XXXX"
                     className="soa-input mt-1.5 font-mono"
                   />
+                  {user?.mfaMethod === 'EMAIL_OTP' && (
+                    <StepUpEmailOtpButton className="mt-2" />
+                  )}
                 </div>
               )}
               <div>

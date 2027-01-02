@@ -1,6 +1,12 @@
 import type { SvcIdn } from '@/api/generated'
 import { env } from '@/lib/env'
-import { clearAuthSession, getAuthSession, lockoutAuthSession, setAuthSession } from '@/lib/auth/session'
+import {
+  clearAuthSession,
+  getAuthSession,
+  lockoutAuthSession,
+  setAuthSession,
+  setMfaSetupRequired,
+} from '@/lib/auth/session'
 import { createIdempotencyKey } from './idempotency'
 
 /*
@@ -15,12 +21,14 @@ type ApiErrorBody = Partial<SvcIdn.components['schemas']['APIError']>
 const REFRESH_PATH = '/v1/auth/token/refresh'
 const REFRESH_LOCK_NAME = 'soa-market.token-refresh'
 const DEFAULT_LOCK_MESSAGE = 'Tài khoản của bạn đã bị khóa bởi quản trị viên.'
+const TOKEN_REFRESHABLE_CODES = new Set(['TOKEN_EXPIRED', 'INVALID_TOKEN', 'UNAUTHORIZED'])
 
 /** Đường dẫn công khai của SVC-IDN: không gắn Bearer, không kích hoạt refresh khi trả 401 (sai mật khẩu ≠ hết phiên). */
 const PUBLIC_AUTH_PATHS = [
   '/v1/auth/register',
   '/v1/auth/otp/',
   '/v1/auth/login',
+  '/v1/auth/2fa/',
   '/v1/auth/token/refresh',
   '/v1/auth/password/forgot',
   '/v1/auth/password/reset',
@@ -92,7 +100,12 @@ async function performRefresh(staleRefreshToken: string): Promise<string | null>
       clearAuthSession()
       return null
     }
-    setAuthSession({ accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user })
+    setAuthSession({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+      user: data.user,
+      mfaSetupRequired: Boolean(data.mfaSetupRequired),
+    })
     return data.accessToken
   })
 }
@@ -144,7 +157,12 @@ export async function authFetch(input: Request): Promise<Response> {
   if (response.status !== 401 && response.status !== 403) return response
 
   const body = await readErrorBody(response)
-  if (body?.code === 'ACCOUNT_LOCKED' || body?.code === 'TOKEN_REVOKED') {
+  if (
+    body?.code === 'ACCOUNT_LOCKED' ||
+    body?.code === 'TOKEN_REVOKED' ||
+    body?.code === 'ACCOUNT_ANONYMIZED' ||
+    (body?.code === 'ACCOUNT_PENDING_DELETION' && pathname !== '/v1/users/me/cancel-deletion')
+  ) {
     if (getAuthSession().accessToken) {
       lockoutAuthSession(
         body.message || (body.code === 'ACCOUNT_LOCKED' ? DEFAULT_LOCK_MESSAGE : 'Phiên đăng nhập đã bị thu hồi.'),
@@ -152,8 +170,14 @@ export async function authFetch(input: Request): Promise<Response> {
     }
     return response
   }
+  if (body?.code === 'MFA_SETUP_REQUIRED') {
+    setMfaSetupRequired(true)
+    return response
+  }
   // 403 thường = thiếu quyền / IDOR — không phải vấn đề token.
   if (response.status !== 401 || !retryable) return response
+  // 401 nghiệp vụ step-up (sai mật khẩu, thiếu/sai mã 2FA, challenge 2FA hỏng) KHÔNG phải hết hạn JWT → không refresh/replay.
+  if (body?.code && !TOKEN_REFRESHABLE_CODES.has(body.code)) return response
 
   // Request khác đã refresh xong trong lúc request này đang chạy → chỉ cần gửi lại với token mới.
   const latest = getAuthSession().accessToken

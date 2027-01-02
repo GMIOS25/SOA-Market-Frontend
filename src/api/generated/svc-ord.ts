@@ -789,6 +789,24 @@ export interface components {
             /** Format: int64 */
             voucherDiscountTotal?: number;
         };
+        DeletionEligibilityResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DeletionEligibilityResult.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            activeDisputes: number;
+            eligible: boolean;
+            /** Format: int64 */
+            openBuyerOrders: number;
+            /** Format: int64 */
+            openOrders: number;
+            /** Format: int64 */
+            openSellerOrders: number;
+            userId: string;
+        };
         DirectCheckoutItem: {
             /**
              * Format: int32
@@ -808,20 +826,6 @@ export interface components {
         FieldDetail: {
             field: string;
             reason: string;
-        };
-        InternalDeletionEligibilityResponseBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/InternalDeletionEligibilityResponseBody.json
-             */
-            readonly $schema?: string;
-            /** Format: int64 */
-            activeDisputes: number;
-            eligible: boolean;
-            /** Format: int64 */
-            openOrders: number;
-            userId: string;
         };
         InternalOrderActionResult: {
             /**
@@ -1307,10 +1311,12 @@ export interface operations {
     };
     "internal-user-deletion-eligibility": {
         parameters: {
-            query?: never;
+            query?: {
+                shopId?: string;
+            };
             header?: never;
             path: {
-                /** @description UUID đơn hàng tổng (orderId) */
+                /** @description UUID người dùng (userId) */
                 id: string;
             };
             cookie?: never;
@@ -1323,7 +1329,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InternalDeletionEligibilityResponseBody"];
+                    "application/json": components["schemas"]["DeletionEligibilityResult"];
                 };
             };
             /** @description Error */

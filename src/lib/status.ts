@@ -8,6 +8,7 @@ export const STATUS_TONES = {
   // Neutral / Draft
   DRAFT: 'neutral',
   PENDING_VERIFICATION: 'neutral',
+  ANONYMIZED: 'neutral',
   INITIATED: 'neutral',
   PENDING_CREATION: 'neutral',
   CREATED: 'info',
@@ -27,6 +28,7 @@ export const STATUS_TONES = {
   // Warning / Action Needed
   /** Hồ sơ nhà bán hoặc giao dịch đang chờ xử lý (SVC-SEL, SVC-PAY). */
   PENDING: 'warning',
+  PENDING_DELETION: 'warning',
   PENDING_PAYMENT: 'warning',
   AWAITING_CONFIRMATION: 'warning',
   PENDING_REVIEW: 'warning',

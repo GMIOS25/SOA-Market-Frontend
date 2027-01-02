@@ -396,6 +396,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/users/me/2fa/stepup/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi mã Email OTP phục vụ xác thực bước tăng cường (step-up 2FA) */
+        post: operations["users-2fa-stepup-send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/users/me/addresses": {
         parameters: {
             query?: never;
@@ -633,6 +650,8 @@ export interface components {
              */
             readonly $schema?: string;
             accessToken: string;
+            /** Format: int64 */
+            challengeExpiresInSeconds?: number;
             challengeToken?: string;
             /** Format: int64 */
             expiresIn: number;
@@ -640,15 +659,18 @@ export interface components {
             mfaRequired?: boolean;
             mfaSetupRequired?: boolean;
             pendingDeletion?: boolean;
+            recoveryToken?: string;
             refreshToken: string;
+            /** Format: date-time */
+            scheduledPurgeAt?: string;
             tokenType: string;
             user?: components["schemas"]["UserSummary"];
         };
-        CancelDeletionResponseBody: {
+        CancelDeletionResult: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/CancelDeletionResponseBody.json
+             * @example https://example.com/schemas/CancelDeletionResult.json
              */
             readonly $schema?: string;
             message: string;
@@ -676,16 +698,18 @@ export interface components {
             deleted: boolean;
         };
         DeletionBlocker: {
+            actionUrl?: string;
             code: string;
             /** Format: int64 */
             count?: number;
             message: string;
+            service?: string;
         };
-        DeletionEligibilityResponseBody: {
+        DeletionEligibilityResult: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/DeletionEligibilityResponseBody.json
+             * @example https://example.com/schemas/DeletionEligibilityResult.json
              */
             readonly $schema?: string;
             blockers: components["schemas"]["DeletionBlocker"][] | null;
@@ -698,11 +722,11 @@ export interface components {
             /** Format: int64 */
             openOrders: number;
         };
-        DeletionStatusResponseBody: {
+        DeletionStatusResult: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/DeletionStatusResponseBody.json
+             * @example https://example.com/schemas/DeletionStatusResult.json
              */
             readonly $schema?: string;
             /** Format: date-time */
@@ -712,16 +736,17 @@ export interface components {
             scheduledPurgeAt?: string;
             status: string;
         };
-        EmailChangeChallengeResponseBody: {
+        EmailChangeChallengeResult: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/EmailChangeChallengeResponseBody.json
+             * @example https://example.com/schemas/EmailChangeChallengeResult.json
              */
             readonly $schema?: string;
             challengeId: string;
             expiresAt: string;
             maskedEmail: string;
+            oldEmailVerificationRequired: boolean;
         };
         EmailChangeInitiateRequestBody: {
             /**
@@ -755,6 +780,8 @@ export interface components {
             /** Format: uuid */
             challengeId: string;
             code: string;
+            /** @description Mã OTP gửi tới email hiện tại (bắt buộc khi chưa bật 2FA) */
+            oldEmailCode?: string;
         };
         FieldDetail: {
             field: string;
@@ -942,11 +969,23 @@ export interface components {
             newPassword: string;
             token: string;
         };
-        TwoFABackupCodesResponseBody: {
+        StepUp2FASendResult: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/TwoFABackupCodesResponseBody.json
+             * @example https://example.com/schemas/StepUp2FASendResult.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            expiresInSeconds: number;
+            maskedEmail: string;
+            message: string;
+        };
+        TwoFABackupCodesResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFABackupCodesResult.json
              */
             readonly $schema?: string;
             backupCodes: string[] | null;
@@ -963,6 +1002,24 @@ export interface components {
             code: string;
             /** @enum {string} */
             method?: "TOTP" | "EMAIL_OTP";
+            /** @description ID phiên thiết lập 2FA (tùy chọn, mặc định phiên mới nhất) */
+            setupId?: string;
+        };
+        TwoFAConfirmResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TwoFAConfirmResult.json
+             */
+            readonly $schema?: string;
+            accessToken?: string;
+            backupCodes: string[] | null;
+            /** Format: int64 */
+            expiresIn?: number;
+            generatedAt: string;
+            refreshToken?: string;
+            tokenType?: string;
+            user?: components["schemas"]["UserSummary"];
         };
         TwoFADisableRequestBody: {
             /**
@@ -1001,29 +1058,34 @@ export interface components {
              * @example https://example.com/schemas/TwoFASetupRequestBody.json
              */
             readonly $schema?: string;
+            /** @description Mật khẩu hiện tại (bắt buộc khi tài khoản đã bật 2FA) */
+            currentPassword?: string;
             /**
              * @description Phương thức 2FA muốn thiết lập (mặc định TOTP)
              * @enum {string}
              */
             method?: "TOTP" | "EMAIL_OTP";
+            /** @description Mã xác thực 2FA hiện tại (bắt buộc khi tài khoản đã bật 2FA) */
+            mfaCode?: string;
         };
-        TwoFASetupResponseBody: {
+        TwoFASetupResult: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/TwoFASetupResponseBody.json
+             * @example https://example.com/schemas/TwoFASetupResult.json
              */
             readonly $schema?: string;
             expiresAt: string;
             method: string;
             otpauthUrl?: string;
             secret?: string;
+            setupId: string;
         };
-        TwoFAStatusResponseBody: {
+        TwoFAStatusResult: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/TwoFAStatusResponseBody.json
+             * @example https://example.com/schemas/TwoFAStatusResult.json
              */
             readonly $schema?: string;
             /** Format: int64 */
@@ -1072,6 +1134,8 @@ export interface components {
             createdAt: string;
             email: string;
             fullName: string;
+            mfaEnabled: boolean;
+            mfaMethod?: string;
             phone: string;
             /** Format: date-time */
             privacyConsentedAt?: string;
@@ -1778,7 +1842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DeletionStatusResponseBody"];
+                    "application/json": components["schemas"]["DeletionStatusResult"];
                 };
             };
             /** @description Error */
@@ -1811,7 +1875,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TwoFABackupCodesResponseBody"];
+                    "application/json": components["schemas"]["TwoFABackupCodesResult"];
                 };
             };
             /** @description Error */
@@ -1844,7 +1908,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TwoFABackupCodesResponseBody"];
+                    "application/json": components["schemas"]["TwoFAConfirmResult"];
                 };
             };
             /** @description Error */
@@ -1910,7 +1974,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TwoFASetupResponseBody"];
+                    "application/json": components["schemas"]["TwoFASetupResult"];
                 };
             };
             /** @description Error */
@@ -1939,7 +2003,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TwoFAStatusResponseBody"];
+                    "application/json": components["schemas"]["TwoFAStatusResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIError"];
+                };
+            };
+        };
+    };
+    "users-2fa-stepup-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUp2FASendResult"];
                 };
             };
             /** @description Error */
@@ -2096,7 +2189,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CancelDeletionResponseBody"];
+                    "application/json": components["schemas"]["CancelDeletionResult"];
                 };
             };
             /** @description Error */
@@ -2125,7 +2218,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DeletionEligibilityResponseBody"];
+                    "application/json": components["schemas"]["DeletionEligibilityResult"];
                 };
             };
             /** @description Error */
@@ -2158,7 +2251,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmailChangeChallengeResponseBody"];
+                    "application/json": components["schemas"]["EmailChangeChallengeResult"];
                 };
             };
             /** @description Error */

@@ -262,8 +262,8 @@ export const routes: RouteObject[] = [
                     {
                       path: 'account/security',
                       lazy: lazyPage(async () => {
-                        const { FeaturePlaceholderPage } = await import('@/pages/FeaturePlaceholderPage')
-                        return <FeaturePlaceholderPage title="Bảo mật & 2FA" owner="Phase 1 — SVC-IDN" />
+                        const { SecurityPage } = await import('@/features/auth-profile/pages/SecurityPage')
+                        return <SecurityPage />
                       }),
                     } satisfies RouteObject,
                   ]

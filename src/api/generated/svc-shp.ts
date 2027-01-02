@@ -156,7 +156,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Làm mới thủ công hành trình vận đơn (tuân thủ PRM-29B cooldown) */
+        /** Làm mới thủ công hành trình vận đơn (tuân thủ PRM-26 cooldown) */
         post: operations["refresh-shipment-tracking"];
         delete?: never;
         options?: never;

@@ -161,6 +161,7 @@ export function ProductReviewsPanel({ productId, mode = 'public', showSummary = 
               stars={review.stars}
               content={review.content}
               createdAt={review.createdAt}
+              buyerDisplayName={review.buyerDisplayName}
               imageUrls={review.imageUrls}
               reply={review.reply}
               actions={

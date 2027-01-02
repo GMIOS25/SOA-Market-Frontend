@@ -486,6 +486,9 @@ export function AdminComplaintsQueuePage() {
                               display={item.complaintCode}
                               label={t('common.complaintCodeLabel')}
                             />
+                            {item.buyerDisplayName && (
+                              <span className="text-xs font-medium text-foreground">{item.buyerDisplayName}</span>
+                            )}
                             <div className="flex items-center gap-1 text-xs text-muted-foreground">
                               <span>{t('queue.orderLabel')}:</span>
                               <CopyableId
@@ -590,6 +593,9 @@ export function AdminComplaintsQueuePage() {
                           display={item.complaintCode}
                           label={t('common.complaintCodeLabel')}
                         />
+                        {item.buyerDisplayName && (
+                          <span className="text-xs font-medium text-foreground">{item.buyerDisplayName}</span>
+                        )}
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {formatDateTime(item.createdAt)}
                         </span>

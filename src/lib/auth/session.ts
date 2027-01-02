@@ -9,7 +9,9 @@ import type { SvcIdn } from '@/api/generated'
  * dễ hơn cookie HttpOnly — chấp nhận ở phạm vi đồ án, kèm CSP ở Nginx/Traefik.
  */
 
-export type SessionUser = SvcIdn.components['schemas']['UserSummary']
+export type SessionUser = Omit<SvcIdn.components['schemas']['UserSummary'], 'mfaEnabled'> & {
+  mfaEnabled?: boolean
+}
 
 export type AuthSessionState = {
   accessToken: string | null
@@ -17,6 +19,8 @@ export type AuthSessionState = {
   user: SessionUser | null
   /** Thông điệp hiển thị trên /login khi phiên bị thu hồi do tài khoản bị khóa (FR-ACC-006). */
   lockNotice: string | null
+  /** True khi PRM-22 yêu cầu vai trò hiện tại phải hoàn tất thiết lập 2FA trước khi tiếp tục. */
+  mfaSetupRequired: boolean
 }
 
 export const AUTH_SESSION_STORAGE_KEY = 'soa_market_auth_session'
@@ -26,6 +30,7 @@ const EMPTY_STATE: AuthSessionState = {
   refreshToken: null,
   user: null,
   lockNotice: null,
+  mfaSetupRequired: false,
 }
 
 function getStorage(): Storage | null {
@@ -46,6 +51,7 @@ function readStoredSession(): AuthSessionState {
       refreshToken: typeof parsed.refreshToken === 'string' ? parsed.refreshToken : null,
       user: parsed.user ?? null,
       lockNotice: typeof parsed.lockNotice === 'string' ? parsed.lockNotice : null,
+      mfaSetupRequired: Boolean(parsed.mfaSetupRequired),
     }
   } catch {
     return EMPTY_STATE
@@ -91,13 +97,24 @@ export function isAuthenticated(state: AuthSessionState = currentState): boolean
   return Boolean(state.accessToken)
 }
 
-export function setAuthSession(payload: { accessToken: string; refreshToken: string; user?: SessionUser | null }) {
+export function setAuthSession(payload: {
+  accessToken: string
+  refreshToken: string
+  user?: SessionUser | null
+  mfaSetupRequired?: boolean
+}) {
   persistAndNotify({
     accessToken: payload.accessToken,
     refreshToken: payload.refreshToken,
     user: payload.user ?? currentState.user,
     lockNotice: null,
+    mfaSetupRequired: payload.mfaSetupRequired ?? false,
   })
+}
+
+export function setMfaSetupRequired(mfaSetupRequired: boolean) {
+  if (currentState.mfaSetupRequired === mfaSetupRequired) return
+  persistAndNotify({ ...currentState, mfaSetupRequired })
 }
 
 export function updateSessionUser(user: SessionUser) {
@@ -109,7 +126,13 @@ export function clearAuthSession() {
 }
 
 export function lockoutAuthSession(message = 'Tài khoản của bạn đã bị khóa bởi quản trị viên.') {
-  persistAndNotify({ accessToken: null, refreshToken: null, user: null, lockNotice: message })
+  persistAndNotify({
+    accessToken: null,
+    refreshToken: null,
+    user: null,
+    lockNotice: message,
+    mfaSetupRequired: false,
+  })
 }
 
 export function clearLockNotice() {
@@ -123,7 +146,8 @@ export function syncAuthSessionFromStorage() {
   if (
     next.accessToken === currentState.accessToken &&
     next.refreshToken === currentState.refreshToken &&
-    next.lockNotice === currentState.lockNotice
+    next.lockNotice === currentState.lockNotice &&
+    next.mfaSetupRequired === currentState.mfaSetupRequired
   ) {
     return
   }

@@ -72,6 +72,7 @@ export const changePasswordSchema = z
     currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
     newPassword: passwordSchema,
     confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu mới'),
+    mfaCode: z.string().trim().optional(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     path: ['confirmPassword'],

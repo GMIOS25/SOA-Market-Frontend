@@ -114,7 +114,7 @@ export function AdminAuditLogsPage() {
           listAuditLogs({ ...baseFilter, page: targetPage, pageSize: targetPageSize }),
         columns: [
           { header: 'Thời điểm', value: (l) => l.at },
-          { header: 'Actor', value: (l) => l.actor },
+          { header: 'Actor', value: (l) => l.actor || 'Người dùng đã xóa' },
           { header: 'Vai trò', value: (l) => l.role },
           { header: 'Hành động', value: (l) => l.action },
           { header: 'Loại thực thể', value: (l) => l.entityType },
@@ -309,7 +309,11 @@ export function AdminAuditLogsPage() {
                       <td className="px-2.5 py-3 align-top text-xs">
                         <span className="rounded bg-muted px-1.5 py-0.5 font-medium">{roleLabel(entry.role)}</span>
                         <div className="mt-1">
-                          <CopyableId value={entry.actor} label={t('auditLogs.actorLabel')} className="max-w-36" />
+                          {entry.actor ? (
+                            <CopyableId value={entry.actor} label={t('auditLogs.actorLabel')} className="max-w-36" />
+                          ) : (
+                            <span className="text-muted-foreground">Người dùng đã xóa</span>
+                          )}
                         </div>
                       </td>
                       <td className="px-2.5 py-3 align-top text-xs">
@@ -344,7 +348,11 @@ export function AdminAuditLogsPage() {
                     <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
                       {roleLabel(entry.role)}
                     </span>
-                    <CopyableId value={entry.actor} label={t('auditLogs.actorLabel')} className="max-w-56" />
+                    {entry.actor ? (
+                      <CopyableId value={entry.actor} label={t('auditLogs.actorLabel')} className="max-w-56" />
+                    ) : (
+                      <span className="text-muted-foreground">Người dùng đã xóa</span>
+                    )}
                   </div>
                   <p className="text-xs text-foreground">
                     <span className="font-medium">{entry.entityType}</span> · {entry.reason || t('common.none')}

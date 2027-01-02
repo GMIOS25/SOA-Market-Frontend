@@ -167,7 +167,10 @@ export function ComplaintDossierColumn({
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
             <dt className="text-xs text-muted-foreground">{t('dossier.summary.buyerId')}</dt>
-            <dd>
+            <dd className="flex flex-col items-end gap-0.5">
+              {complaint.buyerDisplayName && (
+                <span className="text-xs font-medium text-foreground">{complaint.buyerDisplayName}</span>
+              )}
               <CopyableId value={complaint.buyerId} label={t('common.buyerIdLabel')} />
             </dd>
           </div>

@@ -21,7 +21,7 @@ export type ShippingLabelDialogProps = {
   sellerOrderCode: string
   carrier?: string | null
   trackingCode?: string | null
-  deliveryAddress: AddressSnapshot
+  deliveryAddress?: AddressSnapshot | null
   onOpenExternal?: (url: string) => void
 }
 
@@ -39,10 +39,10 @@ export function ShippingLabelDialog({
   const { t } = useTranslation('sellerOrders')
   const resolvedTracking = label?.trackingCode || trackingCode || undefined
   const formattedAddress = [
-    deliveryAddress.line,
-    deliveryAddress.ward,
-    deliveryAddress.district,
-    deliveryAddress.province,
+    deliveryAddress?.line,
+    deliveryAddress?.ward,
+    deliveryAddress?.district,
+    deliveryAddress?.province,
   ]
     .filter(Boolean)
     .join(', ')
@@ -85,7 +85,13 @@ export function ShippingLabelDialog({
             )}
             <dt className="text-muted-foreground">{t('shipment.labelDialog.recipient')}</dt>
             <dd className="font-medium text-foreground">
-              {deliveryAddress.contactName} · <span className="font-mono text-xs">{deliveryAddress.phone}</span>
+              {deliveryAddress?.contactName || 'Người dùng đã xóa'}
+              {deliveryAddress?.phone ? (
+                <>
+                  {' · '}
+                  <span className="font-mono text-xs">{deliveryAddress.phone}</span>
+                </>
+              ) : null}
             </dd>
             <dt className="text-muted-foreground">{t('shipment.labelDialog.destination')}</dt>
             <dd className="text-muted-foreground">{formattedAddress}</dd>

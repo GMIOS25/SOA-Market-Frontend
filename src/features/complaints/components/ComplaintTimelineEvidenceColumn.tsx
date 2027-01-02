@@ -300,7 +300,7 @@ export function ComplaintTimelineEvidenceColumn({
                     <StatusBadge status={entry.data.toStatus} />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {t('timeline.statusChange.actor', { actor: entry.data.actor })}
+                    {t('timeline.statusChange.actor', { actor: entry.data.actor || 'Người dùng đã xóa' })}
                   </p>
                   {entry.data.reason && (
                     <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-foreground">

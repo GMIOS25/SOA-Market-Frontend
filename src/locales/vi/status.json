@@ -1,6 +1,7 @@
 {
   "DRAFT": "Nháp",
   "PENDING_VERIFICATION": "Chờ xác thực",
+  "ANONYMIZED": "Đã ẩn danh hóa",
   "INITIATED": "Đã khởi tạo",
   "PENDING_CREATION": "Chờ tạo vận đơn",
   "CREATED": "Đã tạo vận đơn",
@@ -19,6 +20,7 @@
   "EXECUTING": "Đang thực thi",
 
   "PENDING": "Chờ xử lý",
+  "PENDING_DELETION": "Chờ xóa tài khoản",
   "PENDING_PAYMENT": "Chờ thanh toán",
   "AWAITING_CONFIRMATION": "Chờ nhà bán xác nhận",
   "PENDING_REVIEW": "Chờ duyệt",

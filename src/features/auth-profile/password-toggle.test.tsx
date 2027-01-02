@@ -38,6 +38,7 @@ const TEST_USER = {
   phone: '0901234567',
   status: 'ACTIVE' as const,
   roles: ['BUYER'],
+  mfaEnabled: false,
   createdAt: '2026-11-23T00:00:00Z',
 }
 

@@ -72,6 +72,62 @@ describe('authFetch', () => {
     expect(authHeader(fetchMock.mock.calls[0])).toBeNull()
   })
 
+  it('treats /v1/auth/2fa/* as public endpoints without Bearer or refresh', async () => {
+    const { fetchMock, session, authFetch } = await setup()
+    fetchMock.mockResolvedValueOnce(json(401, { code: 'MFA_CHALLENGE_LOCKED', message: 'locked' }))
+
+    const res = await authFetch(new Request(`${API}/v1/auth/2fa/verify`, { method: 'POST', body: '{}' }))
+
+    expect(res.status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(authHeader(fetchMock.mock.calls[0])).toBeNull()
+    expect(session.getAuthSession().accessToken).toBe(tokenA)
+  })
+
+  it('does NOT refresh or replay mutating step-up requests on 401 INVALID_CREDENTIALS or MFA_CODE_REQUIRED', async () => {
+    for (const code of ['INVALID_CREDENTIALS', 'MFA_CODE_REQUIRED', 'INVALID_MFA_CODE']) {
+      const { fetchMock, session, authFetch } = await setup()
+      fetchMock.mockResolvedValueOnce(json(401, { code, message: 'step-up failed' }))
+
+      const res = await authFetch(new Request(`${API}/v1/users/me`, { method: 'DELETE', body: '{}' }))
+
+      expect(res.status).toBe(401)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(session.getAuthSession().accessToken).toBe(tokenA)
+    }
+  })
+
+  it('locks out session on TOKEN_REVOKED, ACCOUNT_ANONYMIZED, and ACCOUNT_PENDING_DELETION (except cancel-deletion)', async () => {
+    for (const code of ['TOKEN_REVOKED', 'ACCOUNT_ANONYMIZED', 'ACCOUNT_PENDING_DELETION']) {
+      const status = code === 'TOKEN_REVOKED' ? 401 : 403
+      const { fetchMock, session, authFetch } = await setup()
+      fetchMock.mockResolvedValueOnce(json(status, { code, message: `err-${code}` }))
+
+      await authFetch(new Request(`${API}/v1/orders`))
+
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(session.getAuthSession().accessToken).toBeNull()
+      expect(session.getAuthSession().lockNotice).toBe(`err-${code}`)
+    }
+
+    const { fetchMock, session, authFetch } = await setup()
+    fetchMock.mockResolvedValueOnce(json(403, { code: 'ACCOUNT_PENDING_DELETION', message: 'pending' }))
+    await authFetch(new Request(`${API}/v1/users/me/cancel-deletion`, { method: 'POST' }))
+    expect(session.getAuthSession().accessToken).toBe(tokenA)
+  })
+
+  it('sets mfaSetupRequired without logging out on 403 MFA_SETUP_REQUIRED', async () => {
+    const { fetchMock, session, authFetch } = await setup()
+    fetchMock.mockResolvedValueOnce(json(403, { code: 'MFA_SETUP_REQUIRED', message: 'setup required' }))
+
+    const res = await authFetch(new Request(`${API}/v1/admin/users`))
+
+    expect(res.status).toBe(403)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(session.getAuthSession().accessToken).toBe(tokenA)
+    expect(session.getAuthSession().mfaSetupRequired).toBe(true)
+  })
+
   it('refreshes ONCE for concurrent 401s and retries each request with the new token', async () => {
     const { fetchMock, session, authFetch } = await setup()
     let refreshCalls = 0
@@ -124,7 +180,13 @@ describe('authFetch', () => {
     const res = await authFetch(new Request(`${API}/v1/orders`))
 
     expect(res.status).toBe(401)
-    expect(session.getAuthSession()).toEqual({ accessToken: null, refreshToken: null, user: null, lockNotice: null })
+    expect(session.getAuthSession()).toEqual({
+      accessToken: null,
+      refreshToken: null,
+      user: null,
+      lockNotice: null,
+      mfaSetupRequired: false,
+    })
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
